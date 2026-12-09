@@ -1,0 +1,3614 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Warrior Clans</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #070b14;
+        --panel: rgba(9, 14, 26, 0.84);
+        --panel-strong: rgba(8, 13, 24, 0.94);
+        --border: rgba(148, 163, 184, 0.2);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --gold: #fbbf24;
+        --danger: #f87171;
+        --ok: #4ade80;
+        font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0b1320;
+        color: var(--text);
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      canvas#scene {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .build-badge {
+        position: fixed;
+        top: 0.35rem;
+        right: 0.5rem;
+        z-index: 9999;
+        font-size: 0.65rem;
+        line-height: 1.25;
+        color: rgba(148, 163, 184, 0.72);
+        text-align: right;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .back-pill {
+        position: fixed;
+        top: 0.75rem;
+        left: 0.85rem;
+        z-index: 40;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.4rem 0.75rem;
+        border-radius: 999px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        color: #cbd5e1;
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-decoration: none;
+        backdrop-filter: blur(10px);
+        transition: border-color 150ms, color 150ms, background 150ms;
+      }
+
+      .back-pill:hover {
+        border-color: rgba(56, 189, 248, 0.5);
+        color: #f8fafc;
+        background: rgba(15, 23, 42, 0.95);
+      }
+
+      /* Starting Screen & Modals */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: radial-gradient(circle at 68% 45%, rgba(15, 23, 42, 0.25), rgba(4, 8, 17, 0.82));
+        overflow-y: auto;
+      }
+
+      .overlay.hidden {
+        display: none !important;
+      }
+
+      .start-layout {
+        display: grid;
+        grid-template-columns: minmax(20rem, 34rem);
+        width: min(35rem, 100%);
+        margin-right: auto;
+        margin-left: clamp(0.5rem, 4vw, 3.5rem);
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+        padding: 1.4rem 1.5rem;
+        border-radius: 1.15rem;
+        background: var(--panel-strong);
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(14px);
+      }
+
+      .start-header h1 {
+        margin: 0 0 0.25rem;
+        font-size: 1.65rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        background: linear-gradient(135deg, #fde68a 0%, #f8fafc 45%, #7dd3fc 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .start-header p {
+        margin: 0 0 1rem;
+        font-size: 0.84rem;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+
+      .field-group {
+        margin-bottom: 0.95rem;
+      }
+
+      .field-label {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 0.4rem;
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #cbd5e1;
+      }
+
+      .name-row {
+        display: flex;
+        gap: 0.45rem;
+        align-items: center;
+      }
+
+      input[type="text"],
+      select {
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        border-radius: 0.55rem;
+        padding: 0.5rem 0.7rem;
+        color: #f8fafc;
+        font: inherit;
+        font-size: 0.88rem;
+        outline: none;
+      }
+
+      input[type="text"]:focus,
+      select:focus {
+        border-color: var(--accent);
+      }
+
+      .prefix-input {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .preset-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+        margin-top: 0.4rem;
+      }
+
+      .chip {
+        padding: 0.2rem 0.5rem;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        background: rgba(30, 41, 59, 0.65);
+        color: #cbd5e1;
+        font-size: 0.72rem;
+        cursor: pointer;
+        transition: background 120ms, border-color 120ms;
+      }
+
+      .chip:hover {
+        background: rgba(56, 189, 248, 0.2);
+        border-color: rgba(56, 189, 248, 0.45);
+        color: #fff;
+      }
+
+      .name-preview {
+        margin-top: 0.38rem;
+        font-size: 0.76rem;
+        color: #94a3b8;
+      }
+
+      .name-preview b {
+        color: #fde68a;
+      }
+
+      .swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.42rem;
+        align-items: center;
+      }
+
+      .swatch-btn {
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 999px;
+        border: 2px solid rgba(255, 255, 255, 0.18);
+        cursor: pointer;
+        padding: 0;
+        transition: transform 120ms, border-color 120ms, box-shadow 120ms;
+      }
+
+      .swatch-btn.active {
+        transform: scale(1.13);
+        border-color: #ffffff;
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45);
+      }
+
+      input[type="color"] {
+        width: 1.85rem;
+        height: 1.85rem;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 0.45rem;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .clan-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.55rem;
+      }
+
+      .clan-card {
+        text-align: left;
+        padding: 0.68rem 0.75rem;
+        border-radius: 0.75rem;
+        border: 1.5px solid rgba(148, 163, 184, 0.2);
+        background: rgba(15, 23, 42, 0.65);
+        color: var(--text);
+        cursor: pointer;
+        transition: border-color 140ms, background 140ms, transform 140ms;
+      }
+
+      .clan-card:hover {
+        background: rgba(30, 41, 59, 0.8);
+      }
+
+      .clan-card.active {
+        border-color: var(--clan-color, #38bdf8);
+        background: rgba(30, 41, 59, 0.95);
+        box-shadow: 0 0 0 1px var(--clan-color, #38bdf8), 0 8px 20px -8px rgba(0, 0, 0, 0.7);
+      }
+
+      .clan-card-title {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.88rem;
+        font-weight: 700;
+        margin-bottom: 0.22rem;
+      }
+
+      .clan-dot {
+        width: 0.62rem;
+        height: 0.62rem;
+        border-radius: 999px;
+        flex-shrink: 0;
+      }
+
+      .clan-perk {
+        font-size: 0.73rem;
+        line-height: 1.35;
+        color: #e2e8f0;
+        margin-bottom: 0.16rem;
+      }
+
+      .clan-biome {
+        font-size: 0.68rem;
+        color: var(--muted);
+      }
+
+      .btn {
+        appearance: none;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        background: rgba(30, 41, 59, 0.9);
+        color: #f8fafc;
+        border-radius: 0.6rem;
+        padding: 0.5rem 0.85rem;
+        font: inherit;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 140ms, border-color 140ms, transform 100ms;
+      }
+
+      .btn:hover:not(:disabled) {
+        background: rgba(51, 65, 85, 0.95);
+        border-color: rgba(148, 163, 184, 0.55);
+      }
+
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #0284c7, #2563eb);
+        border-color: rgba(125, 211, 252, 0.45);
+        color: #fff;
+        box-shadow: 0 10px 25px -8px rgba(37, 99, 235, 0.7);
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: linear-gradient(135deg, #0ea5e9, #3b82f6);
+        border-color: #bae6fd;
+      }
+
+      /* In-game HUD */
+      #hud {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        pointer-events: none;
+      }
+
+      #hud.hidden {
+        display: none;
+      }
+
+      .hud-card {
+        pointer-events: auto;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 0.9rem;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      }
+
+      .status-panel {
+        position: fixed;
+        top: 3.1rem;
+        left: 0.85rem;
+        width: min(19.5rem, calc(100vw - 1.7rem));
+        padding: 0.8rem 0.9rem;
+      }
+
+      .cat-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.45rem;
+      }
+
+      .cat-name {
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+      }
+
+      .rank-badge {
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        background: rgba(56, 189, 248, 0.18);
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        color: #bae6fd;
+      }
+
+      .sub-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem 0.75rem;
+        font-size: 0.74rem;
+        color: #cbd5e1;
+        margin-bottom: 0.6rem;
+      }
+
+      .bar-row {
+        margin-bottom: 0.45rem;
+      }
+
+      .bar-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.72rem;
+        margin-bottom: 0.18rem;
+        color: #cbd5e1;
+      }
+
+      .bar-track {
+        height: 0.48rem;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 120ms linear;
+      }
+
+      .quest-panel {
+        position: fixed;
+        top: 1.35rem;
+        right: 0.85rem;
+        width: min(21rem, calc(100vw - 1.7rem));
+        padding: 0.8rem 0.9rem;
+      }
+
+      .quest-title {
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #fde68a;
+        margin-bottom: 0.28rem;
+      }
+
+      .quest-body {
+        font-size: 0.8rem;
+        line-height: 1.42;
+        color: #e2e8f0;
+        margin-bottom: 0.55rem;
+      }
+
+      .action-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.38rem;
+      }
+
+      .action-buttons .btn {
+        padding: 0.36rem 0.62rem;
+        font-size: 0.75rem;
+      }
+
+      .mentor-box {
+        margin-top: 0.55rem;
+        padding: 0.5rem 0.62rem;
+        border-radius: 0.6rem;
+        background: rgba(251, 191, 36, 0.1);
+        border: 1px solid rgba(251, 191, 36, 0.28);
+        font-size: 0.75rem;
+        line-height: 1.38;
+        color: #fef3c7;
+      }
+
+      .minimap-wrap {
+        position: fixed;
+        bottom: 0.85rem;
+        left: 0.85rem;
+        padding: 0.45rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+
+      #minimap {
+        display: block;
+        border-radius: 0.55rem;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        background: #0a121e;
+      }
+
+      .minimap-caption {
+        font-size: 0.68rem;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      .controls-bar {
+        position: fixed;
+        bottom: 0.85rem;
+        right: 0.85rem;
+        max-width: min(28rem, calc(100vw - 13rem));
+        padding: 0.55rem 0.75rem;
+        font-size: 0.73rem;
+        line-height: 1.45;
+        color: #cbd5e1;
+      }
+
+      .controls-bar kbd {
+        display: inline-block;
+        padding: 0.08rem 0.35rem;
+        border-radius: 0.3rem;
+        background: rgba(30, 41, 59, 0.95);
+        border: 1px solid rgba(148, 163, 184, 0.32);
+        font-family: inherit;
+        font-size: 0.68rem;
+        color: #f8fafc;
+      }
+
+      .prompt-banner {
+        position: fixed;
+        bottom: 5.4rem;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 0.5rem 1rem;
+        border-radius: 999px;
+        background: rgba(8, 14, 26, 0.92);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        color: #e0f2fe;
+        font-size: 0.82rem;
+        font-weight: 600;
+        pointer-events: auto;
+        cursor: pointer;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      }
+
+      .prompt-banner.hidden {
+        display: none;
+      }
+
+      .toast-stack {
+        position: fixed;
+        top: 0.85rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 45;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.4rem;
+        pointer-events: none;
+      }
+
+      .toast {
+        padding: 0.48rem 0.95rem;
+        border-radius: 999px;
+        background: rgba(10, 16, 30, 0.92);
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        color: #f8fafc;
+        font-size: 0.8rem;
+        font-weight: 600;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+        animation: toastIn 200ms ease-out;
+      }
+
+      @keyframes toastIn {
+        from {
+          opacity: 0;
+          transform: translateY(-8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Floating 3D labels */
+      #labels {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      .world-label {
+        position: absolute;
+        transform: translate(-50%, -100%);
+        white-space: nowrap;
+        padding: 0.14rem 0.45rem;
+        border-radius: 0.4rem;
+        background: rgba(7, 11, 20, 0.74);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: #f1f5f9;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+      }
+
+      .world-label.landmark {
+        font-size: 0.72rem;
+        background: rgba(15, 23, 42, 0.85);
+        border-color: rgba(251, 191, 36, 0.38);
+        color: #fde68a;
+      }
+
+      .mini-hp {
+        width: 2.6rem;
+        height: 0.22rem;
+        background: rgba(15, 23, 42, 0.95);
+        border-radius: 99px;
+        margin: 0.14rem auto 0;
+        overflow: hidden;
+      }
+
+      .mini-hp > div {
+        height: 100%;
+        background: #4ade80;
+      }
+
+      /* Modal dialog (Game Over / Pick Deputy / Challenge Leader / Ceremony) */
+      .modal-card {
+        width: min(27rem, 100%);
+        padding: 1.4rem 1.5rem;
+        border-radius: 1.1rem;
+        background: var(--panel-strong);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      }
+
+      .modal-card h2 {
+        margin: 0 0 0.4rem;
+        font-size: 1.35rem;
+      }
+
+      .modal-card p {
+        margin: 0 0 1rem;
+        font-size: 0.86rem;
+        line-height: 1.5;
+        color: #cbd5e1;
+      }
+
+      .roster-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        margin-bottom: 1rem;
+        max-height: 15rem;
+        overflow-y: auto;
+      }
+
+      .roster-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.55rem 0.75rem;
+        border-radius: 0.65rem;
+        background: rgba(30, 41, 59, 0.7);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+      }
+
+      .starvation-flash {
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        pointer-events: none;
+        box-shadow: inset 0 0 90px rgba(239, 68, 68, 0.55);
+        opacity: 0;
+        transition: opacity 200ms;
+      }
+
+      @media (max-width: 780px) {
+        .clan-grid {
+          grid-template-columns: 1fr;
+        }
+        .controls-bar {
+          display: none;
+        }
+        .quest-panel {
+          top: auto;
+          bottom: 0.85rem;
+          right: 0.85rem;
+          width: min(17rem, calc(100vw - 11.5rem));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="build-badge" aria-hidden="true">v1 2026-12-08 21:05</div>
+    <a class="back-pill" href="../index.html">← All projects</a>
+
+    <canvas id="scene"></canvas>
+    <div id="labels"></div>
+    <div id="starveFlash" class="starvation-flash"></div>
+    <div id="toasts" class="toast-stack"></div>
+
+    <!-- Starting Screen -->
+    <div id="startOverlay" class="overlay">
+      <div class="start-layout">
+        <div class="start-header">
+          <h1>Warrior Clans</h1>
+          <p>
+            Forge your destiny across four rival territories — rise from apprentice to nine-lived Clan Leader under StarClan’s gaze.
+          </p>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label">
+            <span>Name Prefix &amp; Warrior Suffix</span>
+            <button type="button" id="randomCatBtn" class="chip">🎲 Randomize</button>
+          </div>
+          <div class="name-row">
+            <input
+              id="prefixInput"
+              class="prefix-input"
+              type="text"
+              maxlength="11"
+              value="Fire"
+              placeholder="Prefix (e.g. Fire)"
+            />
+            <select id="suffixSelect" aria-label="Future Warrior Suffix">
+              <option value="heart">-heart</option>
+              <option value="claw">-claw</option>
+              <option value="storm">-storm</option>
+              <option value="pelt">-pelt</option>
+              <option value="flight">-flight</option>
+              <option value="fur">-fur</option>
+              <option value="fang">-fang</option>
+              <option value="stream">-stream</option>
+            </select>
+          </div>
+          <div class="preset-chips" id="prefixPresets"></div>
+          <div class="name-preview" id="namePreview"></div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label"><span>Fur Color</span></div>
+          <div class="swatches" id="furSwatches">
+            <input type="color" id="furCustom" value="#d96b27" title="Custom fur color" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label"><span>Eye Color</span></div>
+          <div class="swatches" id="eyeSwatches">
+            <input type="color" id="eyeCustom" value="#22c55e" title="Custom eye color" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label"><span>Choose Your Clan</span></div>
+          <div class="clan-grid" id="clanGrid"></div>
+        </div>
+
+        <button type="button" id="startGameBtn" class="btn btn-primary">
+          Enter the Forest →
+        </button>
+      </div>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-card status-panel">
+        <div class="cat-header">
+          <div class="cat-name" id="hudName">Firepaw</div>
+          <div class="rank-badge" id="hudRank">Apprentice</div>
+        </div>
+        <div class="sub-meta">
+          <span id="hudClan">ThunderClan</span>
+          <span id="hudTerritory">📍 ThunderClan</span>
+          <span id="hudLives" style="display:none; color:#fde68a; font-weight:700">★ 9 Lives</span>
+          <span id="hudPreyCarry" style="color:#fbbf24">Prey held: 0</span>
+        </div>
+
+        <div class="bar-row">
+          <div class="bar-label">
+            <span>Health</span>
+            <span id="hudHpText">100 / 100</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="hudHpBar" style="width:100%; background:#4ade80"></div>
+          </div>
+        </div>
+
+        <div class="bar-row">
+          <div class="bar-label">
+            <span>Hunger <span id="hudHungerWarn" style="color:#f87171"></span></span>
+            <span id="hudHungerText">100%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="hudHungerBar" style="width:100%; background:#fbbf24"></div>
+          </div>
+        </div>
+
+        <div class="bar-row" style="margin-bottom:0.35rem">
+          <div class="bar-label">
+            <span>Clan Popularity</span>
+            <span id="hudPopText">15%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="hudPopBar" style="width:15%; background:#38bdf8"></div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; font-size:0.73rem; color:#94a3b8; margin-top:0.45rem">
+          <span>Camp Fresh-Kill: <b id="hudPileCount" style="color:#f8fafc">4</b></span>
+          <span>Perk: <b id="hudPerkShort" style="color:#bae6fd">2× Prey Chance</b></span>
+        </div>
+      </div>
+
+      <div class="hud-card quest-panel">
+        <div class="quest-title" id="questTitle">Apprentice Training</div>
+        <div class="quest-body" id="questBody"></div>
+        <div class="action-buttons" id="actionButtons"></div>
+        <div class="mentor-box" id="mentorTipBox"></div>
+      </div>
+
+      <div id="promptBanner" class="prompt-banner hidden"></div>
+
+      <div class="hud-card minimap-wrap">
+        <canvas id="minimap" width="148" height="148"></canvas>
+        <div class="minimap-caption" id="minimapCaption">Four Territories &amp; Moonpool (N)</div>
+      </div>
+
+      <div class="hud-card controls-bar">
+        <kbd>WASD</kbd> / <kbd>Arrows</kbd> Move · <kbd>Shift</kbd> Stalk · <kbd>Space</kbd> / <kbd>Click</kbd> Pounce &amp; Fight ·
+        <kbd>E</kbd> Interact / Drop Prey · <kbd>F</kbd> Eat at Pile · <kbd>T</kbd> Mentor Tip · Drag to Orbit
+      </div>
+    </div>
+
+    <!-- Modal Overlay (Deputy Picker / Leader Challenge / Game Over) -->
+    <div id="modalOverlay" class="overlay hidden">
+      <div class="modal-card" id="modalCard"></div>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+
+      /* =====================================================================
+         1. CLAN DEFINITIONS, COLORS & LORE CONSTANTS
+      ===================================================================== */
+      const CLANS = {
+        thunder: {
+          id: "thunder",
+          name: "ThunderClan",
+          color: "#f59e0b",
+          hex: 0xf59e0b,
+          groundHex: 0x2d5e29,
+          perkShort: "50% Double Prey",
+          perkDesc: "50% chance to catch double fresh-kill when hunting prey.",
+          biomeDesc: "Sunlit oak woodland (South-East)",
+          camp: { x: 54, z: 54 },
+          quad: { sx: 1, sz: 1 },
+          leaderPrefix: "Bramble",
+          deputyName: "Squirrelflight",
+          mentorName: "Lionblaze",
+          warriors: ["Jaywing", "Hollypelt", "Cinderheart", "Birchfall"],
+          preyTypes: [
+            { name: "Wood Mouse", color: 0x9c7c5e, scale: 0.85 },
+            { name: "Red Squirrel", color: 0xc85a28, scale: 1.05 },
+          ],
+        },
+        shadow: {
+          id: "shadow",
+          name: "ShadowClan",
+          color: "#a855f7",
+          hex: 0xa855f7,
+          groundHex: 0x1d2b24,
+          perkShort: "35% Crit Damage",
+          perkDesc: "35% chance to strike for 2.5× critical damage in combat.",
+          biomeDesc: "Dark pine marsh (North-West)",
+          camp: { x: -54, z: -54 },
+          quad: { sx: -1, sz: -1 },
+          leaderPrefix: "Tiger",
+          deputyName: "Tawnypelt",
+          mentorName: "Crowfrost",
+          warriors: ["Oakfur", "Snowbird", "Ratscar", "Pinenose"],
+          preyTypes: [
+            { name: "Marsh Frog", color: 0x4d7c3f, scale: 0.85 },
+            { name: "Pine Vole", color: 0x6b5344, scale: 0.95 },
+          ],
+        },
+        wind: {
+          id: "wind",
+          name: "WindClan",
+          color: "#4ade80",
+          hex: 0x4ade80,
+          groundHex: 0x637233,
+          perkShort: "2× Move Speed",
+          perkDesc: "2× swift running speed across open ground.",
+          biomeDesc: "Windswept heather moor (North-East)",
+          camp: { x: 54, z: -54 },
+          quad: { sx: 1, sz: -1 },
+          leaderPrefix: "Tall",
+          deputyName: "Hareflight",
+          mentorName: "Breezepelt",
+          warriors: ["Nightcloud", "Heathertail", "Gorsefur", "Larksong"],
+          preyTypes: [
+            { name: "Moor Rabbit", color: 0xb89f82, scale: 1.2 },
+            { name: "Meadow Pipit", color: 0x8d7b68, scale: 0.85 },
+          ],
+        },
+        river: {
+          id: "river",
+          name: "RiverClan",
+          color: "#38bdf8",
+          hex: 0x38bdf8,
+          groundHex: 0x225a54,
+          perkShort: "Swim on Water",
+          perkDesc: "Swim freely across deep rivers and hunt plump river fish.",
+          biomeDesc: "Lush river delta & islands (South-West)",
+          camp: { x: -54, z: 54 },
+          quad: { sx: -1, sz: 1 },
+          leaderPrefix: "Leopard",
+          deputyName: "Mistyfoot",
+          mentorName: "Reedwhisker",
+          warriors: ["Silverstream", "Stonefur", "Willowshine", "Minnowtail"],
+          preyTypes: [
+            { name: "Silver Trout", color: 0x7dd3fc, scale: 1.1, aquatic: true },
+            { name: "Water Vole", color: 0x735c49, scale: 0.95 },
+          ],
+        },
+      };
+
+      const PREFIX_PRESETS = ["Fire", "Bramble", "Silver", "Shadow", "Jay", "Mist", "Hawk", "Leaf", "Frost", "Storm"];
+      const FUR_PALETTE = ["#d96b27", "#eab308", "#94a3b8", "#1e293b", "#78472a", "#f1f5f9", "#475569", "#a13d2d"];
+      const EYE_PALETTE = ["#22c55e", "#f59e0b", "#38bdf8", "#a855f7", "#ea580c", "#84cc16"];
+
+      const MENTOR_TIPS = [
+        "Tip 1 — Hunting & Stalking: Hold Shift to crouch-stalk so prey won't bolt, then press Space or Click to pounce!",
+        "Tip 2 — The Warrior Code: Always carry caught prey back to Camp and press E at the Fresh-Kill Pile so the whole clan is fed.",
+        "Tip 3 — Hunger Warning: Keep Hunger above 20%! At 20% or below you slow down; at 0% you starve and lose health.",
+        "Tip 4 — Dens & Healing: Rest near the Apprentice, Warriors, or Leader's Den inside your camp to recover lost health.",
+        "Tip 5 — Rising in Rank: Pass my Warrior Assessment to become a Warrior. High Popularity (≥50%) earns Deputy when the post opens!",
+        "Tip 6 — Nine Lives: If you become Leader, journey north to the sacred Moonpool to receive 9 lives from StarClan!",
+      ];
+
+      const NINE_LIVES_VIRTUES = [
+        "Courage",
+        "Compassion",
+        "Endurance",
+        "Wisdom",
+        "Loyalty",
+        "Justice",
+        "Mercy",
+        "Faith",
+        "Clear Sight",
+      ];
+
+      const WORLD_HALF = 92;
+      const MOONPOOL_POS = { x: 0, z: -81 };
+      const FOURTREES_POS = { x: 0, z: 0 };
+
+      /* =====================================================================
+         2. DETERMINISTIC GEOGRAPHY, RIVERS & BRIDGES
+      ===================================================================== */
+      function riverCenterX(z) {
+        return -17 + Math.sin(z * 0.065) * 4.2;
+      }
+
+      function riverCenterZ(x) {
+        return 21 + Math.sin(x * 0.07) * 3.6;
+      }
+
+      function isBridgeAt(x, z) {
+        // Bridge 1: near Fourtrees across N-S river (z around -4)
+        if (Math.abs(z - -4) < 3.1 && Math.abs(x - riverCenterX(z)) < 5.8) return true;
+        // Bridge 2: southern crossing between ThunderClan & RiverClan (z around 54)
+        if (Math.abs(z - 54) < 3.1 && Math.abs(x - riverCenterX(z)) < 5.8) return true;
+        // Bridge 3: western crossing between ShadowClan & RiverClan (x around -54)
+        if (Math.abs(x - -54) < 3.1 && Math.abs(z - riverCenterZ(x)) < 5.8) return true;
+        return false;
+      }
+
+      function isMoonpoolWater(x, z) {
+        const dx = x - MOONPOOL_POS.x;
+        const dz = z - MOONPOOL_POS.z;
+        return dx * dx + dz * dz < 4.6 * 4.6;
+      }
+
+      function isWaterAt(x, z) {
+        // Keep camps & Fourtrees dry
+        if (x * x + z * z < 12.5 * 12.5) return false;
+        for (const c of Object.values(CLANS)) {
+          const dx = x - c.camp.x;
+          const dz = z - c.camp.z;
+          if (dx * dx + dz * dz < 16.5 * 16.5) return false;
+        }
+        // N-S winding river from z=-68 to z=92
+        if (z > -68 && Math.abs(x - riverCenterX(z)) < 4.3) return true;
+        // E-W RiverClan delta river branch from x=-93 to x=-14
+        if (x < -13 && Math.abs(z - riverCenterZ(x)) < 4.2) return true;
+        return false;
+      }
+
+      function getTerritoryAt(x, z) {
+        const dMoon = Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z);
+        if (dMoon < 13) return { id: "moonpool", name: "Moonpool (Sacred)" };
+        if (Math.hypot(x, z) < 14.5) return { id: "fourtrees", name: "Fourtrees Hollow" };
+        if (x < 0 && z < 0) return { id: "shadow", name: "ShadowClan Territory" };
+        if (x >= 0 && z < 0) return { id: "wind", name: "WindClan Territory" };
+        if (x < 0 && z >= 0) return { id: "river", name: "RiverClan Territory" };
+        return { id: "thunder", name: "ThunderClan Territory" };
+      }
+
+      function terrainHeight(x, z) {
+        if (isMoonpoolWater(x, z)) return -0.18;
+        if (isWaterAt(x, z) && !isBridgeAt(x, z)) return -0.28;
+        // Gentle moor hills in WindClan (x>0, z<0)
+        let h = 0;
+        if (x > 8 && z < -8) {
+          const distCamp = Math.hypot(x - 54, z + 54);
+          if (distCamp > 16) {
+            h += Math.sin(x * 0.08) * Math.cos(z * 0.08) * 0.85 + 0.35;
+          }
+        }
+        return h;
+      }
+
+      /* =====================================================================
+         3. THREE.JS SCENE, LIGHTING & ENVIRONMENT BUILDER
+      ===================================================================== */
+      const canvas = document.getElementById("scene");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x132238);
+      scene.fog = new THREE.FogExp2(0x16263b, 0.0082);
+
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.2, 320);
+
+      const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.05);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff3d6, 1.45);
+      sunLight.position.set(48, 78, 36);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 220;
+      const dShadow = 98;
+      sunLight.shadow.camera.left = -dShadow;
+      sunLight.shadow.camera.right = dShadow;
+      sunLight.shadow.camera.top = dShadow;
+      sunLight.shadow.camera.bottom = -dShadow;
+      scene.add(sunLight);
+
+      const worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      const dynamicGroup = new THREE.Group();
+      scene.add(dynamicGroup);
+
+      const landmarkLabels = []; // { text, pos: THREE.Vector3, cls, el, dynamicFn }
+      const labelsContainer = document.getElementById("labels");
+
+      function addLandmarkLabel(text, x, y, z, cls = "landmark", dynamicFn = null) {
+        const el = document.createElement("div");
+        el.className = `world-label ${cls}`;
+        el.textContent = text;
+        labelsContainer.appendChild(el);
+        const item = { text, pos: new THREE.Vector3(x, y, z), el, dynamicFn };
+        landmarkLabels.push(item);
+        return item;
+      }
+
+      // Build vertex-colored terrain mesh
+      function buildTerrain() {
+        const segs = 148;
+        const size = WORLD_HALF * 2 + 12;
+        const geo = new THREE.PlaneGeometry(size, size, segs, segs);
+        geo.rotateX(-Math.PI / 2);
+
+        const pos = geo.attributes.position;
+        const colors = new Float32Array(pos.count * 3);
+        const cShadow = new THREE.Color(0x1c2c24);
+        const cWind = new THREE.Color(0x667835);
+        const cRiver = new THREE.Color(0x215b53);
+        const cThunder = new THREE.Color(0x2e6129);
+        const cSand = new THREE.Color(0x7c6f56);
+        const cRiverBed = new THREE.Color(0x0f3048);
+        const cSacred = new THREE.Color(0x3b425e);
+        const tmp = new THREE.Color();
+
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const z = pos.getZ(i);
+          const y = terrainHeight(x, z);
+          pos.setY(i, y);
+
+          // Blend quadrant colors smoothly
+          const wx = THREE.MathUtils.clamp((x + 6) / 12, 0, 1);
+          const wz = THREE.MathUtils.clamp((z + 6) / 12, 0, 1);
+
+          const north = tmp.copy(cShadow).lerp(cWind, wx).clone();
+          const south = tmp.copy(cRiver).lerp(cThunder, wx).clone();
+          const base = north.lerp(south, wz);
+
+          // Fourtrees sandy hollow
+          const dCenter = Math.hypot(x, z);
+          if (dCenter < 14) {
+            base.lerp(cSand, 1 - dCenter / 14);
+          }
+
+          // Moonpool stone ridge
+          const dMoon = Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z);
+          if (dMoon < 13) {
+            base.lerp(cSacred, 1 - dMoon / 13);
+          }
+
+          // Camp sandy clearings
+          for (const clan of Object.values(CLANS)) {
+            const dc = Math.hypot(x - clan.camp.x, z - clan.camp.z);
+            if (dc < 14.5) {
+              base.lerp(cSand, (1 - dc / 14.5) * 0.65);
+            }
+          }
+
+          if (isWaterAt(x, z) && !isBridgeAt(x, z)) {
+            base.copy(cRiverBed);
+          }
+
+          // Subtle organic noise
+          const n = (Math.sin(x * 0.43) * Math.cos(z * 0.39) + 1) * 0.03;
+          colors[i * 3] = THREE.MathUtils.clamp(base.r + n, 0, 1);
+          colors[i * 3 + 1] = THREE.MathUtils.clamp(base.g + n, 0, 1);
+          colors[i * 3 + 2] = THREE.MathUtils.clamp(base.b + n, 0, 1);
+        }
+
+        geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        geo.computeVertexNormals();
+
+        const mat = new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.92,
+          metalness: 0.02,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.receiveShadow = true;
+        worldGroup.add(mesh);
+
+        // Water plane sitting at y = -0.1
+        const waterGeo = new THREE.PlaneGeometry(size, size);
+        waterGeo.rotateX(-Math.PI / 2);
+        const waterMat = new THREE.MeshStandardMaterial({
+          color: 0x1d84b5,
+          emissive: 0x082f49,
+          emissiveIntensity: 0.45,
+          roughness: 0.18,
+          metalness: 0.15,
+          transparent: true,
+          opacity: 0.84,
+        });
+        const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+        waterMesh.position.y = -0.11;
+        worldGroup.add(waterMesh);
+        return waterMesh;
+      }
+
+      const waterSurface = buildTerrain();
+
+      // Stepping-stone / log bridges
+      function buildBridges() {
+        const stoneMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.88 });
+
+        const bridgeDefs = [
+          { x: riverCenterX(-4), z: -4, axis: "x", label: "Fourtrees Ford" },
+          { x: riverCenterX(54), z: 54, axis: "x", label: "River Crossing" },
+          { x: -54, z: riverCenterZ(-54), axis: "z", label: "Stepping Stones" },
+        ];
+
+        for (const b of bridgeDefs) {
+          const grp = new THREE.Group();
+          grp.position.set(b.x, 0.02, b.z);
+          for (let i = -2; i <= 2; i++) {
+            const stone = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 0.34, 8), stoneMat);
+            if (b.axis === "x") stone.position.set(i * 2.1, 0, (i % 2) * 0.35);
+            else stone.position.set((i % 2) * 0.35, 0, i * 2.1);
+            stone.castShadow = true;
+            stone.receiveShadow = true;
+            grp.add(stone);
+          }
+          // Side log rail
+          const plank = new THREE.Mesh(new THREE.BoxGeometry(b.axis === "x" ? 10.4 : 3.6, 0.16, b.axis === "x" ? 3.6 : 10.4), woodMat);
+          plank.position.y = 0.12;
+          plank.receiveShadow = true;
+          grp.add(plank);
+          worldGroup.add(grp);
+        }
+      }
+      buildBridges();
+
+      // Build Sacred Moonpool & Fourtrees Great Rock
+      let moonpoolCrystal = null;
+      function buildSacredLandmarks() {
+        // 1. Fourtrees Great Rock + 4 Ancient Oaks
+        const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+        const greatRock = new THREE.Mesh(new THREE.DodecahedronGeometry(3.3, 1), rockMat);
+        greatRock.position.set(0, 1.6, 0);
+        greatRock.scale.set(1.25, 0.85, 1.1);
+        greatRock.castShadow = true;
+        greatRock.receiveShadow = true;
+        worldGroup.add(greatRock);
+        addLandmarkLabel("🌕 Fourtrees (Great Rock)", 0, 4.3, 0, "landmark");
+
+        const oakOffsets = [
+          { x: 9.5, z: 9.5, col: 0x3f8233 },
+          { x: -9.5, z: -9.5, col: 0x3b2f54 },
+          { x: 9.5, z: -9.5, col: 0x7a8f38 },
+          { x: -9.5, z: 9.5, col: 0x297873 },
+        ];
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a321f, roughness: 0.9 });
+        for (const o of oakOffsets) {
+          const g = new THREE.Group();
+          g.position.set(o.x, 0, o.z);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.95, 4.6, 8), trunkMat);
+          trunk.position.y = 2.3;
+          trunk.castShadow = true;
+          g.add(trunk);
+          const crown = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(3.4, 1),
+            new THREE.MeshStandardMaterial({ color: o.col, roughness: 0.8 })
+          );
+          crown.position.y = 5.4;
+          crown.castShadow = true;
+          g.add(crown);
+          worldGroup.add(g);
+        }
+
+        // 2. The Moonpool at North Ridge (0, -81)
+        const mpGroup = new THREE.Group();
+        mpGroup.position.set(MOONPOOL_POS.x, 0, MOONPOOL_POS.z);
+
+        const poolDisc = new THREE.Mesh(
+          new THREE.CylinderGeometry(4.7, 4.7, 0.16, 28),
+          new THREE.MeshStandardMaterial({
+            color: 0x7dd3fc,
+            emissive: 0x38bdf8,
+            emissiveIntensity: 0.9,
+            roughness: 0.1,
+            metalness: 0.3,
+          })
+        );
+        poolDisc.position.y = -0.02;
+        mpGroup.add(poolDisc);
+
+        const stoneRingMat = new THREE.MeshStandardMaterial({
+          color: 0xcbd5e1,
+          emissive: 0x312e81,
+          emissiveIntensity: 0.25,
+          roughness: 0.65,
+        });
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2;
+          // Leave opening to the south (around a = PI/2)
+          if (Math.abs(a - Math.PI / 2) < 0.45) continue;
+          const pillar = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 + (i % 3) * 0.3, 0), stoneRingMat);
+          pillar.position.set(Math.cos(a) * 5.6, 0.8 + (i % 2) * 0.4, Math.sin(a) * 5.6);
+          pillar.scale.y = 1.6;
+          pillar.castShadow = true;
+          mpGroup.add(pillar);
+        }
+
+        moonpoolCrystal = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.75, 0),
+          new THREE.MeshStandardMaterial({
+            color: 0xe0f2fe,
+            emissive: 0xa855f7,
+            emissiveIntensity: 1.2,
+            roughness: 0.15,
+          })
+        );
+        moonpoolCrystal.position.set(0, 2.5, -5.6);
+        mpGroup.add(moonpoolCrystal);
+
+        const moonLight = new THREE.PointLight(0x7dd3fc, 3.5, 22);
+        moonLight.position.set(0, 3, 0);
+        mpGroup.add(moonLight);
+
+        worldGroup.add(mpGroup);
+        addLandmarkLabel("✨ Sacred Moonpool (9 Lives)", MOONPOOL_POS.x, 4.2, MOONPOOL_POS.z, "landmark");
+      }
+      buildSacredLandmarks();
+
+      // Build Distinct Vegetation & Scenery for each of the 4 Territories
+      function buildTerritoryScenery() {
+        let seed = 1337;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+
+        const oakTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3d24, roughness: 0.9 });
+        const oakLeafMat = new THREE.MeshStandardMaterial({ color: 0x3b7a2e, roughness: 0.82 });
+        const pineTrunkMat = new THREE.MeshStandardMaterial({ color: 0x2c1e16, roughness: 0.92 });
+        const pineLeafMat = new THREE.MeshStandardMaterial({ color: 0x173328, roughness: 0.88 });
+        const mushroomMat = new THREE.MeshStandardMaterial({
+          color: 0xc084fc,
+          emissive: 0x7e22ce,
+          emissiveIntensity: 0.65,
+        });
+        const heatherMat = new THREE.MeshStandardMaterial({ color: 0x9d4edd, roughness: 0.85 });
+        const moorRockMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 });
+        const willowLeafMat = new THREE.MeshStandardMaterial({ color: 0x348c78, roughness: 0.8 });
+        const reedMat = new THREE.MeshStandardMaterial({ color: 0x527946, roughness: 0.85 });
+        const cattailMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+
+        function isClearSpot(x, z) {
+          if (Math.hypot(x, z) < 16) return false;
+          if (Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 14) return false;
+          for (const c of Object.values(CLANS)) {
+            if (Math.hypot(x - c.camp.x, z - c.camp.z) < 16.5) return false;
+          }
+          if (isWaterAt(x, z) || isBridgeAt(x, z)) return false;
+          return true;
+        }
+
+        // ThunderClan (SE: x > 6, z > 6): Lush Oaks & Ferns
+        for (let i = 0; i < 48; i++) {
+          const x = 8 + rand() * 78;
+          const z = 8 + rand() * 78;
+          if (!isClearSpot(x, z)) continue;
+          const g = new THREE.Group();
+          g.position.set(x, terrainHeight(x, z), z);
+          const s = 0.8 + rand() * 0.55;
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * s, 0.42 * s, 2.6 * s, 7), oakTrunkMat);
+          trunk.position.y = 1.3 * s;
+          trunk.castShadow = true;
+          g.add(trunk);
+          const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(1.75 * s, 1), oakLeafMat);
+          foliage.position.y = 3.0 * s;
+          foliage.castShadow = true;
+          g.add(foliage);
+          worldGroup.add(g);
+        }
+
+        // ShadowClan (NW: x < -6, z < -6): Tall Dark Pines & Glowing Marsh Mushrooms
+        for (let i = 0; i < 54; i++) {
+          const x = -(8 + rand() * 78);
+          const z = -(8 + rand() * 78);
+          if (!isClearSpot(x, z)) continue;
+          const g = new THREE.Group();
+          g.position.set(x, terrainHeight(x, z), z);
+          const s = 0.85 + rand() * 0.6;
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * s, 0.34 * s, 2.8 * s, 6), pineTrunkMat);
+          trunk.position.y = 1.4 * s;
+          trunk.castShadow = true;
+          g.add(trunk);
+          for (let tier = 0; tier < 3; tier++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry((1.65 - tier * 0.35) * s, 2.1 * s, 7), pineLeafMat);
+            cone.position.y = (2.3 + tier * 1.15) * s;
+            cone.castShadow = true;
+            g.add(cone);
+          }
+          if (rand() < 0.45) {
+            const mush = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), mushroomMat);
+            mush.position.set(0.55, 0.16, 0.35);
+            g.add(mush);
+          }
+          worldGroup.add(g);
+        }
+
+        // WindClan (NE: x > 6, z < -6): Open Moor Heather Clumps & Granite Tors
+        for (let i = 0; i < 52; i++) {
+          const x = 8 + rand() * 78;
+          const z = -(8 + rand() * 78);
+          if (!isClearSpot(x, z)) continue;
+          const y = terrainHeight(x, z);
+          if (rand() < 0.72) {
+            const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65 + rand() * 0.45, 0), heatherMat);
+            bush.position.set(x, y + 0.3, z);
+            bush.scale.y = 0.65;
+            bush.castShadow = true;
+            worldGroup.add(bush);
+          } else {
+            const tor = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2 + rand() * 0.8, 0), moorRockMat);
+            tor.position.set(x, y + 0.55, z);
+            tor.scale.set(1.3, 0.75, 1.0);
+            tor.castShadow = true;
+            tor.receiveShadow = true;
+            worldGroup.add(tor);
+          }
+        }
+
+        // RiverClan (SW: x < -6, z > 6): Weeping Willows & Cattail Reeds
+        for (let i = 0; i < 46; i++) {
+          const x = -(8 + rand() * 78);
+          const z = 8 + rand() * 78;
+          if (!isClearSpot(x, z)) continue;
+          const y = terrainHeight(x, z);
+          if (rand() < 0.45) {
+            const g = new THREE.Group();
+            g.position.set(x, y, z);
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.38, 2.3, 7), oakTrunkMat);
+            trunk.position.y = 1.15;
+            trunk.castShadow = true;
+            g.add(trunk);
+            const crown = new THREE.Mesh(new THREE.SphereGeometry(1.85, 8, 7), willowLeafMat);
+            crown.position.y = 2.6;
+            crown.scale.y = 0.82;
+            crown.castShadow = true;
+            g.add(crown);
+            worldGroup.add(g);
+          } else {
+            const reeds = new THREE.Group();
+            reeds.position.set(x, y, z);
+            for (let r = 0; r < 4; r++) {
+              const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.25, 5), reedMat);
+              stalk.position.set((r - 1.5) * 0.22, 0.6, (r % 2) * 0.2);
+              reeds.add(stalk);
+              const top = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.28, 5), cattailMat);
+              top.position.set((r - 1.5) * 0.22, 1.1, (r % 2) * 0.2);
+              reeds.add(top);
+            }
+            worldGroup.add(reeds);
+          }
+        }
+      }
+      buildTerritoryScenery();
+
+      /* =====================================================================
+         4. BUILD ALL 4 CLAN CAMPS (FRESH-KILL PILE + 3 DENS EACH)
+      ===================================================================== */
+      const campObjects = {}; // clanId -> { pilePos, apprenticeDenPos, warriorsDenPos, leaderDenPos, pileVisualGroup, pileLabel }
+
+      function buildClanCamps() {
+        const brambleMat = new THREE.MeshStandardMaterial({ color: 0x3b2d1f, roughness: 0.92 });
+        const mossMat = new THREE.MeshStandardMaterial({ color: 0x3f7036, roughness: 0.9 });
+        const rockDenMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.84 });
+        const preyMeatMat = new THREE.MeshStandardMaterial({ color: 0xa16247, roughness: 0.8 });
+
+        for (const clan of Object.values(CLANS)) {
+          const cx = clan.camp.x;
+          const cz = clan.camp.z;
+          const campGrp = new THREE.Group();
+          campGrp.position.set(cx, 0, cz);
+
+          // Angle facing Fourtrees (0,0) for camp entrance
+          const entranceAngle = Math.atan2(-cz, -cx);
+
+          // Perimeter bramble wall
+          const wallCount = 24;
+          const radius = 13.5;
+          for (let i = 0; i < wallCount; i++) {
+            const a = (i / wallCount) * Math.PI * 2;
+            let diff = Math.atan2(Math.sin(a - entranceAngle), Math.cos(a - entranceAngle));
+            if (Math.abs(diff) < 0.36) continue; // Entrance gap
+            const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45 + (i % 2) * 0.3, 0), brambleMat);
+            bush.position.set(Math.cos(a) * radius, 0.95, Math.sin(a) * radius);
+            bush.scale.y = 0.85;
+            bush.castShadow = true;
+            campGrp.add(bush);
+          }
+
+          // Clan banner stone at entrance
+          const totem = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.65, 0),
+            new THREE.MeshStandardMaterial({
+              color: clan.hex,
+              emissive: clan.hex,
+              emissiveIntensity: 0.45,
+              roughness: 0.3,
+            })
+          );
+          totem.position.set(Math.cos(entranceAngle + 0.42) * radius, 2.2, Math.sin(entranceAngle + 0.42) * radius);
+          campGrp.add(totem);
+
+          // 1. Fresh-Kill Pile
+          const pileLocal = { x: 2.2, z: 1.8 };
+          const pileBase = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.95, 0.14, 14), mossMat);
+          pileBase.position.set(pileLocal.x, 0.07, pileLocal.z);
+          pileBase.receiveShadow = true;
+          campGrp.add(pileBase);
+
+          const pileItemsGrp = new THREE.Group();
+          pileItemsGrp.position.set(pileLocal.x, 0.16, pileLocal.z);
+          for (let k = 0; k < 10; k++) {
+            const item = new THREE.Mesh(new THREE.SphereGeometry(0.28, 7, 6), preyMeatMat);
+            const ang = k * 1.9;
+            const rad = (k % 4) * 0.34;
+            item.position.set(Math.cos(ang) * rad, Math.floor(k / 4) * 0.22 + 0.1, Math.sin(ang) * rad);
+            item.scale.set(1.3, 0.75, 0.85);
+            pileItemsGrp.add(item);
+          }
+          campGrp.add(pileItemsGrp);
+
+          // 2. Apprentice Den
+          const appLocal = { x: -6.2, z: 5.2 };
+          const appDen = new THREE.Group();
+          appDen.position.set(appLocal.x, 0, appLocal.z);
+          const appDome = new THREE.Mesh(new THREE.SphereGeometry(2.3, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), mossMat);
+          appDome.castShadow = true;
+          appDen.add(appDome);
+          campGrp.add(appDen);
+
+          // 3. Warriors Den
+          const warLocal = { x: 6.2, z: -5.0 };
+          const warDen = new THREE.Group();
+          warDen.position.set(warLocal.x, 0, warLocal.z);
+          const warDome = new THREE.Mesh(new THREE.SphereGeometry(2.8, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), brambleMat);
+          warDome.castShadow = true;
+          warDen.add(warDome);
+          campGrp.add(warDen);
+
+          // 4. Leader's Den (Highrock + hollow den)
+          const leadLocal = { x: -5.8, z: -5.8 };
+          const leadDen = new THREE.Group();
+          leadDen.position.set(leadLocal.x, 0, leadLocal.z);
+          const highrock = new THREE.Mesh(new THREE.DodecahedronGeometry(2.9, 0), rockDenMat);
+          highrock.position.y = 1.3;
+          highrock.scale.set(1.15, 0.95, 1.1);
+          highrock.castShadow = true;
+          highrock.receiveShadow = true;
+          leadDen.add(highrock);
+          campGrp.add(leadDen);
+
+          worldGroup.add(campGrp);
+
+          const pileWorld = { x: cx + pileLocal.x, z: cz + pileLocal.z };
+          const appWorld = { x: cx + appLocal.x, z: cz + appLocal.z };
+          const warWorld = { x: cx + warLocal.x, z: cz + warLocal.z };
+          const leadWorld = { x: cx + leadLocal.x, z: cz + leadLocal.z };
+
+          addLandmarkLabel(`${clan.name} Camp`, cx, 3.8, cz, "landmark");
+          const pileLabel = addLandmarkLabel("Fresh-Kill Pile", pileWorld.x, 1.5, pileWorld.z, "");
+          addLandmarkLabel("Apprentice Den", appWorld.x, 2.6, appWorld.z, "");
+          addLandmarkLabel("Warriors Den", warWorld.x, 3.0, warWorld.z, "");
+          addLandmarkLabel("Leader's Den", leadWorld.x, 3.4, leadWorld.z, "");
+
+          campObjects[clan.id] = {
+            pilePos: pileWorld,
+            apprenticeDenPos: appWorld,
+            warriorsDenPos: warWorld,
+            leaderDenPos: leadWorld,
+            pileItemsGrp,
+            pileLabel,
+          };
+        }
+      }
+      buildClanCamps();
+
+      /* =====================================================================
+         5. ARTICULATED 3D CAT & PREY MESH BUILDERS
+      ===================================================================== */
+      function createCatModel(furColor, eyeColor, scale = 1) {
+        const root = new THREE.Group();
+        const furMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(furColor), roughness: 0.78 });
+        const darkEarMat = new THREE.MeshStandardMaterial({ color: 0xfca5a5, roughness: 0.85 });
+        const eyeMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(eyeColor),
+          emissive: new THREE.Color(eyeColor),
+          emissiveIntensity: 0.65,
+          roughness: 0.2,
+        });
+        const noseMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6 });
+
+        const bodyPivot = new THREE.Group();
+        root.add(bodyPivot);
+
+        // Torso
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.48, 1.18), furMat);
+        torso.position.set(0, 0.56, 0);
+        torso.castShadow = true;
+        bodyPivot.add(torso);
+
+        // Head group
+        const headGrp = new THREE.Group();
+        headGrp.position.set(0, 0.86, 0.62);
+        bodyPivot.add(headGrp);
+
+        const skull = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.42, 0.46), furMat);
+        skull.castShadow = true;
+        headGrp.add(skull);
+
+        const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.22), furMat);
+        muzzle.position.set(0, -0.08, 0.27);
+        headGrp.add(muzzle);
+
+        const nose = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.06), noseMat);
+        nose.position.set(0, -0.03, 0.39);
+        headGrp.add(nose);
+
+        // Ears
+        for (const side of [-1, 1]) {
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.26, 4), furMat);
+          ear.position.set(side * 0.16, 0.3, -0.02);
+          ear.rotation.y = Math.PI / 4;
+          headGrp.add(ear);
+
+          const inner = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 4), darkEarMat);
+          inner.position.set(side * 0.16, 0.28, 0.03);
+          inner.rotation.y = Math.PI / 4;
+          headGrp.add(inner);
+
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), eyeMat);
+          eye.position.set(side * 0.14, 0.05, 0.22);
+          headGrp.add(eye);
+        }
+
+        // Held Prey mesh in jaws (hidden unless carrying prey)
+        const heldPrey = new THREE.Mesh(
+          new THREE.SphereGeometry(0.17, 8, 6),
+          new THREE.MeshStandardMaterial({ color: 0xa16247, roughness: 0.8 })
+        );
+        heldPrey.scale.set(1.35, 0.75, 0.8);
+        heldPrey.position.set(0, -0.17, 0.42);
+        heldPrey.visible = false;
+        headGrp.add(heldPrey);
+
+        // 4 Legs
+        const legs = [];
+        const legCoords = [
+          [-0.19, 0.34, 0.42],
+          [0.19, 0.34, 0.42],
+          [-0.19, 0.34, -0.42],
+          [0.19, 0.34, -0.42],
+        ];
+        for (const [lx, ly, lz] of legCoords) {
+          const pivot = new THREE.Group();
+          pivot.position.set(lx, ly, lz);
+          const limb = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.38, 0.14), furMat);
+          limb.position.y = -0.16;
+          limb.castShadow = true;
+          pivot.add(limb);
+          bodyPivot.add(pivot);
+          legs.push(pivot);
+        }
+
+        // Tail
+        const tailPivot = new THREE.Group();
+        tailPivot.position.set(0, 0.72, -0.58);
+        const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.065, 0.75, 6), furMat);
+        tailMesh.position.set(0, 0.22, -0.25);
+        tailMesh.rotation.x = -0.85;
+        tailPivot.add(tailMesh);
+        bodyPivot.add(tailPivot);
+
+        root.scale.setScalar(scale);
+        return { root, bodyPivot, headGrp, legs, tailPivot, heldPrey, furMat, eyeMat };
+      }
+
+      function createPreyMesh(typeDef) {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({ color: typeDef.color, roughness: 0.75 });
+        if (typeDef.aquatic) {
+          const body = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 7), mat);
+          body.rotation.x = Math.PI / 2;
+          body.position.y = 0.12;
+          g.add(body);
+        } else {
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 7), mat);
+          body.scale.set(0.85, 0.78, 1.35);
+          body.position.y = 0.15;
+          body.castShadow = true;
+          g.add(body);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 7, 6), mat);
+          head.position.set(0, 0.2, 0.24);
+          g.add(head);
+        }
+        g.scale.setScalar(typeDef.scale || 1);
+        return g;
+      }
+
+      /* =====================================================================
+         6. STARTING SCREEN & PREVIEW CAT
+      ===================================================================== */
+      const creationState = {
+        prefix: "Fire",
+        suffix: "heart",
+        fur: FUR_PALETTE[0],
+        eyes: EYE_PALETTE[0],
+        clanId: "thunder",
+      };
+
+      const previewStage = new THREE.Group();
+      previewStage.position.set(50, 0, 44);
+      scene.add(previewStage);
+      const previewPedestal = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.5, 1.8, 0.45, 16),
+        new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 })
+      );
+      previewPedestal.position.y = 0.22;
+      previewPedestal.receiveShadow = true;
+      previewStage.add(previewPedestal);
+
+      let previewCat = createCatModel(creationState.fur, creationState.eyes, 1.35);
+      previewCat.root.position.y = 0.44;
+      previewStage.add(previewCat.root);
+
+      function sanitizePrefix(raw) {
+        const cleaned = (raw || "").replace(/[^a-zA-Z]/g, "");
+        if (!cleaned) return "Fire";
+        return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).toLowerCase();
+      }
+
+      function refreshStartPreview() {
+        const p = sanitizePrefix(document.getElementById("prefixInput").value);
+        creationState.prefix = p;
+        creationState.suffix = document.getElementById("suffixSelect").value;
+        document.getElementById("namePreview").innerHTML =
+          `Ranks: <b>${p}paw</b> → <b>${p}${creationState.suffix}</b> → <b>${p}star</b>`;
+        previewCat.furMat.color.set(creationState.fur);
+        previewCat.eyeMat.color.set(creationState.eyes);
+        previewCat.eyeMat.emissive.set(creationState.eyes);
+      }
+
+      function initStartScreenUI() {
+        const presetsEl = document.getElementById("prefixPresets");
+        for (const pre of PREFIX_PRESETS) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip";
+          btn.textContent = pre;
+          btn.addEventListener("click", () => {
+            document.getElementById("prefixInput").value = pre;
+            refreshStartPreview();
+          });
+          presetsEl.appendChild(btn);
+        }
+
+        document.getElementById("prefixInput").addEventListener("input", refreshStartPreview);
+        document.getElementById("suffixSelect").addEventListener("change", refreshStartPreview);
+
+        // Fur swatches
+        const furContainer = document.getElementById("furSwatches");
+        const furCustom = document.getElementById("furCustom");
+        const furBtns = [];
+        for (const col of FUR_PALETTE) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "swatch-btn" + (col === creationState.fur ? " active" : "");
+          b.style.background = col;
+          b.addEventListener("click", () => {
+            creationState.fur = col;
+            furCustom.value = col;
+            furBtns.forEach((x) => x.classList.toggle("active", x === b));
+            refreshStartPreview();
+          });
+          furContainer.insertBefore(b, furCustom);
+          furBtns.push(b);
+        }
+        furCustom.addEventListener("input", () => {
+          creationState.fur = furCustom.value;
+          furBtns.forEach((x) => x.classList.remove("active"));
+          refreshStartPreview();
+        });
+
+        // Eye swatches
+        const eyeContainer = document.getElementById("eyeSwatches");
+        const eyeCustom = document.getElementById("eyeCustom");
+        const eyeBtns = [];
+        for (const col of EYE_PALETTE) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "swatch-btn" + (col === creationState.eyes ? " active" : "");
+          b.style.background = col;
+          b.addEventListener("click", () => {
+            creationState.eyes = col;
+            eyeCustom.value = col;
+            eyeBtns.forEach((x) => x.classList.toggle("active", x === b));
+            refreshStartPreview();
+          });
+          eyeContainer.insertBefore(b, eyeCustom);
+          eyeBtns.push(b);
+        }
+        eyeCustom.addEventListener("input", () => {
+          creationState.eyes = eyeCustom.value;
+          eyeBtns.forEach((x) => x.classList.remove("active"));
+          refreshStartPreview();
+        });
+
+        // Clan cards
+        const clanGrid = document.getElementById("clanGrid");
+        const clanCards = [];
+        for (const clan of Object.values(CLANS)) {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "clan-card" + (clan.id === creationState.clanId ? " active" : "");
+          card.style.setProperty("--clan-color", clan.color);
+          card.innerHTML = `
+            <div class="clan-card-title">
+              <span class="clan-dot" style="background:${clan.color}"></span>
+              <span>${clan.name}</span>
+            </div>
+            <div class="clan-perk">${clan.perkDesc}</div>
+            <div class="clan-biome">${clan.biomeDesc}</div>
+          `;
+          card.addEventListener("click", () => {
+            creationState.clanId = clan.id;
+            clanCards.forEach((c) => c.classList.toggle("active", c === card));
+            // Move preview pedestal to that clan's territory!
+            previewStage.position.set(clan.camp.x * 0.72, terrainHeight(clan.camp.x * 0.72, clan.camp.z * 0.72), clan.camp.z * 0.72);
+          });
+          clanGrid.appendChild(card);
+          clanCards.push(card);
+        }
+
+        document.getElementById("randomCatBtn").addEventListener("click", () => {
+          const pre = PREFIX_PRESETS[Math.floor(Math.random() * PREFIX_PRESETS.length)];
+          document.getElementById("prefixInput").value = pre;
+          const suffixes = ["heart", "claw", "storm", "pelt", "flight", "fur", "fang", "stream"];
+          document.getElementById("suffixSelect").value = suffixes[Math.floor(Math.random() * suffixes.length)];
+          furBtns[Math.floor(Math.random() * furBtns.length)].click();
+          eyeBtns[Math.floor(Math.random() * eyeBtns.length)].click();
+          clanCards[Math.floor(Math.random() * clanCards.length)].click();
+          refreshStartPreview();
+        });
+
+        document.getElementById("startGameBtn").addEventListener("click", () => {
+          startNewGame();
+        });
+
+        refreshStartPreview();
+      }
+
+      /* =====================================================================
+         7. GAME STATE, ENTITIES, AI, COMBAT & PROGRESSION
+      ===================================================================== */
+      const game = {
+        mode: "start", // "start" | "playing" | "gameover"
+        time: 0,
+        clanStock: { thunder: 5, shadow: 5, wind: 5, river: 5 },
+        player: null,
+        npcs: [],
+        prey: [],
+        fx: [],
+        mentorTipIdx: 0,
+        // Progression state
+        lessons: { huntedDeposited: 0, sparOrFightWon: 0 },
+        assessment: { active: false, timer: 0, deposited: 0, fightsWon: 0 },
+        leaderElectMoonpoolNeeded: false,
+        gathering: { active: false, timer: 0, attended: false },
+        cooldowns: { huntPatrol: 0, battlePatrol: 0, gathering: 0 },
+        skirmishTimer: 26,
+        stats: { preyDeposited: 0, enemiesDefeated: 0, leadersDefeated: 0 },
+      };
+
+      function showToast(msg, borderColor = "rgba(148,163,184,0.35)") {
+        const wrap = document.getElementById("toasts");
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.style.borderColor = borderColor;
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => {
+          el.remove();
+        }, 4100);
+      }
+
+      function spawnBurstFX(x, y, z, colorHex, count = 10, ring = false) {
+        if (ring) {
+          const mesh = new THREE.Mesh(
+            new THREE.RingGeometry(0.25, 0.42, 18),
+            new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+          );
+          mesh.rotation.x = -Math.PI / 2;
+          mesh.position.set(x, y, z);
+          dynamicGroup.add(mesh);
+          game.fx.push({ mesh, life: 0.75, maxLife: 0.75, ring: true });
+          return;
+        }
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+        for (let i = 0; i < count; i++) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.13), mat.clone());
+          m.position.set(x, y, z);
+          const a = Math.random() * Math.PI * 2;
+          const spd = 1.8 + Math.random() * 3.4;
+          dynamicGroup.add(m);
+          game.fx.push({
+            mesh: m,
+            vx: Math.cos(a) * spd,
+            vy: 1.8 + Math.random() * 2.8,
+            vz: Math.sin(a) * spd,
+            life: 0.55,
+            maxLife: 0.55,
+            ring: false,
+          });
+        }
+      }
+
+      function clearDynamicWorld() {
+        for (const n of game.npcs) {
+          if (n.labelEl) n.labelEl.remove();
+          dynamicGroup.remove(n.model.root);
+        }
+        for (const p of game.prey) {
+          dynamicGroup.remove(p.mesh);
+        }
+        for (const f of game.fx) {
+          dynamicGroup.remove(f.mesh);
+        }
+        if (game.player) {
+          dynamicGroup.remove(game.player.model.root);
+        }
+        game.npcs = [];
+        game.prey = [];
+        game.fx = [];
+      }
+
+      function getPlayerDisplayName(p) {
+        if (p.rank === "Apprentice") return `${p.prefix}paw`;
+        if (p.rank === "Leader" && !game.leaderElectMoonpoolNeeded) return `${p.prefix}star`;
+        return `${p.prefix}${p.suffix}`;
+      }
+
+      function createNpcCat({ name, clanId, role, fur, eyes, x, z, maxHp = 95, lives = 1, hostileRogue = false }) {
+        const scale = role === "Leader" ? 1.16 : role === "Deputy" ? 1.07 : 1.0;
+        const model = createCatModel(fur, eyes, scale);
+        model.root.position.set(x, terrainHeight(x, z), z);
+        dynamicGroup.add(model.root);
+
+        const labelEl = document.createElement("div");
+        labelEl.className = "world-label";
+        labelsContainer.appendChild(labelEl);
+
+        const npc = {
+          id: Math.random().toString(36).slice(2),
+          name,
+          clanId,
+          role, // "Leader" | "Deputy" | "Mentor" | "Warrior" | "Rogue"
+          hostileRogue,
+          x,
+          z,
+          yaw: Math.random() * Math.PI * 2,
+          hp: maxHp,
+          maxHp,
+          lives,
+          carriedPrey: 0,
+          attackCd: 0,
+          aiState: "patrol", // "patrol" | "hunt" | "returnPrey" | "followPlayer" | "gathering"
+          targetX: x,
+          targetZ: z,
+          stateTimer: 1 + Math.random() * 3,
+          animPhase: Math.random() * 10,
+          model,
+          labelEl,
+        };
+        updateNpcLabel(npc);
+        game.npcs.push(npc);
+        return npc;
+      }
+
+      function updateNpcLabel(npc) {
+        const clanCol = npc.clanId ? CLANS[npc.clanId].color : "#ef4444";
+        const tag =
+          npc.role === "Mentor"
+            ? "★ Mentor"
+            : npc.role === "Leader"
+              ? `👑 Leader (${npc.lives}★)`
+              : npc.role === "Deputy"
+                ? "⚔ Deputy"
+                : npc.hostileRogue
+                  ? "☠ Rogue"
+                  : npc.role;
+        const pct = Math.max(0, Math.round((npc.hp / npc.maxHp) * 100));
+        const hpColor = npc.hostileRogue || (game.player && npc.clanId !== game.player.clanId) ? "#f87171" : "#4ade80";
+        npc.labelEl.innerHTML = `<span style="color:${clanCol}">●</span> ${npc.name} <span style="color:#94a3b8;font-weight:500">[${tag}]</span>
+          <div class="mini-hp"><div style="width:${pct}%;background:${hpColor}"></div></div>`;
+      }
+
+      function spawnClansAndPopulation(playerClanId) {
+        const npcFurChoices = ["#c26d38", "#94a3b8", "#334155", "#7c5338", "#d6b88d", "#475569", "#e2e8f0"];
+        for (const clan of Object.values(CLANS)) {
+          const cx = clan.camp.x;
+          const cz = clan.camp.z;
+          const isOwnClan = clan.id === playerClanId;
+
+          // Clan Leader (own clan leader starts aged with 2 lives left so succession is achievable!)
+          createNpcCat({
+            name: `${clan.leaderPrefix}star`,
+            clanId: clan.id,
+            role: "Leader",
+            fur: npcFurChoices[(clan.hex + 1) % npcFurChoices.length],
+            eyes: "#fbbf24",
+            x: cx - 3.5,
+            z: cz - 3.5,
+            maxHp: isOwnClan ? 115 : 155,
+            lives: isOwnClan ? 2 : 3,
+          });
+
+          // Clan Deputy
+          createNpcCat({
+            name: clan.deputyName,
+            clanId: clan.id,
+            role: "Deputy",
+            fur: npcFurChoices[(clan.hex + 2) % npcFurChoices.length],
+            eyes: "#38bdf8",
+            x: cx + 3.5,
+            z: cz - 2.5,
+            maxHp: isOwnClan ? 95 : 115,
+          });
+
+          // Mentor (in player's clan) or senior warrior in other clans
+          createNpcCat({
+            name: clan.mentorName,
+            clanId: clan.id,
+            role: isOwnClan ? "Mentor" : "Warrior",
+            fur: "#eab308",
+            eyes: "#22c55e",
+            x: cx - 1.5,
+            z: cz + 3.2,
+            maxHp: 110,
+          });
+
+          // 3 Fellow Clan Warriors
+          for (let i = 0; i < 3; i++) {
+            const a = (i / 3) * Math.PI * 2;
+            createNpcCat({
+              name: clan.warriors[i],
+              clanId: clan.id,
+              role: "Warrior",
+              fur: npcFurChoices[(i + clan.hex) % npcFurChoices.length],
+              eyes: EYE_PALETTE[i % EYE_PALETTE.length],
+              x: cx + Math.cos(a) * 8,
+              z: cz + Math.sin(a) * 8,
+              maxHp: 95,
+            });
+          }
+        }
+      }
+
+      function spawnPreyItem(forceClanId = null) {
+        const clanIds = Object.keys(CLANS);
+        const cid = forceClanId || clanIds[Math.floor(Math.random() * clanIds.length)];
+        const clan = CLANS[cid];
+        const typeDef = clan.preyTypes[Math.floor(Math.random() * clan.preyTypes.length)];
+
+        let x = 0;
+        let z = 0;
+        if (typeDef.aquatic) {
+          // Spawn Silver Trout right in the rivers!
+          if (Math.random() < 0.55) {
+            z = 6 + Math.random() * 78;
+            x = riverCenterX(z) + (Math.random() - 0.5) * 4.5;
+          } else {
+            x = -(18 + Math.random() * 68);
+            z = riverCenterZ(x) + (Math.random() - 0.5) * 4.5;
+          }
+        } else {
+          for (let tries = 0; tries < 15; tries++) {
+            x = clan.quad.sx * (14 + Math.random() * 70);
+            z = clan.quad.sz * (14 + Math.random() * 70);
+            if (!isWaterAt(x, z) && Math.hypot(x - clan.camp.x, z - clan.camp.z) > 16) break;
+          }
+        }
+
+        const mesh = createPreyMesh(typeDef);
+        mesh.position.set(x, typeDef.aquatic ? -0.06 : terrainHeight(x, z), z);
+        dynamicGroup.add(mesh);
+
+        game.prey.push({
+          typeDef,
+          clanId: cid,
+          x,
+          z,
+          yaw: Math.random() * Math.PI * 2,
+          hopTimer: Math.random() * 2,
+          mesh,
+        });
+      }
+
+      function spawnRogueNearClan(clanId, nearX = null, nearZ = null) {
+        const clan = CLANS[clanId];
+        const names = ["Scourgeclaw", "Bonefang", "Darkstripe", "Shredtail", "solitary Rogue", "Bloodfang"];
+        const rName = names[Math.floor(Math.random() * names.length)];
+        const angle = Math.random() * Math.PI * 2;
+        const x = nearX !== null ? nearX : THREE.MathUtils.clamp(clan.camp.x + Math.cos(angle) * 23, -84, 84);
+        const z = nearZ !== null ? nearZ : THREE.MathUtils.clamp(clan.camp.z + Math.sin(angle) * 23, -84, 84);
+        if (isWaterAt(x, z) && !isBridgeAt(x, z)) return spawnRogueNearClan(clanId, clan.camp.x * 0.55, clan.camp.z * 0.55);
+        return createNpcCat({
+          name: rName,
+          clanId: null,
+          role: "Rogue",
+          hostileRogue: true,
+          fur: "#1f2937",
+          eyes: "#ef4444",
+          x,
+          z,
+          maxHp: 80,
+        });
+      }
+
+      function startNewGame() {
+        refreshStartPreview();
+        clearDynamicWorld();
+        document.getElementById("modalOverlay").classList.add("hidden");
+        document.getElementById("startOverlay").classList.add("hidden");
+        document.getElementById("hud").classList.remove("hidden");
+        previewStage.visible = false;
+
+        const clan = CLANS[creationState.clanId];
+        const startX = clan.camp.x + 1.5;
+        const startZ = clan.camp.z + 4.2;
+
+        const model = createCatModel(creationState.fur, creationState.eyes, 0.92);
+        model.root.position.set(startX, terrainHeight(startX, startZ), startZ);
+        dynamicGroup.add(model.root);
+
+        game.clanStock = { thunder: 4, shadow: 4, wind: 4, river: 4 };
+        game.lessons = { huntedDeposited: 0, sparOrFightWon: 0 };
+        game.assessment = { active: false, timer: 0, deposited: 0, fightsWon: 0 };
+        game.leaderElectMoonpoolNeeded = false;
+        game.gathering = { active: false, timer: 0, attended: false };
+        game.cooldowns = { huntPatrol: 0, battlePatrol: 0, gathering: 0 };
+        game.skirmishTimer = 28;
+        game.stats = { preyDeposited: 0, enemiesDefeated: 0, leadersDefeated: 0 };
+        game.mentorTipIdx = 0;
+
+        game.player = {
+          prefix: creationState.prefix,
+          suffix: creationState.suffix,
+          clanId: clan.id,
+          fur: creationState.fur,
+          eyes: creationState.eyes,
+          rank: "Apprentice", // "Apprentice" | "Warrior" | "Deputy" | "Leader"
+          deputyId: null,
+          x: startX,
+          z: startZ,
+          yaw: 0,
+          hp: 100,
+          maxHp: 100,
+          hunger: 100,
+          popularity: 18,
+          lives: 1,
+          carriedPrey: 0,
+          attackCd: 0,
+          swimRippleCd: 0,
+          waterWarnCd: 0,
+          animPhase: 0,
+          model,
+        };
+
+        spawnClansAndPopulation(clan.id);
+        for (let i = 0; i < 34; i++) spawnPreyItem();
+        // Spawn 2 border rogues out in the wild so there's always combat action ready
+        spawnRogueNearClan(clan.id);
+        spawnRogueNearClan(clan.id);
+
+        camOrbit.yaw = Math.atan2(-clan.camp.x, -clan.camp.z);
+        camOrbit.pitch = 0.52;
+        camOrbit.dist = 13.5;
+
+        game.mode = "playing";
+        updateMentorBox();
+        refreshQuestPanel();
+        showToast(`Welcome to ${clan.name}, ${getPlayerDisplayName(game.player)}!`, clan.color);
+      }
+
+      /* =====================================================================
+         8. INPUT & CAMERA ORBIT CONTROLS
+      ===================================================================== */
+      const keys = {};
+      const camOrbit = { yaw: 0, pitch: 0.52, dist: 13.5, dragging: false, lastX: 0, lastY: 0, movedPx: 0 };
+
+      window.addEventListener("keydown", (e) => {
+        if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (game.mode !== "playing") return;
+        if (k === " ") {
+          e.preventDefault();
+          performPlayerPounce();
+        } else if (k === "e") {
+          performContextInteract();
+        } else if (k === "f") {
+          eatFromCampPile();
+        } else if (k === "t") {
+          cycleMentorTip();
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      canvas.addEventListener("pointerdown", (e) => {
+        camOrbit.dragging = true;
+        camOrbit.lastX = e.clientX;
+        camOrbit.lastY = e.clientY;
+        camOrbit.movedPx = 0;
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!camOrbit.dragging) return;
+        const dx = e.clientX - camOrbit.lastX;
+        const dy = e.clientY - camOrbit.lastY;
+        camOrbit.lastX = e.clientX;
+        camOrbit.lastY = e.clientY;
+        camOrbit.movedPx += Math.hypot(dx, dy);
+        camOrbit.yaw -= dx * 0.0065;
+        camOrbit.pitch = THREE.MathUtils.clamp(camOrbit.pitch + dy * 0.005, 0.22, 1.18);
+      });
+
+      window.addEventListener("pointerup", () => {
+        if (camOrbit.dragging && camOrbit.movedPx < 6 && game.mode === "playing") {
+          performPlayerPounce();
+        }
+        camOrbit.dragging = false;
+      });
+
+      canvas.addEventListener(
+        "wheel",
+        (e) => {
+          camOrbit.dist = THREE.MathUtils.clamp(camOrbit.dist + e.deltaY * 0.012, 6.5, 28);
+        },
+        { passive: true }
+      );
+
+      document.getElementById("promptBanner").addEventListener("click", () => {
+        performContextInteract();
+      });
+
+      /* =====================================================================
+         9. PLAYER ACTIONS: POUNCE/FIGHT, DEPOSIT, EAT, RANK ACTIONS
+      ===================================================================== */
+      function addPopularity(amount) {
+        if (!game.player) return;
+        game.player.popularity = THREE.MathUtils.clamp(game.player.popularity + amount, 0, 100);
+      }
+
+      function cycleMentorTip() {
+        game.mentorTipIdx = (game.mentorTipIdx + 1) % MENTOR_TIPS.length;
+        updateMentorBox();
+      }
+
+      function updateMentorBox() {
+        const p = game.player;
+        if (!p) return;
+        const box = document.getElementById("mentorTipBox");
+        const mentor = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Mentor");
+        const mentorName = mentor ? mentor.name : CLANS[p.clanId].mentorName;
+        box.textContent = `${mentorName}: "${MENTOR_TIPS[game.mentorTipIdx]}"`;
+      }
+
+      function performPlayerPounce() {
+        const p = game.player;
+        if (!p || p.attackCd > 0) return;
+        p.attackCd = 0.42;
+
+        // Forward lunge
+        const step = 1.15;
+        const nx = THREE.MathUtils.clamp(p.x + Math.sin(p.yaw) * step, -WORLD_HALF, WORLD_HALF);
+        const nz = THREE.MathUtils.clamp(p.z + Math.cos(p.yaw) * step, -WORLD_HALF, WORLD_HALF);
+        if (!(p.clanId !== "river" && isWaterAt(nx, nz) && !isBridgeAt(nx, nz))) {
+          p.x = nx;
+          p.z = nz;
+        }
+
+        const fxX = p.x + Math.sin(p.yaw) * 1.1;
+        const fxZ = p.z + Math.cos(p.yaw) * 1.1;
+        spawnBurstFX(fxX, terrainHeight(p.x, p.z) + 0.6, fxZ, CLANS[p.clanId].hex, 7);
+
+        // 1. Check prey catch within range
+        const catchRange = keys["shift"] ? 3.2 : 2.5;
+        for (let i = game.prey.length - 1; i >= 0; i--) {
+          const pr = game.prey[i];
+          if (Math.hypot(pr.x - p.x, pr.z - p.z) <= catchRange) {
+            if (p.carriedPrey >= 2) {
+              showToast("Your jaws are full! Carry prey back to Camp's Fresh-Kill Pile (E).", "#fbbf24");
+              break;
+            }
+            dynamicGroup.remove(pr.mesh);
+            game.prey.splice(i, 1);
+            setTimeout(() => {
+              if (game.mode === "playing") spawnPreyItem(pr.clanId);
+            }, 4500);
+
+            let caught = 1;
+            // ThunderClan benefit: 50% chance for double fresh-kill!
+            if (p.clanId === "thunder" && Math.random() < 0.5) {
+              caught = 2;
+              spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 1.0, p.z, 0xfbbf24, 16);
+              showToast(`⚡ ThunderClan Double Fresh-Kill! Caught 2× ${pr.typeDef.name}!`, "#f59e0b");
+            } else {
+              showToast(`Caught ${pr.typeDef.name}! Return to Camp Fresh-Kill Pile & press E.`, "#4ade80");
+            }
+            p.carriedPrey += caught;
+            p.model.heldPrey.visible = true;
+            return;
+          }
+        }
+
+        // 2. Combat / Mentor sparring check
+        let baseDmg = p.rank === "Leader" ? 34 : p.rank === "Deputy" ? 28 : p.rank === "Warrior" ? 24 : 19;
+        let isCrit = false;
+        // ShadowClan benefit: 35% chance to deal 2.5x critical damage!
+        if (p.clanId === "shadow" && Math.random() < 0.35) {
+          baseDmg = Math.round(baseDmg * 2.5);
+          isCrit = true;
+        }
+
+        for (let i = game.npcs.length - 1; i >= 0; i--) {
+          const npc = game.npcs[i];
+          const dist = Math.hypot(npc.x - p.x, npc.z - p.z);
+          if (dist > 2.85) continue;
+
+          // Friendly sparring with Mentor during Apprentice rank!
+          if (npc.clanId === p.clanId && npc.role === "Mentor" && p.rank === "Apprentice") {
+            spawnBurstFX(npc.x, 0.9, npc.z, 0xfbbf24, 12);
+            if (game.lessons.sparOrFightWon < 1) {
+              game.lessons.sparOrFightWon = 1;
+              addPopularity(10);
+              showToast(`${npc.name}: "Sharp claws, ${getPlayerDisplayName(p)}! Combat lesson complete!"`, "#fbbf24");
+              refreshQuestPanel();
+            } else {
+              showToast(`${npc.name}: "Good form! Save those claws for border intruders!"`, "#fbbf24");
+            }
+            return;
+          }
+
+          // Cannot hurt own clanmates
+          if (npc.clanId === p.clanId) continue;
+
+          // Gathering truce at Fourtrees
+          if (game.gathering.active && Math.hypot(npc.x, npc.z) < 14 && !npc.hostileRogue) {
+            showToast("StarClan's Truce holds at Fourtrees during a Gathering!", "#fde68a");
+            return;
+          }
+
+          npc.hp -= baseDmg;
+          if (isCrit) {
+            spawnBurstFX(npc.x, 1.1, npc.z, 0xc084fc, 18);
+            showToast(`💥 ShadowClan Critical Strike! (${baseDmg} dmg to ${npc.name})`, "#a855f7");
+          } else {
+            spawnBurstFX(npc.x, 0.8, npc.z, 0xf87171, 9);
+          }
+
+          // Knockback
+          const ang = Math.atan2(npc.x - p.x, npc.z - p.z);
+          npc.x = THREE.MathUtils.clamp(npc.x + Math.sin(ang) * 0.85, -WORLD_HALF, WORLD_HALF);
+          npc.z = THREE.MathUtils.clamp(npc.z + Math.cos(ang) * 0.85, -WORLD_HALF, WORLD_HALF);
+
+          if (npc.hp <= 0) {
+            handleNpcDefeated(npc, true);
+          } else {
+            updateNpcLabel(npc);
+          }
+          return;
+        }
+      }
+
+      function handleNpcDefeated(npc, byPlayer) {
+        // Check if NPC is a multi-lived Leader
+        if (npc.role === "Leader" && npc.lives > 1) {
+          npc.lives -= 1;
+          npc.hp = npc.maxHp;
+          spawnBurstFX(npc.x, 1.2, npc.z, 0xe0f2fe, 20);
+          updateNpcLabel(npc);
+          showToast(`✨ StarClan revives ${npc.name}! (${npc.lives} life/lives left)`, "#bae6fd");
+          if (byPlayer) {
+            addPopularity(15);
+          }
+          return;
+        }
+
+        // Remove fallen NPC
+        if (npc.labelEl) npc.labelEl.remove();
+        dynamicGroup.remove(npc.model.root);
+        const idx = game.npcs.indexOf(npc);
+        if (idx !== -1) game.npcs.splice(idx, 1);
+
+        const p = game.player;
+        if (byPlayer && p) {
+          game.stats.enemiesDefeated += 1;
+          addPopularity(18);
+          if (p.rank === "Apprentice") {
+            game.lessons.sparOrFightWon += 1;
+            if (game.assessment.active) {
+              game.assessment.fightsWon += 1;
+              checkAssessmentComplete();
+            }
+          }
+          if (npc.role === "Leader") {
+            game.stats.leadersDefeated += 1;
+            addPopularity(25);
+            showToast(`👑 You defeated rival leader ${npc.name} in battle!`, "#fbbf24");
+            // Respawn a successor leader for that rival clan after a delay
+            const cid = npc.clanId;
+            setTimeout(() => {
+              if (game.mode === "playing" && cid) {
+                const c = CLANS[cid];
+                createNpcCat({
+                  name: `${c.warriors[0].slice(0, 5)}star`,
+                  clanId: cid,
+                  role: "Leader",
+                  fur: "#94a3b8",
+                  eyes: "#fbbf24",
+                  x: c.camp.x,
+                  z: c.camp.z,
+                  maxHp: 155,
+                  lives: 4,
+                });
+              }
+            }, 18000);
+          } else {
+            showToast(`Victory over ${npc.name}! (+18% Popularity)`, "#4ade80");
+          }
+          refreshQuestPanel();
+        }
+
+        // Check succession events if fallen cat belonged to Player's Clan!
+        if (p && npc.clanId === p.clanId) {
+          if (npc.role === "Deputy") {
+            handleOwnDeputyFallen(npc.name);
+          } else if (npc.role === "Leader") {
+            handleOwnLeaderFallen(npc.name);
+          }
+        }
+
+        // Keep rogue population alive
+        if (npc.hostileRogue && game.mode === "playing" && p) {
+          setTimeout(() => {
+            if (game.mode === "playing") spawnRogueNearClan(p.clanId);
+          }, 9000);
+        }
+      }
+
+      function handleOwnDeputyFallen(fallenName) {
+        const p = game.player;
+        if (!p) return;
+        if (p.rank === "Warrior") {
+          if (p.popularity >= 50) {
+            p.rank = "Deputy";
+            p.maxHp = 145;
+            p.hp = p.maxHp;
+            spawnBurstFX(p.x, 1.2, p.z, 0x38bdf8, 24);
+            showToast(`⚔️ ${fallenName} fell in battle! Because of your high popularity, you are named Deputy!`, "#38bdf8");
+            refreshQuestPanel();
+          } else {
+            // Pick another warrior as deputy
+            const candidate = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Warrior");
+            if (candidate) {
+              candidate.role = "Deputy";
+              candidate.maxHp = 90;
+              candidate.hp = 90;
+              updateNpcLabel(candidate);
+              showToast(
+                `${fallenName} fell! ${candidate.name} was chosen Deputy (need ≥50% Popularity; yours is ${Math.round(p.popularity)}%).`,
+                "#fbbf24"
+              );
+            }
+          }
+        } else if (p.rank === "Leader") {
+          p.deputyId = null;
+          showToast(`Your deputy ${fallenName} fell! Use 'Pick Deputy' to appoint a successor.`, "#f87171");
+          refreshQuestPanel();
+        }
+      }
+
+      function handleOwnLeaderFallen(fallenName) {
+        const p = game.player;
+        if (!p) return;
+        if (p.rank === "Deputy") {
+          p.rank = "Leader";
+          game.leaderElectMoonpoolNeeded = true;
+          spawnBurstFX(p.x, 1.4, p.z, 0xfde68a, 26);
+          showToast(
+            `👑 ${fallenName} joined StarClan! Travel north to the Sacred Moonpool to receive 9 Lives and become ${p.prefix}star!`,
+            "#fde68a"
+          );
+          refreshQuestPanel();
+        } else {
+          // Promote current deputy to leader, opening deputy slot!
+          const dep = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Deputy");
+          if (dep) {
+            const oldName = dep.name;
+            dep.role = "Leader";
+            dep.name = `${oldName.slice(0, 5)}star`;
+            dep.lives = 2;
+            dep.maxHp = 120;
+            dep.hp = 120;
+            updateNpcLabel(dep);
+            showToast(`${fallenName} fell! ${oldName} ascends as ${dep.name}!`, "#fde68a");
+            handleOwnDeputyFallen(oldName);
+          }
+        }
+      }
+
+      function depositCarriedPrey() {
+        const p = game.player;
+        if (!p || p.carriedPrey <= 0) return;
+        const count = p.carriedPrey;
+        p.carriedPrey = 0;
+        p.model.heldPrey.visible = false;
+        game.clanStock[p.clanId] += count;
+        game.stats.preyDeposited += count;
+        addPopularity(count * 12);
+
+        const pile = campObjects[p.clanId].pilePos;
+        spawnBurstFX(pile.x, 0.7, pile.z, 0x4ade80, 12);
+        showToast(`Added ${count} fresh-kill to Camp Pile! (+${count * 12}% Popularity)`, "#4ade80");
+
+        if (p.rank === "Apprentice") {
+          game.lessons.huntedDeposited += count;
+          if (game.assessment.active) {
+            game.assessment.deposited += count;
+            checkAssessmentComplete();
+          }
+        }
+        refreshQuestPanel();
+      }
+
+      function eatFromCampPile() {
+        const p = game.player;
+        if (!p) return;
+        const pile = campObjects[p.clanId].pilePos;
+        if (Math.hypot(p.x - pile.x, p.z - pile.z) > 4.6) {
+          showToast("Stand near your Camp's Fresh-Kill Pile to eat!", "#fbbf24");
+          return;
+        }
+        if (game.clanStock[p.clanId] <= 0) {
+          showToast("The Fresh-Kill Pile is empty! Hunt prey and drop it here first.", "#f87171");
+          return;
+        }
+        if (p.hunger >= 97 && p.hp >= p.maxHp) {
+          showToast("You are already well-fed!", "#94a3b8");
+          return;
+        }
+        game.clanStock[p.clanId] -= 1;
+        p.hunger = Math.min(100, p.hunger + 58);
+        p.hp = Math.min(p.maxHp, p.hp + 22);
+        spawnBurstFX(p.x, 0.8, p.z, 0xfbbf24, 8);
+        showToast("Ate fresh-kill from the pile (+58% Hunger, +22 HP).", "#4ade80");
+      }
+
+      function startWarriorAssessment() {
+        const p = game.player;
+        if (!p || p.rank !== "Apprentice") return;
+        game.assessment = { active: true, timer: 135, deposited: 0, fightsWon: 0 };
+        // Guarantee prey & an intruder near player's territory so assessment is immediately actionable!
+        spawnPreyItem(p.clanId);
+        spawnPreyItem(p.clanId);
+        const clan = CLANS[p.clanId];
+        spawnRogueNearClan(p.clanId, clan.camp.x * 0.52, clan.camp.z * 0.52);
+        showToast("🌟 Warrior Assessment Started! Deposit 2 Fresh-Kill & win 1 fight within 2m 15s!", "#fde68a");
+        refreshQuestPanel();
+      }
+
+      function checkAssessmentComplete() {
+        const p = game.player;
+        if (!p || p.rank !== "Apprentice" || !game.assessment.active) return;
+        if (game.assessment.deposited >= 2 && game.assessment.fightsWon >= 1) {
+          game.assessment.active = false;
+          p.rank = "Warrior";
+          p.maxHp = 125;
+          p.hp = p.maxHp;
+          addPopularity(15);
+          spawnBurstFX(p.x, 1.3, p.z, 0xfbbf24, 28);
+          showToast(
+            `🎉 Assessment Passed! By StarClan's honor, you are now a full Warrior: ${getPlayerDisplayName(p)}!`,
+            "#fde68a"
+          );
+          refreshQuestPanel();
+        }
+      }
+
+      function completeMoonpoolCeremony() {
+        const p = game.player;
+        if (!p || p.rank !== "Leader" || !game.leaderElectMoonpoolNeeded) return;
+        game.leaderElectMoonpoolNeeded = false;
+        p.lives = 9;
+        p.maxHp = 175;
+        p.hp = p.maxHp;
+        p.hunger = 100;
+        spawnBurstFX(MOONPOOL_POS.x, 1.6, MOONPOOL_POS.z, 0x7dd3fc, 36);
+
+        const card = document.getElementById("modalCard");
+        card.innerHTML = `
+          <h2 style="color:#fde68a">✨ StarClan Nine Lives Ceremony</h2>
+          <p>
+            You touch your nose to the freezing crystal waters of the Moonpool. Starry warrior ancestors surround you and bestow <b>9 Lives</b>—for ${NINE_LIVES_VIRTUES.join(", ")}.
+          </p>
+          <p style="color:#bae6fd;font-weight:600">
+            Hail <b>${getPlayerDisplayName(p)}</b>, Leader of ${CLANS[p.clanId].name}! Remember to appoint your new Deputy.
+          </p>
+          <button type="button" class="btn btn-primary" id="closeCeremonyBtn">Rise as ${getPlayerDisplayName(p)} →</button>
+        `;
+        document.getElementById("modalOverlay").classList.remove("hidden");
+        document.getElementById("closeCeremonyBtn").addEventListener("click", () => {
+          document.getElementById("modalOverlay").classList.add("hidden");
+          openPickDeputyModal();
+        });
+        refreshQuestPanel();
+      }
+
+      function openPickDeputyModal() {
+        const p = game.player;
+        if (!p || p.rank !== "Leader" || game.leaderElectMoonpoolNeeded) return;
+        const candidates = game.npcs.filter(
+          (n) => n.clanId === p.clanId && (n.role === "Warrior" || n.role === "Mentor" || n.role === "Deputy")
+        );
+        const card = document.getElementById("modalCard");
+        let listHtml = "";
+        for (const c of candidates) {
+          const isCur = c.role === "Deputy";
+          listHtml += `
+            <div class="roster-item">
+              <div>
+                <b>${c.name}</b> <span style="font-size:0.75rem;color:#94a3b8">(${c.role})</span>
+              </div>
+              <button type="button" class="btn" data-pick="${c.id}" style="padding:0.32rem 0.65rem;font-size:0.76rem">
+                ${isCur ? "Current Deputy" : "Appoint Deputy"}
+              </button>
+            </div>
+          `;
+        }
+        card.innerHTML = `
+          <h2>👑 Appoint Your Deputy</h2>
+          <p>Say the traditional words before moonhigh to name ${CLANS[p.clanId].name}'s Deputy:</p>
+          <div class="roster-list">${listHtml || "<p>No warriors available in camp.</p>"}</div>
+          <button type="button" class="btn" id="cancelModalBtn" style="width:100%">Close</button>
+        `;
+        document.getElementById("modalOverlay").classList.remove("hidden");
+        card.querySelectorAll("[data-pick]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-pick");
+            for (const n of candidates) {
+              if (n.role === "Deputy") n.role = "Warrior";
+              if (n.id === id) {
+                n.role = "Deputy";
+                n.maxHp = 135;
+                n.hp = 135;
+                p.deputyId = n.id;
+                showToast(`👑 You appointed ${n.name} as Deputy of ${CLANS[p.clanId].name}!`, "#fde68a");
+              }
+              updateNpcLabel(n);
+            }
+            document.getElementById("modalOverlay").classList.add("hidden");
+            refreshQuestPanel();
+          });
+        });
+        document.getElementById("cancelModalBtn").addEventListener("click", () => {
+          document.getElementById("modalOverlay").classList.add("hidden");
+        });
+      }
+
+      function openChallengeLeaderModal() {
+        const p = game.player;
+        if (!p || p.rank !== "Leader" || game.leaderElectMoonpoolNeeded) return;
+        const rivalLeaders = game.npcs.filter((n) => n.role === "Leader" && n.clanId !== p.clanId);
+        const card = document.getElementById("modalCard");
+        let listHtml = "";
+        for (const rl of rivalLeaders) {
+          const c = CLANS[rl.clanId];
+          listHtml += `
+            <div class="roster-item">
+              <div>
+                <span style="color:${c.color}">●</span> <b>${rl.name}</b>
+                <span style="font-size:0.74rem;color:#94a3b8">(${c.name} · ${rl.lives}★)</span>
+              </div>
+              <button type="button" class="btn" data-chal="${rl.id}" style="padding:0.32rem 0.65rem;font-size:0.76rem">
+                Challenge Duel
+              </button>
+            </div>
+          `;
+        }
+        card.innerHTML = `
+          <h2>🔥 Challenge Rival Clan Leader</h2>
+          <p>Summon a rival Clan Leader to border combat outside Fourtrees to prove ${CLANS[p.clanId].name}'s strength!</p>
+          <div class="roster-list">${listHtml || "<p>All rival leaders are currently recovering!</p>"}</div>
+          <button type="button" class="btn" id="closeChalBtn" style="width:100%">Cancel</button>
+        `;
+        document.getElementById("modalOverlay").classList.remove("hidden");
+        card.querySelectorAll("[data-chal]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rl = rivalLeaders.find((x) => x.id === btn.getAttribute("data-chal"));
+            if (rl) {
+              // Meet near border outside Fourtrees in player's quadrant direction
+              const c = CLANS[p.clanId];
+              rl.x = c.quad.sx * 19;
+              rl.z = c.quad.sz * 19;
+              rl.aiState = "patrol";
+              rl.targetX = p.x;
+              rl.targetZ = p.z;
+              showToast(`🔥 ${rl.name} accepted your challenge near Fourtrees border!`, c.color);
+            }
+            document.getElementById("modalOverlay").classList.add("hidden");
+          });
+        });
+        document.getElementById("closeChalBtn").addEventListener("click", () => {
+          document.getElementById("modalOverlay").classList.add("hidden");
+        });
+      }
+
+      function assignHuntingPatrol() {
+        const p = game.player;
+        if (!p || game.cooldowns.huntPatrol > 0) return;
+        game.cooldowns.huntPatrol = 18;
+        const mates = game.npcs.filter((n) => n.clanId === p.clanId && n.role !== "Leader");
+        let sent = 0;
+        for (const m of mates.slice(0, 3)) {
+          m.aiState = "hunt";
+          sent++;
+        }
+        spawnPreyItem(p.clanId);
+        spawnPreyItem(p.clanId);
+        addPopularity(6);
+        showToast(`🐾 Sent ${sent} clanmates on a Hunting Patrol!`, "#4ade80");
+      }
+
+      function leadBattlePatrol() {
+        const p = game.player;
+        if (!p || game.cooldowns.battlePatrol > 0) return;
+        game.cooldowns.battlePatrol = 22;
+        const count = p.rank === "Leader" ? 4 : 3;
+        const mates = game.npcs.filter((n) => n.clanId === p.clanId);
+        let rallied = 0;
+        for (const m of mates) {
+          if (rallied >= count) break;
+          m.aiState = "followPlayer";
+          m.stateTimer = 26;
+          rallied++;
+        }
+        const clan = CLANS[p.clanId];
+        spawnRogueNearClan(p.clanId, clan.camp.x * 0.48, clan.camp.z * 0.48);
+        spawnRogueNearClan(p.clanId, clan.camp.x * 0.44 + 3, clan.camp.z * 0.44 - 3);
+        addPopularity(6);
+        showToast(`⚔️ Rallied ${rallied} warriors to follow you! Intruders spotted toward Fourtrees border!`, "#38bdf8");
+      }
+
+      function callFullMoonGathering() {
+        const p = game.player;
+        if (!p || game.cooldowns.gathering > 0) return;
+        game.cooldowns.gathering = 45;
+        game.gathering = { active: true, timer: 38, attended: false };
+        for (const n of game.npcs) {
+          if (n.role === "Leader" || n.role === "Deputy") {
+            n.aiState = "gathering";
+            n.stateTimer = 38;
+          }
+        }
+        showToast("🌕 Full-Moon Gathering called at Fourtrees! Travel to the Great Rock (center) & press E!", "#fde68a");
+        refreshQuestPanel();
+      }
+
+      function performContextInteract() {
+        const p = game.player;
+        if (!p) return;
+
+        // 1. Deposit prey at own camp's Fresh-Kill Pile
+        const pile = campObjects[p.clanId].pilePos;
+        if (p.carriedPrey > 0 && Math.hypot(p.x - pile.x, p.z - pile.z) < 4.6) {
+          depositCarriedPrey();
+          return;
+        }
+
+        // 2. Moonpool Nine Lives Ceremony
+        if (
+          p.rank === "Leader" &&
+          game.leaderElectMoonpoolNeeded &&
+          Math.hypot(p.x - MOONPOOL_POS.x, p.z - MOONPOOL_POS.z) < 8.5
+        ) {
+          completeMoonpoolCeremony();
+          return;
+        }
+
+        // 3. Speak at Fourtrees Gathering
+        if (game.gathering.active && !game.gathering.attended && Math.hypot(p.x, p.z) < 11) {
+          game.gathering.attended = true;
+          p.hp = p.maxHp;
+          addPopularity(20);
+          spawnBurstFX(0, 3.5, 0, 0xfde68a, 28);
+          showToast(
+            `🌕 ${getPlayerDisplayName(p)} addresses all four Clans from the Great Rock! (+20% Popularity & Full Heal)`,
+            "#fde68a"
+          );
+          refreshQuestPanel();
+          return;
+        }
+
+        // 4. Talk to Mentor
+        const mentor = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Mentor");
+        if (mentor && Math.hypot(p.x - mentor.x, p.z - mentor.z) < 4.5) {
+          if (
+            p.rank === "Apprentice" &&
+            !game.assessment.active &&
+            game.lessons.huntedDeposited >= 1 &&
+            game.lessons.sparOrFightWon >= 1
+          ) {
+            startWarriorAssessment();
+          } else {
+            cycleMentorTip();
+            showToast(`${mentor.name} shares a Warrior Code tip!`, "#fbbf24");
+          }
+          return;
+        }
+
+        // 5. Eat if at Fresh-Kill Pile with empty jaws
+        if (Math.hypot(p.x - pile.x, p.z - pile.z) < 4.6) {
+          eatFromCampPile();
+        }
+      }
+
+      /* =====================================================================
+         10. HUD & QUEST PANEL RENDERING
+      ===================================================================== */
+      function refreshQuestPanel() {
+        const p = game.player;
+        if (!p) return;
+        const titleEl = document.getElementById("questTitle");
+        const bodyEl = document.getElementById("questBody");
+        const btnsEl = document.getElementById("actionButtons");
+        btnsEl.innerHTML = "";
+
+        const addBtn = (label, onClick, primary = false) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "btn" + (primary ? " btn-primary" : "");
+          if (primary) b.style.padding = "0.42rem 0.75rem";
+          b.textContent = label;
+          b.addEventListener("click", onClick);
+          btnsEl.appendChild(b);
+          return b;
+        };
+
+        if (p.rank === "Apprentice") {
+          if (game.assessment.active) {
+            titleEl.textContent = `🌟 Warrior Assessment (${Math.ceil(game.assessment.timer)}s)`;
+            bodyEl.innerHTML =
+              `• Deposit Fresh-Kill in Camp Pile: <b>${Math.min(2, game.assessment.deposited)} / 2</b><br>` +
+              `• Defeat an intruder / rival cat: <b>${Math.min(1, game.assessment.fightsWon)} / 1</b>`;
+          } else {
+            titleEl.textContent = "Level 1 · Apprentice Training";
+            const d1 = Math.min(1, game.lessons.huntedDeposited);
+            const d2 = Math.min(1, game.lessons.sparOrFightWon);
+            bodyEl.innerHTML =
+              `• Hunt prey &amp; drop in Fresh-Kill Pile (<kbd>E</kbd>): <b>${d1}/1</b><br>` +
+              `• Spar with Mentor or defeat an enemy (<kbd>Space</kbd>): <b>${d2}/1</b>`;
+            if (d1 >= 1 && d2 >= 1) {
+              addBtn("🌟 Start Warrior Assessment", startWarriorAssessment, true);
+            }
+          }
+          addBtn("💬 Mentor Tip (T)", cycleMentorTip);
+        } else if (p.rank === "Warrior") {
+          titleEl.textContent = "Level 2 · Clan Warrior";
+          const dep = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Deputy");
+          const depInfo = dep ? `${dep.name} (${Math.ceil(dep.hp)} HP)` : "Vacant";
+          bodyEl.innerHTML =
+            `Hunt and fight freely! Keep Popularity <b>≥ 50%</b> so you are chosen when the Deputy post opens.<br>` +
+            `<span style="color:#94a3b8;font-size:0.75rem">Current Deputy: ${depInfo} · Next border clash in ${Math.ceil(game.skirmishTimer)}s</span>`;
+          addBtn("⚔️ Join Border Patrol", () => {
+            game.skirmishTimer = Math.min(game.skirmishTimer, 1.5);
+          });
+        } else if (p.rank === "Deputy") {
+          titleEl.textContent = "Level 3 · Clan Deputy";
+          const lead = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Leader");
+          const leadInfo = lead ? `${lead.name} (${lead.lives}★ lives)` : "Fallen";
+          bodyEl.innerHTML =
+            `Assign patrols and lead your Clan in battle! If ${leadInfo} loses their final life, you will succeed them.`;
+          addBtn("🐾 Assign Hunt Patrol", assignHuntingPatrol);
+          addBtn("⚔️ Lead Border Fight", leadBattlePatrol);
+        } else if (p.rank === "Leader") {
+          if (game.leaderElectMoonpoolNeeded) {
+            titleEl.textContent = "Level 4 · Pilgrimage to the Moonpool";
+            bodyEl.innerHTML =
+              `Travel due <b>North</b> to the glowing <b>Sacred Moonpool</b> and press <kbd>E</kbd> to receive your <b>9 Lives</b> and leader name <b>${p.prefix}star</b>!`;
+          } else {
+            titleEl.textContent = `Level 4 · Leader of ${CLANS[p.clanId].name}`;
+            const dep = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Deputy");
+            bodyEl.innerHTML =
+              `Deputy: <b>${dep ? dep.name : "None — Pick one!"}</b> · Rival Leaders Defeated: <b>${game.stats.leadersDefeated}</b>` +
+              (game.gathering.active
+                ? `<br><span style="color:#fde68a">🌕 Gathering active at Fourtrees (${Math.ceil(game.gathering.timer)}s)!</span>`
+                : "");
+            addBtn("👑 Pick Deputy", openPickDeputyModal);
+            addBtn("⚔️ Lead Battle", leadBattlePatrol);
+            addBtn("🌕 Gathering", callFullMoonGathering);
+            addBtn("🔥 Challenge Leader", openChallengeLeaderModal);
+          }
+        }
+      }
+
+      /* =====================================================================
+         11. DEATH, NINE LIVES REVIVAL & GAME OVER RESTART
+      ===================================================================== */
+      function handlePlayerZeroHp(causeText) {
+        const p = game.player;
+        if (!p) return;
+
+        // Leader with >1 StarClan lives loses 1 life and revives!
+        if (p.rank === "Leader" && !game.leaderElectMoonpoolNeeded && p.lives > 1) {
+          p.lives -= 1;
+          p.hp = p.maxHp;
+          p.hunger = Math.max(p.hunger, 45);
+          spawnBurstFX(p.x, 1.3, p.z, 0xe0f2fe, 30);
+          // Push nearby enemies back
+          for (const n of game.npcs) {
+            if (n.clanId !== p.clanId && Math.hypot(n.x - p.x, n.z - p.z) < 5) {
+              const a = Math.atan2(n.x - p.x, n.z - p.z);
+              n.x += Math.sin(a) * 4;
+              n.z += Math.cos(a) * 4;
+            }
+          }
+          showToast(`✨ You lost a life (${causeText})! StarClan revives you — ${p.lives} life/lives remaining!`, "#fde68a");
+          return;
+        }
+
+        // Permanent death -> Restart
+        p.lives = 0;
+        p.hp = 0;
+        game.mode = "gameover";
+        const finalName = getPlayerDisplayName(p);
+        const card = document.getElementById("modalCard");
+        card.innerHTML = `
+          <h2 style="color:#f87171">${
+            p.rank === "Leader" && !game.leaderElectMoonpoolNeeded
+              ? `${finalName}'s Final Life Fades`
+              : `${finalName} Walks with StarClan`
+          }</h2>
+          <p>${causeText}. Your journey in ${CLANS[p.clanId].name} has ended—begin a new life in the forest!</p>
+          <div class="roster-list">
+            <div class="roster-item"><span>Highest Rank</span><b>${p.rank}</b></div>
+            <div class="roster-item"><span>Fresh-Kill Supplied</span><b>${game.stats.preyDeposited}</b></div>
+            <div class="roster-item"><span>Battles Won</span><b>${game.stats.enemiesDefeated}</b></div>
+            <div class="roster-item"><span>Rival Leaders Defeated</span><b>${game.stats.leadersDefeated}</b></div>
+          </div>
+          <button type="button" class="btn btn-primary" id="restartToCreatorBtn">Restart &amp; Create New Cat →</button>
+        `;
+        document.getElementById("modalOverlay").classList.remove("hidden");
+        document.getElementById("restartToCreatorBtn").addEventListener("click", () => {
+          document.getElementById("modalOverlay").classList.add("hidden");
+          document.getElementById("hud").classList.add("hidden");
+          document.getElementById("startOverlay").classList.remove("hidden");
+          clearDynamicWorld();
+          previewStage.visible = true;
+          game.mode = "start";
+        });
+      }
+
+      /* =====================================================================
+         12. SIMULATION LOOP: MOVEMENT, AI, HUNGER, COMBAT & MINIMAP
+      ===================================================================== */
+      function animateCatRig(model, speedRatio, dt, phase, isSwimming, isStalking) {
+        const nextPhase = phase + dt * (2.5 + speedRatio * 12);
+        const swing = Math.sin(nextPhase) * 0.65 * Math.min(1, speedRatio * 1.4);
+        model.legs[0].rotation.x = swing;
+        model.legs[3].rotation.x = swing;
+        model.legs[1].rotation.x = -swing;
+        model.legs[2].rotation.x = -swing;
+        model.tailPivot.rotation.z = Math.sin(nextPhase * 0.7) * 0.35;
+        model.bodyPivot.position.y = isSwimming ? -0.24 : isStalking ? -0.14 : 0;
+        return nextPhase;
+      }
+
+      function updatePlayer(dt) {
+        const p = game.player;
+        if (!p) return;
+
+        p.attackCd = Math.max(0, p.attackCd - dt);
+        p.swimRippleCd = Math.max(0, p.swimRippleCd - dt);
+        p.waterWarnCd = Math.max(0, p.waterWarnCd - dt);
+
+        // Hunger drain & starvation effects
+        p.hunger = Math.max(0, p.hunger - dt * 1.08);
+        const isStarvingZero = p.hunger <= 0.01;
+        const isHungrySlow = p.hunger <= 20;
+
+        if (isStarvingZero) {
+          p.hp -= dt * 4.6;
+          document.getElementById("starveFlash").style.opacity = (0.45 + Math.sin(game.time * 7) * 0.25).toFixed(2);
+          if (p.hp <= 0) {
+            document.getElementById("starveFlash").style.opacity = "0";
+            handlePlayerZeroHp("Starved at 0% hunger");
+            return;
+          }
+        } else {
+          document.getElementById("starveFlash").style.opacity = "0";
+        }
+
+        // Den resting gentle heal inside own camp
+        const co = campObjects[p.clanId];
+        const nearDen =
+          Math.hypot(p.x - co.apprenticeDenPos.x, p.z - co.apprenticeDenPos.z) < 3.6 ||
+          Math.hypot(p.x - co.warriorsDenPos.x, p.z - co.warriorsDenPos.z) < 4.0 ||
+          Math.hypot(p.x - co.leaderDenPos.x, p.z - co.leaderDenPos.z) < 4.2;
+        if (nearDen && !isStarvingZero && p.hp < p.maxHp) {
+          p.hp = Math.min(p.maxHp, p.hp + dt * 7.5);
+        }
+
+        // Movement input relative to camera yaw
+        let ix = 0;
+        let iz = 0;
+        if (keys["w"] || keys["arrowup"]) iz -= 1;
+        if (keys["s"] || keys["arrowdown"]) iz += 1;
+        if (keys["a"] || keys["arrowleft"]) ix -= 1;
+        if (keys["d"] || keys["arrowright"]) ix += 1;
+
+        const isStalking = !!keys["shift"];
+        let baseSpeed = 8.4;
+        // WindClan benefit: 2x Moving Speed!
+        if (p.clanId === "wind") baseSpeed *= 2.0;
+        if (isStalking) baseSpeed *= 0.56;
+        // <= 20% hunger slows cat down!
+        if (isHungrySlow) baseSpeed *= 0.58;
+
+        let movedDist = 0;
+        const inWaterNow = isWaterAt(p.x, p.z) && !isBridgeAt(p.x, p.z);
+        if (inWaterNow && p.clanId === "river") {
+          baseSpeed *= 1.12; // Swift RiverClan swimmer
+        }
+
+        if (ix !== 0 || iz !== 0) {
+          const len = Math.hypot(ix, iz);
+          ix /= len;
+          iz /= len;
+          const sinY = Math.sin(camOrbit.yaw);
+          const cosY = Math.cos(camOrbit.yaw);
+          const wx = ix * cosY + iz * sinY;
+          const wz = -ix * sinY + iz * cosY;
+
+          const nx = THREE.MathUtils.clamp(p.x + wx * baseSpeed * dt, -WORLD_HALF, WORLD_HALF);
+          const nz = THREE.MathUtils.clamp(p.z + wz * baseSpeed * dt, -WORLD_HALF, WORLD_HALF);
+
+          const targetIsDeepWater = isWaterAt(nx, nz) && !isBridgeAt(nx, nz);
+          if (targetIsDeepWater && p.clanId !== "river") {
+            // Non-RiverClan blocked from swimming
+            if (p.waterWarnCd <= 0) {
+              p.waterWarnCd = 3.2;
+              showToast("🌊 Only RiverClan cats can swim! Cross at a stepping-stone bridge.", "#38bdf8");
+            }
+          } else {
+            movedDist = Math.hypot(nx - p.x, nz - p.z);
+            p.x = nx;
+            p.z = nz;
+          }
+          p.yaw = Math.atan2(wx, wz);
+        }
+
+        const swimming = p.clanId === "river" && isWaterAt(p.x, p.z) && !isBridgeAt(p.x, p.z);
+        if (swimming && p.swimRippleCd <= 0 && movedDist > 0.01) {
+          p.swimRippleCd = 0.32;
+          spawnBurstFX(p.x, -0.06, p.z, 0x7dd3fc, 1, true);
+        }
+
+        const groundY = swimming ? -0.1 : terrainHeight(p.x, p.z);
+        p.model.root.position.set(p.x, groundY, p.z);
+        p.model.root.rotation.y = p.yaw;
+        p.animPhase = animateCatRig(p.model, movedDist / Math.max(0.001, dt * 8.5), dt, p.animPhase, swimming, isStalking);
+
+        // Context Interaction Banner
+        const banner = document.getElementById("promptBanner");
+        const pile = co.pilePos;
+        const mentor = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Mentor");
+
+        if (p.carriedPrey > 0 && Math.hypot(p.x - pile.x, p.z - pile.z) < 4.6) {
+          banner.textContent = `Press E (or Click) — Put ${p.carriedPrey} Prey on Fresh-Kill Pile`;
+          banner.classList.remove("hidden");
+        } else if (
+          p.rank === "Leader" &&
+          game.leaderElectMoonpoolNeeded &&
+          Math.hypot(p.x - MOONPOOL_POS.x, p.z - MOONPOOL_POS.z) < 8.5
+        ) {
+          banner.textContent = "✨ Press E (or Click) — Touch the Moonpool & Receive 9 Lives";
+          banner.classList.remove("hidden");
+        } else if (game.gathering.active && !game.gathering.attended && Math.hypot(p.x, p.z) < 11) {
+          banner.textContent = "🌕 Press E (or Click) — Address the Full-Moon Gathering";
+          banner.classList.remove("hidden");
+        } else if (Math.hypot(p.x - pile.x, p.z - pile.z) < 4.6 && game.clanStock[p.clanId] > 0 && p.hunger < 92) {
+          banner.textContent = `Press F (or Click) — Eat from Fresh-Kill Pile (${game.clanStock[p.clanId]} left)`;
+          banner.classList.remove("hidden");
+        } else if (mentor && Math.hypot(p.x - mentor.x, p.z - mentor.z) < 4.2 && p.rank === "Apprentice") {
+          banner.textContent =
+            !game.assessment.active && game.lessons.huntedDeposited >= 1 && game.lessons.sparOrFightWon >= 1
+              ? `🌟 Press E — Start Warrior Assessment with ${mentor.name}`
+              : `Press E — Ask ${mentor.name} for Tip · Press Space to Spar`;
+          banner.classList.remove("hidden");
+        } else {
+          banner.classList.add("hidden");
+        }
+      }
+
+      function updatePrey(dt) {
+        const p = game.player;
+        const playerStalking = p && keys["shift"];
+        const spookDist = playerStalking ? 3.4 : 7.2;
+
+        for (const pr of game.prey) {
+          pr.hopTimer -= dt;
+          let fleeX = 0;
+          let fleeZ = 0;
+          if (p && Math.hypot(pr.x - p.x, pr.z - p.z) < spookDist) {
+            fleeX = pr.x - p.x;
+            fleeZ = pr.z - p.z;
+          }
+          if (fleeX !== 0 || fleeZ !== 0) {
+            const a = Math.atan2(fleeX, fleeZ);
+            pr.yaw = a;
+            const spd = 4.6;
+            const nx = THREE.MathUtils.clamp(pr.x + Math.sin(a) * spd * dt, -86, 86);
+            const nz = THREE.MathUtils.clamp(pr.z + Math.cos(a) * spd * dt, -86, 86);
+            if (pr.typeDef.aquatic === isWaterAt(nx, nz)) {
+              pr.x = nx;
+              pr.z = nz;
+            }
+          } else if (pr.hopTimer <= 0) {
+            pr.hopTimer = 1.2 + Math.random() * 2.4;
+            pr.yaw += (Math.random() - 0.5) * 2.2;
+          } else {
+            const nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 1.4 * dt, -86, 86);
+            const nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 1.4 * dt, -86, 86);
+            if (pr.typeDef.aquatic === isWaterAt(nx, nz)) {
+              pr.x = nx;
+              pr.z = nz;
+            } else {
+              pr.yaw += Math.PI * 0.7;
+            }
+          }
+          const y = pr.typeDef.aquatic ? -0.06 : terrainHeight(pr.x, pr.z) + Math.abs(Math.sin(game.time * 7 + pr.x)) * 0.08;
+          pr.mesh.position.set(pr.x, y, pr.z);
+          pr.mesh.rotation.y = pr.yaw;
+        }
+      }
+
+      function updateNpcs(dt) {
+        const p = game.player;
+        for (let i = game.npcs.length - 1; i >= 0; i--) {
+          const npc = game.npcs[i];
+          if (!npc) continue;
+          npc.attackCd = Math.max(0, npc.attackCd - dt);
+          npc.stateTimer -= dt;
+
+          const clan = npc.clanId ? CLANS[npc.clanId] : null;
+          let speed = npc.clanId === "wind" ? 8.8 : 5.6;
+
+          // 1. Check nearby hostile target (Clanmates fight enemies; Enemies fight player & clanmates!)
+          let enemyTarget = null;
+          let bestDist = 9.5;
+
+          const truceHere = game.gathering.active && Math.hypot(npc.x, npc.z) < 14.5 && !npc.hostileRogue;
+
+          if (!truceHere && npc.role !== "Mentor") {
+            // Check player as target if hostile to player
+            if (p && npc.clanId !== p.clanId) {
+              // Rival clan cats attack if player trespasses in their territory or gets very close, or rogues always attack
+              const terr = getTerritoryAt(p.x, p.z);
+              const trespassing = npc.clanId && terr.id === npc.clanId;
+              const aggroRange = npc.hostileRogue ? 12.5 : trespassing ? 11.0 : 5.2;
+              const dp = Math.hypot(p.x - npc.x, p.z - npc.z);
+              if (dp < aggroRange) {
+                enemyTarget = { isPlayer: true, ref: p, x: p.x, z: p.z };
+                bestDist = dp;
+              }
+            }
+
+            // Check other NPCs
+            for (const other of game.npcs) {
+              if (other === npc || other.clanId === npc.clanId) continue;
+              if (other.role === "Mentor") continue;
+              const d = Math.hypot(other.x - npc.x, other.z - npc.z);
+              if (d < Math.min(bestDist, 7.5)) {
+                bestDist = d;
+                enemyTarget = { isPlayer: false, ref: other, x: other.x, z: other.z };
+              }
+            }
+          }
+
+          let moveGoalX = npc.targetX;
+          let moveGoalZ = npc.targetZ;
+
+          if (enemyTarget && npc.carriedPrey === 0) {
+            moveGoalX = enemyTarget.x;
+            moveGoalZ = enemyTarget.z;
+            if (bestDist < 2.25 && npc.attackCd <= 0) {
+              npc.attackCd = 0.95;
+              let dmg = npc.role === "Leader" ? 18 : npc.hostileRogue ? 14 : 12;
+              if (npc.clanId === "shadow" && Math.random() < 0.35) dmg = Math.round(dmg * 1.9);
+
+              if (enemyTarget.isPlayer && p) {
+                p.hp -= dmg;
+                spawnBurstFX(p.x, 0.8, p.z, 0xef4444, 8);
+                if (p.hp <= 0) {
+                  handlePlayerZeroHp(`Killed in combat by ${npc.name}`);
+                  if (game.mode !== "playing") return;
+                }
+              } else if (!enemyTarget.isPlayer) {
+                const victim = enemyTarget.ref;
+                victim.hp -= dmg;
+                spawnBurstFX(victim.x, 0.8, victim.z, 0xf87171, 6);
+                if (victim.hp <= 0) {
+                  handleNpcDefeated(victim, false);
+                } else {
+                  updateNpcLabel(victim);
+                }
+              }
+            }
+          } else if (npc.aiState === "gathering" && game.gathering.active) {
+            const ang = (npc.id.charCodeAt(0) % 12) * 0.52;
+            moveGoalX = Math.cos(ang) * 6.5;
+            moveGoalZ = Math.sin(ang) * 6.5;
+          } else if (npc.aiState === "followPlayer" && p && npc.stateTimer > 0) {
+            moveGoalX = p.x + Math.sin(i * 2.1) * 3.2;
+            moveGoalZ = p.z + Math.cos(i * 2.1) * 3.2;
+          } else if (npc.carriedPrey > 0 && clan) {
+            // Carry prey back to Camp's Fresh-Kill Pile!
+            const pile = campObjects[clan.id].pilePos;
+            moveGoalX = pile.x;
+            moveGoalZ = pile.z;
+            if (Math.hypot(npc.x - pile.x, npc.z - pile.z) < 2.3) {
+              game.clanStock[clan.id] += npc.carriedPrey;
+              npc.carriedPrey = 0;
+              npc.model.heldPrey.visible = false;
+              npc.aiState = "patrol";
+            }
+          } else if (npc.role === "Mentor" && p && npc.clanId === p.clanId) {
+            // Stay helpful near camp entrance / apprentice
+            moveGoalX = clan.camp.x - 2.5;
+            moveGoalZ = clan.camp.z + 3.5;
+          } else {
+            // Clanmates hunt prey & patrol territory!
+            if (clan && npc.role === "Warrior") {
+              // Look for nearby prey in own territory
+              let nearestPrey = null;
+              let pDist = 18;
+              for (const pr of game.prey) {
+                if (pr.typeDef.aquatic && npc.clanId !== "river") continue;
+                const d = Math.hypot(pr.x - npc.x, pr.z - npc.z);
+                if (d < pDist) {
+                  pDist = d;
+                  nearestPrey = pr;
+                }
+              }
+              if (nearestPrey) {
+                moveGoalX = nearestPrey.x;
+                moveGoalZ = nearestPrey.z;
+                if (pDist < 1.8) {
+                  const idx = game.prey.indexOf(nearestPrey);
+                  if (idx !== -1) {
+                    dynamicGroup.remove(nearestPrey.mesh);
+                    game.prey.splice(idx, 1);
+                    setTimeout(() => {
+                      if (game.mode === "playing") spawnPreyItem(clan.id);
+                    }, 5000);
+                    npc.carriedPrey = npc.clanId === "thunder" && Math.random() < 0.5 ? 2 : 1;
+                    npc.model.heldPrey.visible = true;
+                  }
+                }
+              }
+            }
+
+            if (npc.stateTimer <= 0) {
+              npc.stateTimer = 3.5 + Math.random() * 4.5;
+              if (clan) {
+                npc.targetX = clan.quad.sx * (16 + Math.random() * 60);
+                npc.targetZ = clan.quad.sz * (16 + Math.random() * 60);
+              } else {
+                npc.targetX = (Math.random() - 0.5) * 110;
+                npc.targetZ = (Math.random() - 0.5) * 110;
+              }
+            }
+          }
+
+          // Move toward goal
+          const dx = moveGoalX - npc.x;
+          const dz = moveGoalZ - npc.z;
+          const distGoal = Math.hypot(dx, dz);
+          let stepLen = 0;
+          if (distGoal > 0.65) {
+            npc.yaw = Math.atan2(dx, dz);
+            const nx = THREE.MathUtils.clamp(npc.x + (dx / distGoal) * speed * dt, -88, 88);
+            const nz = THREE.MathUtils.clamp(npc.z + (dz / distGoal) * speed * dt, -88, 88);
+            const deepWater = isWaterAt(nx, nz) && !isBridgeAt(nx, nz);
+            if (!deepWater || npc.clanId === "river") {
+              stepLen = Math.hypot(nx - npc.x, nz - npc.z);
+              npc.x = nx;
+              npc.z = nz;
+            } else {
+              npc.stateTimer = 0; // pick new dry target
+            }
+          }
+
+          const swimming = npc.clanId === "river" && isWaterAt(npc.x, npc.z) && !isBridgeAt(npc.x, npc.z);
+          const gy = swimming ? -0.1 : terrainHeight(npc.x, npc.z);
+          npc.model.root.position.set(npc.x, gy, npc.z);
+          npc.model.root.rotation.y = npc.yaw;
+          npc.animPhase = animateCatRig(npc.model, stepLen / Math.max(0.001, dt * 6), dt, npc.animPhase, swimming, false);
+        }
+      }
+
+      function triggerBorderSkirmishEvent() {
+        const p = game.player;
+        if (!p) return;
+        const clan = CLANS[p.clanId];
+        const bx = clan.camp.x * 0.46;
+        const bz = clan.camp.z * 0.46;
+        const r1 = spawnRogueNearClan(p.clanId, bx, bz);
+        const r2 = spawnRogueNearClan(p.clanId, bx + 2.5, bz - 2.5);
+
+        // Send Deputy (or Leader if player is already Deputy) to defend the border!
+        const defender =
+          p.rank === "Warrior"
+            ? game.npcs.find((n) => n.clanId === p.clanId && n.role === "Deputy")
+            : p.rank === "Deputy"
+              ? game.npcs.find((n) => n.clanId === p.clanId && n.role === "Leader")
+              : null;
+
+        if (defender) {
+          defender.targetX = r1.x;
+          defender.targetZ = r1.z;
+          defender.stateTimer = 18;
+          // Border raid deals fierce ambush damage to put leadership succession genuinely in play
+          defender.hp = Math.min(defender.hp, 42);
+          updateNpcLabel(defender);
+          showToast(`⚔️ Border Raid! ${defender.name} is fighting intruders toward Fourtrees!`, "#f87171");
+        } else {
+          showToast(`⚔️ Rogues (${r1.name} & ${r2.name}) crossed into ${clan.name} territory!`, "#f87171");
+        }
+      }
+
+      function updateTimersAndVisualPiles(dt) {
+        for (const k of Object.keys(game.cooldowns)) {
+          game.cooldowns[k] = Math.max(0, game.cooldowns[k] - dt);
+        }
+
+        if (game.assessment.active) {
+          game.assessment.timer -= dt;
+          if (game.assessment.timer <= 0) {
+            game.assessment.active = false;
+            showToast("Assessment time expired! Speak to your Mentor or click Start Assessment to retry.", "#f87171");
+          }
+          refreshQuestPanel();
+        }
+
+        if (game.gathering.active) {
+          game.gathering.timer -= dt;
+          if (game.gathering.timer <= 0) {
+            game.gathering.active = false;
+            showToast("The Full-Moon Gathering at Fourtrees has concluded.", "#94a3b8");
+            refreshQuestPanel();
+          }
+        }
+
+        const p = game.player;
+        if (p && (p.rank === "Warrior" || p.rank === "Deputy")) {
+          game.skirmishTimer -= dt;
+          if (game.skirmishTimer <= 0) {
+            game.skirmishTimer = 34;
+            triggerBorderSkirmishEvent();
+          }
+          if (Math.floor(game.time) !== Math.floor(game.time - dt)) {
+            refreshQuestPanel();
+          }
+        }
+
+        // Update visual stacked prey items on every camp's Fresh-Kill Pile
+        for (const cid of Object.keys(CLANS)) {
+          const stock = game.clanStock[cid];
+          const co = campObjects[cid];
+          co.pileLabel.el.textContent = `Fresh-Kill Pile (${stock})`;
+          co.pileItemsGrp.children.forEach((mesh, idx) => {
+            mesh.visible = idx < stock;
+          });
+        }
+
+        //FX particles
+        for (let i = game.fx.length - 1; i >= 0; i--) {
+          const f = game.fx[i];
+          f.life -= dt;
+          if (f.life <= 0) {
+            dynamicGroup.remove(f.mesh);
+            game.fx.splice(i, 1);
+            continue;
+          }
+          const ratio = f.life / f.maxLife;
+          if (f.ring) {
+            const s = 1 + (1 - ratio) * 3.2;
+            f.mesh.scale.set(s, s, 1);
+            f.mesh.material.opacity = ratio * 0.8;
+          } else {
+            f.mesh.position.x += f.vx * dt;
+            f.mesh.position.y += f.vy * dt;
+            f.mesh.position.z += f.vz * dt;
+            f.vy -= 9.5 * dt;
+            f.mesh.material.opacity = ratio;
+          }
+        }
+      }
+
+      function updateHudReadout() {
+        const p = game.player;
+        if (!p) return;
+        const clan = CLANS[p.clanId];
+        document.getElementById("hudName").textContent = getPlayerDisplayName(p);
+        document.getElementById("hudRank").textContent =
+          p.rank === "Leader" && game.leaderElectMoonpoolNeeded ? "Leader-Elect" : p.rank;
+        document.getElementById("hudClan").innerHTML = `<span style="color:${clan.color}">●</span> ${clan.name}`;
+
+        const terr = getTerritoryAt(p.x, p.z);
+        document.getElementById("hudTerritory").textContent = `📍 ${terr.name}`;
+
+        const livesEl = document.getElementById("hudLives");
+        if (p.rank === "Leader" && !game.leaderElectMoonpoolNeeded) {
+          livesEl.style.display = "inline";
+          livesEl.textContent = `★ ${p.lives} Lives`;
+        } else {
+          livesEl.style.display = "none";
+        }
+
+        document.getElementById("hudPreyCarry").textContent = `Prey held: ${p.carriedPrey}`;
+        document.getElementById("hudHpText").textContent = `${Math.max(0, Math.ceil(p.hp))} / ${p.maxHp}`;
+        document.getElementById("hudHpBar").style.width = `${THREE.MathUtils.clamp((p.hp / p.maxHp) * 100, 0, 100)}%`;
+        document.getElementById("hudHpBar").style.background = p.hp / p.maxHp < 0.3 ? "#f87171" : "#4ade80";
+
+        const hPct = Math.round(p.hunger);
+        document.getElementById("hudHungerText").textContent = `${hPct}%`;
+        document.getElementById("hudHungerBar").style.width = `${hPct}%`;
+        document.getElementById("hudHungerBar").style.background =
+          hPct <= 0 ? "#ef4444" : hPct <= 20 ? "#f97316" : "#fbbf24";
+        document.getElementById("hudHungerWarn").textContent =
+          hPct <= 0 ? "(STARVING!)" : hPct <= 20 ? "(Slowed!)" : "";
+
+        const pop = Math.round(p.popularity);
+        document.getElementById("hudPopText").textContent = `${pop}%`;
+        document.getElementById("hudPopBar").style.width = `${pop}%`;
+
+        document.getElementById("hudPileCount").textContent = String(game.clanStock[p.clanId]);
+        document.getElementById("hudPerkShort").textContent = clan.perkShort;
+      }
+
+      // Minimap Canvas
+      const minimapCanvas = document.getElementById("minimap");
+      const mctx = minimapCanvas.getContext("2d");
+
+      function drawMinimap() {
+        const p = game.player;
+        if (!p) return;
+        const W = minimapCanvas.width;
+        const H = minimapCanvas.height;
+        const toX = (wx) => ((wx + WORLD_HALF) / (WORLD_HALF * 2)) * W;
+        const toY = (wz) => ((wz + WORLD_HALF) / (WORLD_HALF * 2)) * H;
+
+        // 4 territory quadrants
+        mctx.fillStyle = "#22332a";
+        mctx.fillRect(0, 0, W / 2, H / 2); // Shadow NW
+        mctx.fillStyle = "#4d592a";
+        mctx.fillRect(W / 2, 0, W / 2, H / 2); // Wind NE
+        mctx.fillStyle = "#1b4944";
+        mctx.fillRect(0, H / 2, W / 2, H / 2); // River SW
+        mctx.fillStyle = "#254d23";
+        mctx.fillRect(W / 2, H / 2, W / 2, H / 2); // Thunder SE
+
+        // Rivers
+        mctx.strokeStyle = "#1d84b5";
+        mctx.lineWidth = 4;
+        mctx.beginPath();
+        for (let z = -68; z <= 92; z += 6) {
+          const px = toX(riverCenterX(z));
+          const py = toY(z);
+          if (z === -68) mctx.moveTo(px, py);
+          else mctx.lineTo(px, py);
+        }
+        mctx.stroke();
+
+        mctx.beginPath();
+        for (let x = -92; x <= -14; x += 6) {
+          const px = toX(x);
+          const py = toY(riverCenterZ(x));
+          if (x === -92) mctx.moveTo(px, py);
+          else mctx.lineTo(px, py);
+        }
+        mctx.stroke();
+
+        // Fourtrees & Moonpool
+        mctx.fillStyle = "#fde68a";
+        mctx.beginPath();
+        mctx.arc(toX(0), toY(0), 5, 0, Math.PI * 2);
+        mctx.fill();
+
+        mctx.fillStyle = "#7dd3fc";
+        mctx.beginPath();
+        mctx.arc(toX(MOONPOOL_POS.x), toY(MOONPOOL_POS.z), 4.5, 0, Math.PI * 2);
+        mctx.fill();
+
+        // Camps
+        for (const c of Object.values(CLANS)) {
+          mctx.strokeStyle = c.color;
+          mctx.lineWidth = 1.8;
+          mctx.beginPath();
+          mctx.arc(toX(c.camp.x), toY(c.camp.z), 7, 0, Math.PI * 2);
+          mctx.stroke();
+        }
+
+        // Prey (tiny amber dots)
+        mctx.fillStyle = "rgba(251, 191, 36, 0.7)";
+        for (const pr of game.prey) {
+          mctx.fillRect(toX(pr.x) - 1, toY(pr.z) - 1, 2, 2);
+        }
+
+        // NPCs
+        for (const n of game.npcs) {
+          mctx.fillStyle = n.hostileRogue ? "#ef4444" : n.clanId ? CLANS[n.clanId].color : "#fff";
+          mctx.beginPath();
+          mctx.arc(toX(n.x), toY(n.z), n.role === "Leader" ? 3 : 2.1, 0, Math.PI * 2);
+          mctx.fill();
+        }
+
+        // Player white marker
+        mctx.fillStyle = "#ffffff";
+        mctx.strokeStyle = "#000000";
+        mctx.lineWidth = 1.5;
+        mctx.beginPath();
+        mctx.arc(toX(p.x), toY(p.z), 3.8, 0, Math.PI * 2);
+        mctx.fill();
+        mctx.stroke();
+      }
+
+      // Project 3D world labels onto screen
+      const projVec = new THREE.Vector3();
+      function updateWorldLabels() {
+        const refX = game.player ? game.player.x : previewStage.position.x;
+        const refZ = game.player ? game.player.z : previewStage.position.z;
+
+        const projectEl = (el, wx, wy, wz, maxDist) => {
+          if (game.mode !== "playing" || Math.hypot(wx - refX, wz - refZ) > maxDist) {
+            el.style.display = "none";
+            return;
+          }
+          projVec.set(wx, wy, wz).project(camera);
+          if (projVec.z > 1) {
+            el.style.display = "none";
+            return;
+          }
+          const sx = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+          const sy = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+          el.style.display = "block";
+          el.style.left = `${sx}px`;
+          el.style.top = `${sy}px`;
+        };
+
+        for (const lm of landmarkLabels) {
+          projectEl(lm.el, lm.pos.x, lm.pos.y, lm.pos.z, 52);
+        }
+        for (const n of game.npcs) {
+          projectEl(n.labelEl, n.x, terrainHeight(n.x, n.z) + 1.65, n.z, 34);
+        }
+      }
+
+      /* =====================================================================
+         13. MAIN RENDER LOOP
+      ===================================================================== */
+      let lastTime = performance.now();
+
+      function tick(now) {
+        requestAnimationFrame(tick);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        game.time += dt;
+
+        if (moonpoolCrystal) {
+          moonpoolCrystal.rotation.y += dt * 1.4;
+          moonpoolCrystal.position.y = 2.4 + Math.sin(game.time * 2.4) * 0.22;
+        }
+        waterSurface.position.y = -0.11 + Math.sin(game.time * 2.1) * 0.02;
+
+        if (game.mode === "start") {
+          previewCat.root.rotation.y += dt * 0.8;
+          previewCat.tailPivot.rotation.z = Math.sin(game.time * 2.5) * 0.25;
+          const px = previewStage.position.x;
+          const py = previewStage.position.y;
+          const pz = previewStage.position.z;
+          camera.position.set(px - 2.2, py + 2.35, pz + 4.4);
+          camera.lookAt(px - 0.9, py + 1.0, pz);
+        } else if (game.mode === "playing" && game.player) {
+          updatePlayer(dt);
+          if (game.mode === "playing") {
+            updatePrey(dt);
+            updateNpcs(dt);
+            updateTimersAndVisualPiles(dt);
+            updateHudReadout();
+            drawMinimap();
+
+            const p = game.player;
+            const py = terrainHeight(p.x, p.z);
+            const horiz = Math.cos(camOrbit.pitch) * camOrbit.dist;
+            const vert = Math.sin(camOrbit.pitch) * camOrbit.dist;
+            camera.position.set(
+              p.x + Math.sin(camOrbit.yaw) * horiz,
+              Math.max(1.2, py + vert),
+              p.z + Math.cos(camOrbit.yaw) * horiz
+            );
+            camera.lookAt(p.x, py + 0.85, p.z);
+          }
+        }
+
+        updateWorldLabels();
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      initStartScreenUI();
+      requestAnimationFrame(tick);
+    </script>
+  </body>
+</html>
