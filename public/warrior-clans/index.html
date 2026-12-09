@@ -843,7 +843,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v5 2026-12-09 08:04</div>
+    <div class="build-badge" aria-hidden="true">v6 2026-12-09 08:12</div>
     <a class="back-pill" href="../index.html">← All projects</a>
 
     <canvas id="scene"></canvas>
@@ -2005,26 +2005,63 @@
           leadDen.add(highrock);
           campGrp.add(leadDen);
 
+          // 5. Medicine Cat Den (herb-draped hollow with glowing herb bundles)
+          const medLocal = { x: 6.4, z: 5.4 };
+          const medDen = new THREE.Group();
+          medDen.position.set(medLocal.x, 0, medLocal.z);
+          const medDome = new THREE.Mesh(
+            new THREE.SphereGeometry(2.2, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
+            new THREE.MeshStandardMaterial({ color: 0x1e6b4f, roughness: 0.85 })
+          );
+          medDome.castShadow = true;
+          medDen.add(medDome);
+          const herbBundle = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.45, 0),
+            new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 0.5 })
+          );
+          herbBundle.position.set(-1.6, 0.35, 1.4);
+          medDen.add(herbBundle);
+          campGrp.add(medDen);
+
+          // 6. Nursery Den (warm woven bramble & soft moss nest)
+          const nursLocal = { x: 0.2, z: -7.2 };
+          const nursDen = new THREE.Group();
+          nursDen.position.set(nursLocal.x, 0, nursLocal.z);
+          const nursDome = new THREE.Mesh(
+            new THREE.SphereGeometry(2.45, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
+            new THREE.MeshStandardMaterial({ color: 0x7c5533, roughness: 0.9 })
+          );
+          nursDome.castShadow = true;
+          nursDen.add(nursDome);
+          campGrp.add(nursDen);
+
           worldGroup.add(campGrp);
 
           const pileWorld = { x: cx + pileLocal.x, z: cz + pileLocal.z };
           const appWorld = { x: cx + appLocal.x, z: cz + appLocal.z };
           const warWorld = { x: cx + warLocal.x, z: cz + warLocal.z };
           const leadWorld = { x: cx + leadLocal.x, z: cz + leadLocal.z };
+          const medWorld = { x: cx + medLocal.x, z: cz + medLocal.z };
+          const nursWorld = { x: cx + nursLocal.x, z: cz + nursLocal.z };
 
           addLandmarkLabel(`${clan.name} Camp`, cx, 3.8, cz, "landmark");
           const pileLabel = addLandmarkLabel("Fresh-Kill Pile", pileWorld.x, 1.5, pileWorld.z, "");
           addLandmarkLabel("Apprentice Den", appWorld.x, 2.6, appWorld.z, "");
           addLandmarkLabel("Warriors Den", warWorld.x, 3.0, warWorld.z, "");
           addLandmarkLabel("Leader's Den", leadWorld.x, 3.4, leadWorld.z, "");
+          const medLabel = addLandmarkLabel("🌿 Medicine Cat Den", medWorld.x, 2.8, medWorld.z, "");
+          addLandmarkLabel("🐾 Nursery", nursWorld.x, 2.9, nursWorld.z, "");
 
           campObjects[clan.id] = {
             pilePos: pileWorld,
             apprenticeDenPos: appWorld,
             warriorsDenPos: warWorld,
             leaderDenPos: leadWorld,
+            medicineDenPos: medWorld,
+            nurseryDenPos: nursWorld,
             pileItemsGrp,
             pileLabel,
+            medLabel,
           };
         }
       }
@@ -2366,6 +2403,9 @@
         mode: "start", // "start" | "playing" | "gameover"
         time: 0,
         clanStock: { thunder: 5, shadow: 5, wind: 5, river: 5 },
+        clanHerbs: { thunder: 3, shadow: 3, wind: 3, river: 3 },
+        nurseryTimer: 60,
+        mentorTeachTimer: 6,
         player: null,
         npcs: [],
         prey: [],
@@ -2471,8 +2511,8 @@
         return `${p.prefix}${p.suffix}`;
       }
 
-      function createNpcCat({ name, clanId, role, fur, eyes, x, z, maxHp = 95, lives = 1, hostileRogue = false }) {
-        const scale = role === "Leader" ? 1.16 : role === "Deputy" ? 1.07 : 1.0;
+      function createNpcCat({ name, clanId, role, fur, eyes, x, z, maxHp = 95, lives = 1, hostileRogue = false, prefix = null }) {
+        const scale = role === "Leader" ? 1.16 : role === "Deputy" ? 1.07 : role === "Kit" ? 0.56 : role === "Apprentice" || role === "Med. Apprentice" ? 0.82 : 1.0;
         const model = createCatModel(fur, eyes, scale);
         model.root.position.set(x, terrainHeight(x, z), z);
         dynamicGroup.add(model.root);
@@ -2484,8 +2524,9 @@
         const npc = {
           id: Math.random().toString(36).slice(2),
           name,
+          prefix: prefix || name.replace(/(kit|paw|star)$/i, ""),
           clanId,
-          role, // "Leader" | "Deputy" | "Mentor" | "Warrior" | "Rogue"
+          role, // "Leader" | "Deputy" | "Mentor" | "Warrior" | "Medicine Cat" | "Med. Apprentice" | "Apprentice" | "Kit" | "Rogue"
           hostileRogue,
           x,
           z,
@@ -2494,8 +2535,12 @@
           maxHp,
           lives,
           carriedPrey: 0,
+          carriedHerbs: 0,
+          ageTimer: 0,
+          healCd: 0,
+          herbTripTimer: 22 + Math.random() * 18,
           attackCd: 0,
-          aiState: "patrol", // "patrol" | "hunt" | "returnPrey" | "followPlayer" | "gathering"
+          aiState: "patrol",
           targetX: x,
           targetZ: z,
           stateTimer: 1 + Math.random() * 3,
@@ -2517,9 +2562,15 @@
               ? `👑 Leader (${npc.lives}★)`
               : npc.role === "Deputy"
                 ? "⚔ Deputy"
-                : npc.hostileRogue
-                  ? "☠ Rogue"
-                  : npc.role;
+                : npc.role === "Medicine Cat"
+                  ? "🌿 Med. Cat"
+                  : npc.role === "Med. Apprentice"
+                    ? "🌿 Med. App."
+                    : npc.role === "Kit"
+                      ? "🐾 Kit"
+                      : npc.hostileRogue
+                        ? (npc.isWildMob ? npc.role : "☠ Rogue")
+                        : npc.role;
         const pct = Math.max(0, Math.round((npc.hp / npc.maxHp) * 100));
         const hpColor = npc.hostileRogue || (game.player && npc.clanId !== game.player.clanId) ? "#f87171" : "#4ade80";
         npc.labelEl.innerHTML = `<span style="color:${clanCol}">●</span> ${npc.name} <span style="color:#94a3b8;font-weight:500">[${tag}]</span>
@@ -2568,6 +2619,19 @@
             x: cx - 1.5,
             z: cz + 3.2,
             maxHp: 110,
+          });
+
+          // Medicine Cat (heals clanmates & fetches herb supplies!)
+          const medNames = { thunder: "Leafpool", shadow: "Littlecloud", wind: "Barkface", river: "Mothwing" };
+          createNpcCat({
+            name: medNames[clan.id] || "Spottedleaf",
+            clanId: clan.id,
+            role: "Medicine Cat",
+            fur: "#d6b88d",
+            eyes: "#4ade80",
+            x: cx + 5.2,
+            z: cz + 4.4,
+            maxHp: 105,
           });
 
           // 3 Fellow Clan Warriors
@@ -2881,6 +2945,9 @@
         dynamicGroup.add(model.root);
 
         game.clanStock = { thunder: 4, shadow: 4, wind: 4, river: 4 };
+        game.clanHerbs = { thunder: 3, shadow: 3, wind: 3, river: 3 };
+        game.nurseryTimer = 60;
+        game.mentorTeachTimer = 5;
         game.lessons = { huntedDeposited: 0, sparOrFightWon: 0 };
         game.assessment = { active: false, timer: 0, deposited: 0, fightsWon: 0 };
         game.leaderElectMoonpoolNeeded = false;
@@ -2911,6 +2978,7 @@
           hp: baseMaxHp,
           maxHp: baseMaxHp,
           hunger: 100,
+          hungerTickTimer: 0,
           popularity: 18,
           lives: 1,
           carriedPrey: 0,
@@ -3883,7 +3951,7 @@
             const d2 = Math.min(1, game.lessons.sparOrFightWon);
             bodyEl.innerHTML =
               `• Hunt prey &amp; drop in Fresh-Kill Pile (<kbd>E</kbd>): <b>${d1}/1</b><br>` +
-              `• Spar with Mentor or defeat an enemy (<kbd>Space</kbd>): <b>${d2}/1</b>`;
+              `• Spar with Mentor or defeat an enemy (<kbd>Click/1</kbd>): <b>${d2}/1</b>`;
             if (d1 >= 1 && d2 >= 1) {
               addBtn("🌟 Start Warrior Assessment", startWarriorAssessment, true);
             }
@@ -4103,8 +4171,13 @@
           }
         }
 
-        // Hunger drain (slower for Medicine-Trained)
-        p.hunger = Math.max(0, p.hunger - dt * (p.specialty === "medicine" ? 0.65 : 0.85));
+        // Hunger depletes 1 tickmark (1%) every 5 seconds (6.25s for Medicine-Trained)
+        p.hungerTickTimer = (p.hungerTickTimer || 0) + dt;
+        const hungerTickInterval = p.specialty === "medicine" ? 6.25 : 5.0;
+        if (p.hungerTickTimer >= hungerTickInterval) {
+          p.hungerTickTimer -= hungerTickInterval;
+          p.hunger = Math.max(0, p.hunger - 1);
+        }
         const isStarvingZero = p.hunger <= 0.01;
         const isHungrySlow = p.hunger <= 20;
 
@@ -4387,9 +4460,112 @@
               npc.aiState = "patrol";
             }
           } else if (npc.role === "Mentor" && p && npc.clanId === p.clanId) {
-            // Stay helpful near camp entrance / apprentice
-            moveGoalX = clan.camp.x - 2.5;
-            moveGoalZ = clan.camp.z + 3.5;
+            // Active Mentor: follows Apprentice player closely & proactively teaches lessons!
+            if (p.rank === "Apprentice") {
+              const dp = Math.hypot(p.x - npc.x, p.z - npc.z);
+              const terr = getTerritoryAt(p.x, p.z);
+              if (dp > 5.2 && (terr.id === p.clanId || Math.hypot(p.x - clan.camp.x, p.z - clan.camp.z) < 55)) {
+                moveGoalX = p.x - Math.sin(p.yaw) * 3.2;
+                moveGoalZ = p.z - Math.cos(p.yaw) * 3.2;
+                speed = 9.2;
+              } else {
+                moveGoalX = npc.x;
+                moveGoalZ = npc.z;
+              }
+              game.mentorTeachTimer -= dt;
+              if (game.mentorTeachTimer <= 0) {
+                game.mentorTeachTimer = 14;
+                let lessonText = "";
+                if (game.lessons.huntedDeposited < 1) {
+                  lessonText = `${npc.name}: "Lesson 1 — Hold Shift to stalk prey, Click/1 to pounce, then bring it to Camp's Fresh-Kill Pile (E)!"`;
+                } else if (game.lessons.sparOrFightWon < 1) {
+                  lessonText = `${npc.name}: "Lesson 2 — Spar with me! Hit me with Click/1, Q Strong Pounce, or Space+Click Jump-Kick, and Dash with C!"`;
+                } else if (!game.assessment.active) {
+                  lessonText = `${npc.name}: "You're ready! Press E near me or click Start Warrior Assessment!"`;
+                } else {
+                  lessonText = `${npc.name}: "Focus on your Assessment — 2 prey on the pile and 1 combat win!"`;
+                }
+                document.getElementById("mentorTipBox").textContent = lessonText;
+                spawnFloatingText(npc.x, terrainHeight(npc.x, npc.z) + 2.0, npc.z, "💬 Lesson!", "#fde047");
+                showToast(lessonText, "#fbbf24");
+              }
+            } else {
+              moveGoalX = clan.camp.x - 2.5;
+              moveGoalZ = clan.camp.z + 3.5;
+            }
+          } else if ((npc.role === "Medicine Cat" || npc.role === "Med. Apprentice") && clan) {
+            // Medicine Cat & Med. Apprentice: heal injured clanmates (including player) & gather herbs!
+            npc.healCd = Math.max(0, (npc.healCd || 0) - dt);
+            npc.herbTripTimer = (npc.herbTripTimer || 25) - dt;
+            const medPos = campObjects[clan.id].medicineDenPos;
+
+            if (npc.carriedHerbs > 0) {
+              moveGoalX = medPos.x;
+              moveGoalZ = medPos.z;
+              if (Math.hypot(npc.x - medPos.x, npc.z - medPos.z) < 2.8) {
+                game.clanHerbs[clan.id] += npc.carriedHerbs;
+                npc.carriedHerbs = 0;
+                npc.model.heldPrey.visible = false;
+                npc.aiState = "patrol";
+                npc.herbTripTimer = 32 + Math.random() * 18;
+                if (p && clan.id === p.clanId) {
+                  spawnFloatingText(medPos.x, 1.8, medPos.z, `🌿 +2 Herbs (${game.clanHerbs[clan.id]})`, "#4ade80");
+                }
+              }
+            } else if (npc.aiState === "gatherHerbs" || game.clanHerbs[clan.id] < 2 || npc.herbTripTimer <= 0) {
+              if (npc.aiState !== "gatherHerbs") {
+                npc.aiState = "gatherHerbs";
+                npc.targetX = clan.quad.sx * (22 + Math.random() * (WORLD_HALF - 36));
+                npc.targetZ = clan.quad.sz * (22 + Math.random() * (WORLD_HALF - 36));
+              }
+              moveGoalX = npc.targetX;
+              moveGoalZ = npc.targetZ;
+              if (Math.hypot(npc.x - moveGoalX, npc.z - moveGoalZ) < 2.6) {
+                npc.carriedHerbs = 2;
+                npc.model.heldPrey.visible = true;
+                spawnBurstFX(npc.x, terrainHeight(npc.x, npc.z) + 0.5, npc.z, 0x4ade80, 8);
+              }
+            } else {
+              // Look for injured clanmate (or player!) to heal
+              let patient = null;
+              if (p && p.clanId === clan.id && p.hp < p.maxHp * 0.88 && Math.hypot(p.x - clan.camp.x, p.z - clan.camp.z) < 28) {
+                patient = { isPlayer: true, ref: p, x: p.x, z: p.z };
+              } else {
+                for (const mate of game.npcs) {
+                  if (mate.clanId === clan.id && mate !== npc && mate.hp < mate.maxHp * 0.85 && Math.hypot(mate.x - clan.camp.x, mate.z - clan.camp.z) < 28) {
+                    patient = { isPlayer: false, ref: mate, x: mate.x, z: mate.z };
+                    break;
+                  }
+                }
+              }
+              if (patient && game.clanHerbs[clan.id] > 0) {
+                moveGoalX = patient.x;
+                moveGoalZ = patient.z;
+                if (Math.hypot(npc.x - patient.x, npc.z - patient.z) < 2.5 && npc.healCd <= 0) {
+                  npc.healCd = 4.5;
+                  game.clanHerbs[clan.id] -= 1;
+                  patient.ref.hp = Math.min(patient.ref.maxHp, patient.ref.hp + 45);
+                  spawnBurstFX(patient.x, terrainHeight(patient.x, patient.z) + 0.8, patient.z, 0x4ade80, 14);
+                  spawnFloatingText(patient.x, terrainHeight(patient.x, patient.z) + 1.8, patient.z, `🌿 Healed +45 HP!`, "#4ade80");
+                  if (patient.isPlayer) showToast(`🌿 ${npc.name} treated your wounds with herbs (+45 HP)!`, "#4ade80");
+                  else updateNpcLabel(patient.ref);
+                }
+              } else {
+                moveGoalX = medPos.x + Math.sin(game.time * 0.5 + i) * 2.2;
+                moveGoalZ = medPos.z + Math.cos(game.time * 0.5 + i) * 2.2;
+              }
+            }
+          } else if (npc.role === "Kit" && clan) {
+            // Kits play happily around the Nursery
+            const np = campObjects[clan.id].nurseryDenPos;
+            speed = 3.2;
+            if (npc.stateTimer <= 0) {
+              npc.stateTimer = 2 + Math.random() * 2.5;
+              npc.targetX = np.x + (Math.random() - 0.5) * 6.5;
+              npc.targetZ = np.z + (Math.random() - 0.5) * 6.5;
+            }
+            moveGoalX = npc.targetX;
+            moveGoalZ = npc.targetZ;
           } else {
             // Clanmates hunt prey & patrol territory!
             if (clan && npc.role === "Warrior") {
@@ -4531,11 +4707,80 @@
           }
         }
 
-        // Update visual stacked prey items on every camp's Fresh-Kill Pile
+        // Nursery Kit Spawning (every 60s) & Lifecycle Growth (Kit -> App at 180s [20% Med App], App -> Warrior at 300s)
+        game.nurseryTimer = (game.nurseryTimer ?? 60) - dt;
+        const kitPrefixes = ["Moss", "Fern", "Acorn", "Pebble", "Sunny", "Dew", "Spark", "Willow", "Cloud", "Berry", "Robin", "Mint"];
+        const warSuffixes = ["pelt", "fur", "claw", "heart", "tail", "leap", "wing", "flower", "breeze", "foot"];
+        if (game.nurseryTimer <= 0) {
+          game.nurseryTimer = 60;
+          for (const clan of Object.values(CLANS)) {
+            const clanCats = game.npcs.filter((n) => n.clanId === clan.id);
+            if (clanCats.length >= 14) continue;
+            const nPos = campObjects[clan.id].nurseryDenPos;
+            const pre = kitPrefixes[Math.floor(Math.random() * kitPrefixes.length)];
+            createNpcCat({
+              name: `${pre}kit`,
+              prefix: pre,
+              clanId: clan.id,
+              role: "Kit",
+              fur: FUR_PALETTE[Math.floor(Math.random() * FUR_PALETTE.length)],
+              eyes: EYE_PALETTE[Math.floor(Math.random() * EYE_PALETTE.length)],
+              x: nPos.x + (Math.random() - 0.5) * 3,
+              z: nPos.z + (Math.random() - 0.5) * 3,
+              maxHp: 45,
+            });
+            if (p && clan.id === p.clanId) {
+              showToast(`🐾 Nursery: ${pre}kit was born in ${clan.name}!`, clan.color);
+            }
+          }
+        }
+
+        for (const npc of game.npcs) {
+          if (!npc.clanId) continue;
+          if (npc.role === "Kit") {
+            npc.ageTimer = (npc.ageTimer || 0) + dt;
+            if (npc.ageTimer >= 180) {
+              npc.ageTimer = 0;
+              const isMedApp = Math.random() < 0.2;
+              npc.role = isMedApp ? "Med. Apprentice" : "Apprentice";
+              npc.name = `${npc.prefix}paw`;
+              npc.maxHp = 75;
+              npc.hp = 75;
+              npc.model.root.scale.setScalar(0.82);
+              updateNpcLabel(npc);
+              if (p && npc.clanId === p.clanId) {
+                showToast(
+                  isMedApp
+                    ? `🌿 ${npc.name} has become a Medicine Cat Apprentice (20% calling)!`
+                    : `🐾 ${npc.name} has grown into a Clan Apprentice!`,
+                  isMedApp ? "#4ade80" : "#bae6fd"
+                );
+              }
+            }
+          } else if (npc.role === "Apprentice" || npc.role === "Med. Apprentice") {
+            npc.ageTimer = (npc.ageTimer || 0) + dt;
+            if (npc.ageTimer >= 300) {
+              npc.ageTimer = 0;
+              const wasMed = npc.role === "Med. Apprentice";
+              npc.role = wasMed ? "Medicine Cat" : "Warrior";
+              npc.name = `${npc.prefix}${warSuffixes[Math.floor(Math.random() * warSuffixes.length)]}`;
+              npc.maxHp = 100;
+              npc.hp = 100;
+              npc.model.root.scale.setScalar(1.0);
+              updateNpcLabel(npc);
+              if (p && npc.clanId === p.clanId) {
+                showToast(`🎉 ${npc.name} has earned their full ${npc.role} name!`, "#fde68a");
+              }
+            }
+          }
+        }
+
+        // Update visual stacked prey items & herb count labels
         for (const cid of Object.keys(CLANS)) {
           const stock = game.clanStock[cid];
           const co = campObjects[cid];
           co.pileLabel.el.textContent = `Fresh-Kill Pile (${stock})`;
+          if (co.medLabel) co.medLabel.el.textContent = `🌿 Medicine Den (${game.clanHerbs[cid]} herbs)`;
           co.pileItemsGrp.children.forEach((mesh, idx) => {
             mesh.visible = idx < stock;
           });
