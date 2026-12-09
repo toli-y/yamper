@@ -48,6 +48,7 @@
         display: block;
         width: 100%;
         height: 100%;
+        touch-action: none;
       }
 
       .build-badge {
@@ -736,6 +737,16 @@
         background: #4ade80;
       }
 
+      .float-dmg {
+        position: absolute;
+        transform: translate(-50%, -100%);
+        font-weight: 900;
+        font-size: 0.92rem;
+        pointer-events: none;
+        text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95);
+        white-space: nowrap;
+      }
+
       /* Modal dialog (Game Over / Pick Deputy / Challenge Leader / Ceremony) */
       .modal-card {
         width: min(27rem, 100%);
@@ -804,7 +815,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v2 2026-12-08 21:38</div>
+    <div class="build-badge" aria-hidden="true">v2 2026-12-09 07:42</div>
     <a class="back-pill" href="../index.html">← All projects</a>
 
     <canvas id="scene"></canvas>
@@ -2030,6 +2041,28 @@
         }
       }
 
+      const floatingTexts = [];
+      function spawnFloatingText(wx, wy, wz, text, color = "#ffffff") {
+        const el = document.createElement("div");
+        el.className = "float-dmg";
+        el.textContent = text;
+        el.style.color = color;
+        labelsContainer.appendChild(el);
+        floatingTexts.push({ el, x: wx, y: wy, z: wz, life: 0.9, maxLife: 0.9 });
+      }
+
+      function spawnSlashArc(x, y, z, yaw, colorHex, scale = 1) {
+        const mesh = new THREE.Mesh(
+          new THREE.TorusGeometry(0.95 * scale, 0.09 * scale, 6, 18, Math.PI * 0.9),
+          new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95, side: THREE.DoubleSide })
+        );
+        mesh.rotation.x = Math.PI / 2;
+        mesh.rotation.z = -yaw + Math.PI * 0.05;
+        mesh.position.set(x + Math.sin(yaw) * 0.65 * scale, y, z + Math.cos(yaw) * 0.65 * scale);
+        dynamicGroup.add(mesh);
+        game.fx.push({ mesh, life: 0.26, maxLife: 0.26, slash: true, yaw });
+      }
+
       function clearDynamicWorld() {
         for (const n of game.npcs) {
           if (n.labelEl) n.labelEl.remove();
@@ -2276,6 +2309,15 @@
           lives: 1,
           carriedPrey: 0,
           attackCd: 0,
+          attackAnim: 0,
+          strongCd: 0,
+          strongWindup: 0,
+          strongLeapAnim: 0,
+          dashCd: 0,
+          dashTimer: 0,
+          dashDirX: 0,
+          dashDirZ: 1,
+          invulnTimer: 0,
           swimRippleCd: 0,
           waterWarnCd: 0,
           animPhase: 0,
@@ -2304,14 +2346,44 @@
       const keys = {};
       const camOrbit = { yaw: 0, pitch: 0.52, dist: 13.5, dragging: false, lastX: 0, lastY: 0, movedPx: 0 };
 
+      const STRONG_CD_MAX = 5.0;
+      const STRONG_WINDUP_TIME = 0.48;
+      const DASH_CD_MAX = 2.4;
+      const DASH_DURATION = 0.22;
+
+      document.querySelectorAll("[data-collapse]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = document.getElementById(btn.getAttribute("data-collapse"));
+          if (!target) return;
+          const hidden = target.style.display === "none";
+          target.style.display = hidden ? "" : "none";
+          btn.textContent = hidden ? "−" : "+";
+        });
+      });
+
+      document.addEventListener("click", (e) => {
+        const b = e.target && e.target.closest ? e.target.closest("button") : null;
+        if (b) b.blur();
+      });
+
+      document.getElementById("btnNormalAtk").addEventListener("click", () => performNormalAttack());
+      document.getElementById("btnStrongAtk").addEventListener("click", () => startStrongAttack());
+      document.getElementById("btnDash").addEventListener("click", () => triggerPlayerDash());
+
       window.addEventListener("keydown", (e) => {
         if (document.activeElement && document.activeElement.tagName === "INPUT") return;
         const k = e.key.toLowerCase();
         keys[k] = true;
         if (game.mode !== "playing") return;
-        if (k === " ") {
+        if (k === " " || k === "1") {
           e.preventDefault();
-          performPlayerPounce();
+          performNormalAttack();
+        } else if (k === "q" || k === "r" || k === "2") {
+          e.preventDefault();
+          startStrongAttack();
+        } else if (k === "c" || k === "v" || k === "3") {
+          e.preventDefault();
+          triggerPlayerDash();
         } else if (k === "e") {
           performContextInteract();
         } else if (k === "f") {
@@ -2343,12 +2415,14 @@
         camOrbit.pitch = THREE.MathUtils.clamp(camOrbit.pitch + dy * 0.005, 0.22, 1.18);
       });
 
-      window.addEventListener("pointerup", () => {
+      window.addEventListener("pointerup", (e) => {
         if (camOrbit.dragging && camOrbit.movedPx < 6 && game.mode === "playing") {
-          performPlayerPounce();
+          if (e.button === 2) triggerPlayerDash();
+          else performNormalAttack();
         }
         camOrbit.dragging = false;
       });
+      document.addEventListener("contextmenu", (e) => e.preventDefault());
 
       canvas.addEventListener(
         "wheel",
@@ -2384,13 +2458,60 @@
         box.textContent = `${mentorName}: "${MENTOR_TIPS[game.mentorTipIdx]}"`;
       }
 
-      function performPlayerPounce() {
+      function triggerPlayerDash() {
         const p = game.player;
-        if (!p || p.attackCd > 0) return;
-        p.attackCd = 0.42;
+        if (!p || p.dashCd > 0 || p.dashTimer > 0) return;
+        p.dashCd = DASH_CD_MAX;
+        p.dashTimer = DASH_DURATION;
+        p.invulnTimer = 0.34;
+        // Dash toward active WASD input if held, otherwise facing yaw
+        let ix = 0;
+        let iz = 0;
+        if (keys["w"] || keys["arrowup"]) iz -= 1;
+        if (keys["s"] || keys["arrowdown"]) iz += 1;
+        if (keys["a"] || keys["arrowleft"]) ix -= 1;
+        if (keys["d"] || keys["arrowright"]) ix += 1;
+        if (ix !== 0 || iz !== 0) {
+          const l = Math.hypot(ix, iz);
+          ix /= l;
+          iz /= l;
+          p.dashDirX = ix * Math.cos(camOrbit.yaw) + iz * Math.sin(camOrbit.yaw);
+          p.dashDirZ = -ix * Math.sin(camOrbit.yaw) + iz * Math.cos(camOrbit.yaw);
+          p.yaw = Math.atan2(p.dashDirX, p.dashDirZ);
+        } else {
+          p.dashDirX = Math.sin(p.yaw);
+          p.dashDirZ = Math.cos(p.yaw);
+        }
+        const y = terrainHeight(p.x, p.z);
+        spawnBurstFX(p.x, y + 0.14, p.z, 0x38bdf8, 1, true);
+        spawnBurstFX(p.x, y + 0.45, p.z, 0x7dd3fc, 12);
+        spawnFloatingText(p.x, y + 1.4, p.z, "💨 DASH!", "#7dd3fc");
+      }
 
-        // Forward lunge
-        const step = 1.15;
+      function startStrongAttack() {
+        const p = game.player;
+        if (!p || p.strongCd > 0 || p.strongWindup > 0) return;
+        p.strongWindup = STRONG_WINDUP_TIME;
+        p.strongCd = STRONG_CD_MAX;
+        const y = terrainHeight(p.x, p.z);
+        spawnBurstFX(p.x, y + 0.12, p.z, 0xf97316, 1, true);
+        spawnFloatingText(p.x, y + 1.5, p.z, "⚡ CHARGING...", "#fbbf24");
+      }
+
+      function performNormalAttack() {
+        const p = game.player;
+        if (!p || p.attackCd > 0 || p.strongWindup > 0) return;
+        p.attackCd = 0.36;
+        p.attackAnim = 0.24;
+        executeStrike(false);
+      }
+
+      function executeStrike(isStrong) {
+        const p = game.player;
+        if (!p) return;
+        if (isStrong) p.strongLeapAnim = 0.34;
+
+        const step = isStrong ? 2.5 : 1.05;
         const nx = THREE.MathUtils.clamp(p.x + Math.sin(p.yaw) * step, -WORLD_HALF, WORLD_HALF);
         const nz = THREE.MathUtils.clamp(p.z + Math.cos(p.yaw) * step, -WORLD_HALF, WORLD_HALF);
         if (!(p.clanId !== "river" && isWaterAt(nx, nz) && !isBridgeAt(nx, nz))) {
@@ -2398,12 +2519,20 @@
           p.z = nz;
         }
 
+        const py = terrainHeight(p.x, p.z);
         const fxX = p.x + Math.sin(p.yaw) * 1.1;
         const fxZ = p.z + Math.cos(p.yaw) * 1.1;
-        spawnBurstFX(fxX, terrainHeight(p.x, p.z) + 0.6, fxZ, CLANS[p.clanId].hex, 7);
+        if (isStrong) {
+          spawnSlashArc(p.x, py + 0.72, p.z, p.yaw, 0xfbbf24, 1.65);
+          spawnSlashArc(p.x, py + 0.45, p.z, p.yaw + 0.35, 0xf97316, 1.4);
+          spawnBurstFX(p.x, py + 0.15, p.z, 0xfbbf24, 1, true);
+          spawnBurstFX(fxX, py + 0.7, fxZ, 0xf97316, 18);
+        } else {
+          spawnSlashArc(p.x, py + 0.62, p.z, p.yaw, CLANS[p.clanId].hex, 1.0);
+          spawnBurstFX(fxX, py + 0.6, fxZ, CLANS[p.clanId].hex, 7);
+        }
 
-        // 1. Check prey catch within range
-        const catchRange = keys["shift"] ? 3.2 : 2.5;
+        const catchRange = isStrong ? 3.7 : keys["shift"] ? 3.2 : 2.5;
         for (let i = game.prey.length - 1; i >= 0; i--) {
           const pr = game.prey[i];
           if (Math.hypot(pr.x - p.x, pr.z - p.z) <= catchRange) {
@@ -2418,7 +2547,6 @@
             }, 4500);
 
             let caught = 1;
-            // ThunderClan benefit: 50% chance for double fresh-kill!
             if (p.clanId === "thunder" && Math.random() < 0.5) {
               caught = 2;
               spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 1.0, p.z, 0xfbbf24, 16);
@@ -2432,27 +2560,26 @@
           }
         }
 
-        // 2. Combat / Mentor sparring check
         let baseDmg = p.rank === "Leader" ? 34 : p.rank === "Deputy" ? 28 : p.rank === "Warrior" ? 24 : 19;
+        if (isStrong) baseDmg = Math.round(baseDmg * 2.4);
         let isCrit = false;
-        // ShadowClan benefit: 35% chance to deal 2.5x critical damage!
         if (p.clanId === "shadow" && Math.random() < 0.35) {
           baseDmg = Math.round(baseDmg * 2.5);
           isCrit = true;
         }
 
+        const hitRadius = isStrong ? 3.65 : 2.85;
         for (let i = game.npcs.length - 1; i >= 0; i--) {
           const npc = game.npcs[i];
           const dist = Math.hypot(npc.x - p.x, npc.z - p.z);
-          if (dist > 2.85) continue;
+          if (dist > hitRadius) continue;
 
-          // Friendly sparring with Mentor during Apprentice rank!
           if (npc.clanId === p.clanId && npc.role === "Mentor" && p.rank === "Apprentice") {
             spawnBurstFX(npc.x, 0.9, npc.z, 0xfbbf24, 12);
             if (game.lessons.sparOrFightWon < 1) {
               game.lessons.sparOrFightWon = 1;
               addPopularity(10);
-              showToast(`${npc.name}: "Sharp claws, ${getPlayerDisplayName(p)}! Combat lesson complete!"`, "#fbbf24");
+              showToast(`${npc.name}: "Sharp ${isStrong ? "strong pounce" : "claws"}, ${getPlayerDisplayName(p)}! Combat lesson complete!"`, "#fbbf24");
               refreshQuestPanel();
             } else {
               showToast(`${npc.name}: "Good form! Save those claws for border intruders!"`, "#fbbf24");
@@ -2460,34 +2587,40 @@
             return;
           }
 
-          // Cannot hurt own clanmates
           if (npc.clanId === p.clanId) continue;
 
-          // Gathering truce at Fourtrees
           if (game.gathering.active && Math.hypot(npc.x, npc.z) < 14 && !npc.hostileRogue) {
             showToast("StarClan's Truce holds at Fourtrees during a Gathering!", "#fde68a");
             return;
           }
 
           npc.hp -= baseDmg;
+          npc.hitFlash = 0.16;
+          const ny = terrainHeight(npc.x, npc.z);
           if (isCrit) {
-            spawnBurstFX(npc.x, 1.1, npc.z, 0xc084fc, 18);
-            showToast(`💥 ShadowClan Critical Strike! (${baseDmg} dmg to ${npc.name})`, "#a855f7");
+            spawnBurstFX(npc.x, ny + 1.1, npc.z, 0xc084fc, 18);
+            spawnFloatingText(npc.x, ny + 1.8, npc.z, `💥 CRIT -${baseDmg}!`, "#e879f9");
+            showToast(`💥 ShadowClan ${isStrong ? "STRONG " : ""}Critical Strike! (${baseDmg} dmg to ${npc.name})`, "#a855f7");
+          } else if (isStrong) {
+            spawnBurstFX(npc.x, ny + 1.0, npc.z, 0xf97316, 14);
+            spawnFloatingText(npc.x, ny + 1.8, npc.z, `💥 -${baseDmg} STRONG!`, "#fb923c");
+            showToast(`💥 Strong Pounce! (${baseDmg} dmg to ${npc.name})`, "#fb923c");
           } else {
-            spawnBurstFX(npc.x, 0.8, npc.z, 0xf87171, 9);
+            spawnBurstFX(npc.x, ny + 0.8, npc.z, 0xf87171, 9);
+            spawnFloatingText(npc.x, ny + 1.6, npc.z, `-${baseDmg}`, "#fca5a5");
           }
 
-          // Knockback
+          const kb = isStrong ? 1.75 : 0.85;
           const ang = Math.atan2(npc.x - p.x, npc.z - p.z);
-          npc.x = THREE.MathUtils.clamp(npc.x + Math.sin(ang) * 0.85, -WORLD_HALF, WORLD_HALF);
-          npc.z = THREE.MathUtils.clamp(npc.z + Math.cos(ang) * 0.85, -WORLD_HALF, WORLD_HALF);
+          npc.x = THREE.MathUtils.clamp(npc.x + Math.sin(ang) * kb, -WORLD_HALF, WORLD_HALF);
+          npc.z = THREE.MathUtils.clamp(npc.z + Math.cos(ang) * kb, -WORLD_HALF, WORLD_HALF);
 
           if (npc.hp <= 0) {
             handleNpcDefeated(npc, true);
           } else {
             updateNpcLabel(npc);
           }
-          return;
+          if (!isStrong) return;
         }
       }
 
@@ -3082,7 +3215,7 @@
       /* =====================================================================
          12. SIMULATION LOOP: MOVEMENT, AI, HUNGER, COMBAT & MINIMAP
       ===================================================================== */
-      function animateCatRig(model, speedRatio, dt, phase, isSwimming, isStalking) {
+      function animateCatRig(model, speedRatio, dt, phase, isSwimming, isStalking, animState = null) {
         const nextPhase = phase + dt * (2.5 + speedRatio * 12);
         const swing = Math.sin(nextPhase) * 0.65 * Math.min(1, speedRatio * 1.4);
         model.legs[0].rotation.x = swing;
@@ -3090,7 +3223,46 @@
         model.legs[1].rotation.x = -swing;
         model.legs[2].rotation.x = -swing;
         model.tailPivot.rotation.z = Math.sin(nextPhase * 0.7) * 0.35;
-        model.bodyPivot.position.y = isSwimming ? -0.24 : isStalking ? -0.14 : 0;
+        model.bodyPivot.rotation.x = 0;
+        let yOff = isSwimming ? -0.24 : isStalking ? -0.14 : 0;
+
+        if (animState) {
+          if (animState.strongWindup > 0) {
+            // Coiled pounce crouch!
+            yOff = -0.24;
+            model.bodyPivot.rotation.x = -0.32;
+            model.legs[0].rotation.x = 0.55;
+            model.legs[1].rotation.x = 0.55;
+            model.legs[2].rotation.x = -0.45;
+            model.legs[3].rotation.x = -0.45;
+            model.tailPivot.rotation.z = Math.sin(game.time * 24) * 0.55;
+          } else if (animState.strongLeapAnim > 0) {
+            // High arcing slam leap!
+            const t = 1 - animState.strongLeapAnim / 0.34;
+            yOff = Math.sin(t * Math.PI) * 1.15;
+            model.bodyPivot.rotation.x = (t - 0.5) * 0.75;
+            model.legs[0].rotation.x = -1.35;
+            model.legs[1].rotation.x = -1.35;
+            model.legs[2].rotation.x = 1.05;
+            model.legs[3].rotation.x = 1.05;
+          } else if (animState.dashTimer > 0) {
+            // Sleek horizontal sprint dash!
+            yOff = 0.14;
+            model.bodyPivot.rotation.x = 0.22;
+            model.legs[0].rotation.x = -1.1;
+            model.legs[1].rotation.x = -0.95;
+            model.legs[2].rotation.x = 1.1;
+            model.legs[3].rotation.x = 0.95;
+          } else if (animState.attackAnim > 0) {
+            // Fast front-paw claw swipe!
+            const t = animState.attackAnim / 0.24;
+            yOff = Math.sin(t * Math.PI) * 0.28;
+            model.bodyPivot.rotation.x = 0.18 * t;
+            model.legs[0].rotation.x = -1.45 * t;
+            model.legs[1].rotation.x = -0.9 * t;
+          }
+        }
+        model.bodyPivot.position.y = yOff;
         return nextPhase;
       }
 
@@ -3099,8 +3271,22 @@
         if (!p) return;
 
         p.attackCd = Math.max(0, p.attackCd - dt);
+        p.attackAnim = Math.max(0, (p.attackAnim || 0) - dt);
+        p.strongCd = Math.max(0, p.strongCd - dt);
+        p.strongLeapAnim = Math.max(0, (p.strongLeapAnim || 0) - dt);
+        p.dashCd = Math.max(0, p.dashCd - dt);
+        p.invulnTimer = Math.max(0, p.invulnTimer - dt);
         p.swimRippleCd = Math.max(0, p.swimRippleCd - dt);
         p.waterWarnCd = Math.max(0, p.waterWarnCd - dt);
+
+        if (p.strongWindup > 0) {
+          p.strongWindup -= dt;
+          if (Math.random() < 0.45) spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 0.4, p.z, 0xfbbf24, 1);
+          if (p.strongWindup <= 0) {
+            p.strongWindup = 0;
+            executeStrike(true);
+          }
+        }
 
         // Hunger drain & starvation effects
         p.hunger = Math.max(0, p.hunger - dt * 1.08);
@@ -3137,11 +3323,12 @@
         if (keys["a"] || keys["arrowleft"]) ix -= 1;
         if (keys["d"] || keys["arrowright"]) ix += 1;
 
-        const isStalking = !!keys["shift"];
+        const isStalking = !!keys["shift"] || p.strongWindup > 0;
         let baseSpeed = 8.4;
         // WindClan benefit: 2x Moving Speed!
         if (p.clanId === "wind") baseSpeed *= 2.0;
-        if (isStalking) baseSpeed *= 0.56;
+        if (p.strongWindup > 0) baseSpeed *= 0.35;
+        else if (isStalking) baseSpeed *= 0.56;
         // <= 20% hunger slows cat down!
         if (isHungrySlow) baseSpeed *= 0.58;
 
@@ -3151,7 +3338,18 @@
           baseSpeed *= 1.12; // Swift RiverClan swimmer
         }
 
-        if (ix !== 0 || iz !== 0) {
+        if (p.dashTimer > 0) {
+          p.dashTimer -= dt;
+          const dashSpd = (p.clanId === "wind" ? 36 : 26) * (isHungrySlow ? 0.7 : 1);
+          const nx = THREE.MathUtils.clamp(p.x + p.dashDirX * dashSpd * dt, -WORLD_HALF, WORLD_HALF);
+          const nz = THREE.MathUtils.clamp(p.z + p.dashDirZ * dashSpd * dt, -WORLD_HALF, WORLD_HALF);
+          if (!(isWaterAt(nx, nz) && !isBridgeAt(nx, nz) && p.clanId !== "river")) {
+            movedDist = Math.hypot(nx - p.x, nz - p.z);
+            p.x = nx;
+            p.z = nz;
+          }
+          if (Math.random() < 0.6) spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 0.35, p.z, 0xbae6fd, 1);
+        } else if (ix !== 0 || iz !== 0) {
           const len = Math.hypot(ix, iz);
           ix /= len;
           iz /= len;
@@ -3187,7 +3385,7 @@
         const groundY = swimming ? -0.1 : terrainHeight(p.x, p.z);
         p.model.root.position.set(p.x, groundY, p.z);
         p.model.root.rotation.y = p.yaw;
-        p.animPhase = animateCatRig(p.model, movedDist / Math.max(0.001, dt * 8.5), dt, p.animPhase, swimming, isStalking);
+        p.animPhase = animateCatRig(p.model, movedDist / Math.max(0.001, dt * 8.5), dt, p.animPhase, swimming, isStalking, p);
 
         // Context Interaction Banner
         const banner = document.getElementById("promptBanner");
@@ -3318,11 +3516,17 @@
               if (npc.clanId === "shadow" && Math.random() < 0.35) dmg = Math.round(dmg * 1.9);
 
               if (enemyTarget.isPlayer && p) {
-                p.hp -= dmg;
-                spawnBurstFX(p.x, 0.8, p.z, 0xef4444, 8);
-                if (p.hp <= 0) {
-                  handlePlayerZeroHp(`Killed in combat by ${npc.name}`);
-                  if (game.mode !== "playing") return;
+                if (p.invulnTimer > 0) {
+                  spawnBurstFX(p.x, 0.9, p.z, 0x7dd3fc, 6);
+                  spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 1.5, p.z, "✨ DODGED!", "#7dd3fc");
+                } else {
+                  p.hp -= dmg;
+                  spawnBurstFX(p.x, 0.8, p.z, 0xef4444, 8);
+                  spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 1.5, p.z, `-${dmg}`, "#ef4444");
+                  if (p.hp <= 0) {
+                    handlePlayerZeroHp(`Killed in combat by ${npc.name}`);
+                    if (game.mode !== "playing") return;
+                  }
                 }
               } else if (!enemyTarget.isPlayer) {
                 const victim = enemyTarget.ref;
@@ -3422,6 +3626,11 @@
 
           const swimming = npc.clanId === "river" && isWaterAt(npc.x, npc.z) && !isBridgeAt(npc.x, npc.z);
           const gy = swimming ? -0.1 : terrainHeight(npc.x, npc.z);
+          if (npc.hitFlash > 0) {
+            npc.hitFlash -= dt;
+            npc.model.furMat.emissive.setHex(npc.hitFlash > 0 ? 0xef4444 : 0x000000);
+            npc.model.furMat.emissiveIntensity = npc.hitFlash > 0 ? 0.7 : 0;
+          }
           npc.model.root.position.set(npc.x, gy, npc.z);
           npc.model.root.rotation.y = npc.yaw;
           npc.animPhase = animateCatRig(npc.model, stepLen / Math.max(0.001, dt * 6), dt, npc.animPhase, swimming, false);
@@ -3513,7 +3722,12 @@
             continue;
           }
           const ratio = f.life / f.maxLife;
-          if (f.ring) {
+          if (f.slash) {
+            const s = 0.85 + (1 - ratio) * 0.75;
+            f.mesh.scale.set(s, s, s);
+            f.mesh.rotation.z -= dt * 5.2;
+            f.mesh.material.opacity = ratio;
+          } else if (f.ring) {
             const s = 1 + (1 - ratio) * 3.2;
             f.mesh.scale.set(s, s, 1);
             f.mesh.material.opacity = ratio * 0.8;
@@ -3523,6 +3737,25 @@
             f.mesh.position.z += f.vz * dt;
             f.vy -= 9.5 * dt;
             f.mesh.material.opacity = ratio;
+          }
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.life -= dt;
+          ft.y += dt * 1.4;
+          if (ft.life <= 0) {
+            ft.el.remove();
+            floatingTexts.splice(i, 1);
+            continue;
+          }
+          projVec.set(ft.x, ft.y, ft.z).project(camera);
+          if (projVec.z > 1) {
+            ft.el.style.display = "none";
+          } else {
+            ft.el.style.display = "block";
+            ft.el.style.left = `${(projVec.x * 0.5 + 0.5) * window.innerWidth}px`;
+            ft.el.style.top = `${(-projVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+            ft.el.style.opacity = String(Math.min(1, (ft.life / ft.maxLife) * 1.5));
           }
         }
       }
@@ -3566,6 +3799,18 @@
 
         document.getElementById("hudPileCount").textContent = String(game.clanStock[p.clanId]);
         document.getElementById("hudPerkShort").textContent = clan.perkShort;
+
+        document.getElementById("cdNormalFill").style.width = `${(p.attackCd / 0.36) * 100}%`;
+        document.getElementById("cdNormalTxt").textContent = p.attackCd > 0 ? `${p.attackCd.toFixed(1)}s` : "Space";
+
+        const strongSlot = document.getElementById("btnStrongAtk");
+        strongSlot.classList.toggle("charging", p.strongWindup > 0);
+        document.getElementById("cdStrongFill").style.width = `${(p.strongCd / STRONG_CD_MAX) * 100}%`;
+        document.getElementById("cdStrongTxt").textContent =
+          p.strongWindup > 0 ? "Wind-up!" : p.strongCd > 0 ? `${p.strongCd.toFixed(1)}s` : "Q";
+
+        document.getElementById("cdDashFill").style.width = `${(p.dashCd / DASH_CD_MAX) * 100}%`;
+        document.getElementById("cdDashTxt").textContent = p.dashCd > 0 ? `${p.dashCd.toFixed(1)}s` : "C";
       }
 
       // Minimap Canvas

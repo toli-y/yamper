@@ -46,6 +46,7 @@
         display: block;
         width: 100%;
         height: 100%;
+        touch-action: none;
       }
 
       .build-badge {
@@ -723,6 +724,16 @@
         background: #4ade80;
       }
 
+      .float-dmg {
+        position: absolute;
+        transform: translate(-50%, -100%);
+        font-weight: 900;
+        font-size: 0.92rem;
+        pointer-events: none;
+        text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95);
+        white-space: nowrap;
+      }
+
       .modal-card {
         width: min(27rem, 100%);
         padding: 1.4rem 1.5rem;
@@ -790,7 +801,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v1 2026-12-08 21:38</div>
+    <div class="build-badge" aria-hidden="true">v1 2026-12-09 07:42</div>
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
       <button type="button" id="skyLightingBtn" class="sky-btn" title="Change natural sky lighting">
@@ -2177,6 +2188,28 @@
         }
       }
 
+      const floatingTexts = [];
+      function spawnFloatingText(wx, wy, wz, text, color = "#ffffff") {
+        const el = document.createElement("div");
+        el.className = "float-dmg";
+        el.textContent = text;
+        el.style.color = color;
+        labelsContainer.appendChild(el);
+        floatingTexts.push({ el, x: wx, y: wy, z: wz, life: 0.9, maxLife: 0.9 });
+      }
+
+      function spawnSlashArc(x, y, z, yaw, colorHex, scale = 1) {
+        const mesh = new THREE.Mesh(
+          new THREE.TorusGeometry(0.95 * scale, 0.08 * scale, 8, 22, Math.PI * 0.9),
+          new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95, side: THREE.DoubleSide })
+        );
+        mesh.rotation.x = Math.PI / 2;
+        mesh.rotation.z = -yaw + Math.PI * 0.05;
+        mesh.position.set(x + Math.sin(yaw) * 0.65 * scale, y, z + Math.cos(yaw) * 0.65 * scale);
+        dynamicGroup.add(mesh);
+        game.fx.push({ mesh, life: 0.26, maxLife: 0.26, slash: true, yaw });
+      }
+
       function clearDynamicWorld() {
         for (const n of game.npcs) {
           if (n.labelEl) n.labelEl.remove();
@@ -2394,8 +2427,10 @@
           lives: 1,
           carriedPrey: 0,
           attackCd: 0,
+          attackAnim: 0,
           strongCd: 0,
           strongWindup: 0,
+          strongLeapAnim: 0,
           dashCd: 0,
           dashTimer: 0,
           dashDirX: 0,
@@ -2440,6 +2475,11 @@
         });
       });
 
+      document.addEventListener("click", (e) => {
+        const b = e.target && e.target.closest ? e.target.closest("button") : null;
+        if (b) b.blur();
+      });
+
       document.getElementById("btnNormalAtk").addEventListener("click", () => performNormalAttack());
       document.getElementById("btnStrongAtk").addEventListener("click", () => startStrongAttack());
       document.getElementById("btnDash").addEventListener("click", () => triggerPlayerDash());
@@ -2449,12 +2489,14 @@
         const k = e.key.toLowerCase();
         keys[k] = true;
         if (game.mode !== "playing") return;
-        if (k === " ") {
+        if (k === " " || k === "1") {
           e.preventDefault();
           performNormalAttack();
-        } else if (k === "q" || k === "r") {
+        } else if (k === "q" || k === "r" || k === "2") {
+          e.preventDefault();
           startStrongAttack();
-        } else if (k === "c") {
+        } else if (k === "c" || k === "v" || k === "3") {
+          e.preventDefault();
           triggerPlayerDash();
         } else if (k === "e") performContextInteract();
         else if (k === "f") eatFromCampPile();
@@ -2486,7 +2528,7 @@
         }
         camOrbit.dragging = false;
       });
-      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+      document.addEventListener("contextmenu", (e) => e.preventDefault());
       canvas.addEventListener(
         "wheel",
         (e) => {
@@ -2515,10 +2557,28 @@
         if (!p || p.dashCd > 0 || p.dashTimer > 0) return;
         p.dashCd = DASH_CD_MAX;
         p.dashTimer = DASH_DURATION;
-        p.invulnTimer = 0.3;
-        p.dashDirX = Math.sin(p.yaw);
-        p.dashDirZ = Math.cos(p.yaw);
-        spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 0.4, p.z, 0xbbe6ff, 10);
+        p.invulnTimer = 0.34;
+        let ix = 0;
+        let iz = 0;
+        if (keys["w"] || keys["arrowup"]) iz -= 1;
+        if (keys["s"] || keys["arrowdown"]) iz += 1;
+        if (keys["a"] || keys["arrowleft"]) ix -= 1;
+        if (keys["d"] || keys["arrowright"]) ix += 1;
+        if (ix !== 0 || iz !== 0) {
+          const l = Math.hypot(ix, iz);
+          ix /= l;
+          iz /= l;
+          p.dashDirX = ix * Math.cos(camOrbit.yaw) + iz * Math.sin(camOrbit.yaw);
+          p.dashDirZ = -ix * Math.sin(camOrbit.yaw) + iz * Math.cos(camOrbit.yaw);
+          p.yaw = Math.atan2(p.dashDirX, p.dashDirZ);
+        } else {
+          p.dashDirX = Math.sin(p.yaw);
+          p.dashDirZ = Math.cos(p.yaw);
+        }
+        const y = terrainHeight(p.x, p.z);
+        spawnBurstFX(p.x, y + 0.14, p.z, 0x38bdf8, 1, true);
+        spawnBurstFX(p.x, y + 0.45, p.z, 0xbbe6ff, 12);
+        spawnFloatingText(p.x, y + 1.4, p.z, "💨 DASH!", "#bae6fd");
       }
 
       function startStrongAttack() {
@@ -2526,31 +2586,39 @@
         if (!p || p.strongCd > 0 || p.strongWindup > 0) return;
         p.strongWindup = STRONG_WINDUP_TIME;
         p.strongCd = STRONG_CD_MAX;
-        spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 0.12, p.z, 0xfb923c, 1, true);
+        const y = terrainHeight(p.x, p.z);
+        spawnBurstFX(p.x, y + 0.12, p.z, 0xfb923c, 1, true);
+        spawnFloatingText(p.x, y + 1.5, p.z, "⚡ CHARGING...", "#fde68a");
       }
 
       function performNormalAttack() {
         const p = game.player;
         if (!p || p.attackCd > 0 || p.strongWindup > 0) return;
         p.attackCd = 0.36;
+        p.attackAnim = 0.24;
         executeStrike(false);
       }
 
       function executeStrike(isStrong) {
         const p = game.player;
         if (!p) return;
-        const lunge = isStrong ? 2.35 : 1.05;
+        if (isStrong) p.strongLeapAnim = 0.34;
+        const lunge = isStrong ? 2.5 : 1.05;
         const nx = THREE.MathUtils.clamp(p.x + Math.sin(p.yaw) * lunge, -WORLD_HALF, WORLD_HALF);
         const nz = THREE.MathUtils.clamp(p.z + Math.cos(p.yaw) * lunge, -WORLD_HALF, WORLD_HALF);
         if (!(p.clanId !== "river" && isWaterAt(nx, nz) && !isBridgeAt(nx, nz))) {
           p.x = nx;
           p.z = nz;
         }
+        const py = terrainHeight(p.x, p.z);
         if (isStrong) {
-          spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 0.15, p.z, 0xfbbf24, 1, true);
-          spawnBurstFX(p.x + Math.sin(p.yaw), terrainHeight(p.x, p.z) + 0.7, p.z + Math.cos(p.yaw), 0xf97316, 16);
+          spawnSlashArc(p.x, py + 0.72, p.z, p.yaw, 0xfbbf24, 1.65);
+          spawnSlashArc(p.x, py + 0.45, p.z, p.yaw + 0.35, 0xf97316, 1.4);
+          spawnBurstFX(p.x, py + 0.15, p.z, 0xfbbf24, 1, true);
+          spawnBurstFX(p.x + Math.sin(p.yaw), py + 0.7, p.z + Math.cos(p.yaw), 0xf97316, 16);
         } else {
-          spawnBurstFX(p.x + Math.sin(p.yaw), terrainHeight(p.x, p.z) + 0.6, p.z + Math.cos(p.yaw), CLANS[p.clanId].hex, 7);
+          spawnSlashArc(p.x, py + 0.62, p.z, p.yaw, CLANS[p.clanId].hex, 1.0);
+          spawnBurstFX(p.x + Math.sin(p.yaw), py + 0.6, p.z + Math.cos(p.yaw), CLANS[p.clanId].hex, 7);
         }
 
         const catchRange = isStrong ? 3.7 : keys["shift"] ? 3.2 : 2.5;
@@ -2608,14 +2676,19 @@
             return;
           }
           npc.hp -= baseDmg;
+          npc.hitFlash = 0.16;
+          const ny = terrainHeight(npc.x, npc.z);
           if (isCrit) {
-            spawnBurstFX(npc.x, 1.1, npc.z, 0xc084fc, 16);
+            spawnBurstFX(npc.x, ny + 1.1, npc.z, 0xc084fc, 16);
+            spawnFloatingText(npc.x, ny + 1.8, npc.z, `💥 CRIT -${baseDmg}!`, "#e879f9");
             showToast(`💥 ShadowClan ${isStrong ? "STRONG " : ""}Critical Strike! (${baseDmg} dmg to ${npc.name})`, "#a855f7");
           } else if (isStrong) {
-            spawnBurstFX(npc.x, 1.0, npc.z, 0xf97316, 14);
+            spawnBurstFX(npc.x, ny + 1.0, npc.z, 0xf97316, 14);
+            spawnFloatingText(npc.x, ny + 1.8, npc.z, `💥 -${baseDmg} STRONG!`, "#fb923c");
             showToast(`💥 Strong Pounce! (${baseDmg} dmg to ${npc.name})`, "#fb923c");
           } else {
-            spawnBurstFX(npc.x, 0.8, npc.z, 0xf87171, 8);
+            spawnBurstFX(npc.x, ny + 0.8, npc.z, 0xf87171, 8);
+            spawnFloatingText(npc.x, ny + 1.6, npc.z, `-${baseDmg}`, "#fca5a5");
           }
 
           const kb = isStrong ? 1.75 : 0.85;
@@ -3072,8 +3145,8 @@
         });
       }
 
-      // Smooth organic quadruped stride + S-wave tail animation
-      function animateCatRig(model, speedRatio, dt, phase, isSwim, isStalk) {
+      // Smooth organic quadruped stride + S-wave tail + combat poses
+      function animateCatRig(model, speedRatio, dt, phase, isSwim, isStalk, animState = null) {
         const next = phase + dt * (2.2 + speedRatio * 12.5);
         const amt = Math.min(1, speedRatio * 1.4);
         const swing = Math.sin(next) * 0.68 * amt;
@@ -3082,10 +3155,39 @@
         model.legs[1].rotation.x = -swing;
         model.legs[2].rotation.x = -swing;
 
-        // Subtle spine bob & head poise
         const bob = Math.abs(Math.cos(next)) * 0.045 * amt;
-        model.bodyPivot.position.y = (isSwim ? -0.25 : isStalk ? -0.15 : 0) + bob;
+        let yOff = (isSwim ? -0.25 : isStalk ? -0.15 : 0) + bob;
+        model.bodyPivot.rotation.x = 0;
         model.headGrp.rotation.x = isStalk ? 0.14 : Math.sin(next) * 0.05 * amt;
+
+        if (animState) {
+          if (animState.strongWindup > 0) {
+            yOff = -0.24;
+            model.bodyPivot.rotation.x = -0.32;
+            model.legs[0].rotation.x = 0.55;
+            model.legs[1].rotation.x = 0.55;
+          } else if (animState.strongLeapAnim > 0) {
+            const t = 1 - animState.strongLeapAnim / 0.34;
+            yOff = Math.sin(t * Math.PI) * 1.15;
+            model.bodyPivot.rotation.x = (t - 0.5) * 0.75;
+            model.legs[0].rotation.x = -1.35;
+            model.legs[1].rotation.x = -1.35;
+          } else if (animState.dashTimer > 0) {
+            yOff = 0.14;
+            model.bodyPivot.rotation.x = 0.22;
+            model.legs[0].rotation.x = -1.1;
+            model.legs[1].rotation.x = -0.95;
+            model.legs[2].rotation.x = 1.1;
+            model.legs[3].rotation.x = 0.95;
+          } else if (animState.attackAnim > 0) {
+            const t = animState.attackAnim / 0.24;
+            yOff = Math.sin(t * Math.PI) * 0.28;
+            model.bodyPivot.rotation.x = 0.18 * t;
+            model.legs[0].rotation.x = -1.45 * t;
+            model.legs[1].rotation.x = -0.9 * t;
+          }
+        }
+        model.bodyPivot.position.y = yOff;
 
         if (model.tailSegments) {
           model.tailSegments.forEach((seg, idx) => {
@@ -3099,7 +3201,9 @@
         const p = game.player;
         if (!p) return;
         p.attackCd = Math.max(0, p.attackCd - dt);
+        p.attackAnim = Math.max(0, (p.attackAnim || 0) - dt);
         p.strongCd = Math.max(0, p.strongCd - dt);
+        p.strongLeapAnim = Math.max(0, (p.strongLeapAnim || 0) - dt);
         p.dashCd = Math.max(0, p.dashCd - dt);
         p.invulnTimer = Math.max(0, p.invulnTimer - dt);
         p.swimRippleCd = Math.max(0, p.swimRippleCd - dt);
@@ -3107,6 +3211,7 @@
 
         if (p.strongWindup > 0) {
           p.strongWindup -= dt;
+          if (Math.random() < 0.45) spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 0.4, p.z, 0xfbbf24, 1);
           if (p.strongWindup <= 0) {
             p.strongWindup = 0;
             executeStrike(true);
@@ -3192,7 +3297,7 @@
 
         p.model.root.position.set(p.x, swim ? -0.1 : terrainHeight(p.x, p.z), p.z);
         p.model.root.rotation.y = p.yaw;
-        p.animPhase = animateCatRig(p.model, moved / Math.max(0.001, dt * 8.4), dt, p.animPhase, swim, stalking);
+        p.animPhase = animateCatRig(p.model, moved / Math.max(0.001, dt * 8.4), dt, p.animPhase, swim, stalking, p);
 
         const banner = document.getElementById("promptBanner");
         const pile = co.pilePos;
@@ -3293,10 +3398,12 @@
               if (npc.clanId === "shadow" && Math.random() < 0.35) dmg = Math.round(dmg * 1.9);
               if (target.isPlayer && p) {
                 if (p.invulnTimer > 0) {
-                  spawnBurstFX(p.x, 0.9, p.z, 0xbbe6ff, 5);
+                  spawnBurstFX(p.x, 0.9, p.z, 0xbbe6ff, 6);
+                  spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 1.5, p.z, "✨ DODGED!", "#bae6fd");
                 } else {
                   p.hp -= dmg;
                   spawnBurstFX(p.x, 0.8, p.z, 0xef4444, 6);
+                  spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 1.5, p.z, `-${dmg}`, "#ef4444");
                   if (p.hp <= 0) {
                     handlePlayerZeroHp(`Defeated in combat by ${npc.name}`);
                     if (game.mode !== "playing") return;
@@ -3382,6 +3489,11 @@
             } else npc.stateTimer = 0;
           }
           const swim = npc.clanId === "river" && isWaterAt(npc.x, npc.z) && !isBridgeAt(npc.x, npc.z);
+          if (npc.hitFlash > 0) {
+            npc.hitFlash -= dt;
+            npc.model.furMat.emissive.setHex(npc.hitFlash > 0 ? 0xef4444 : 0x000000);
+            npc.model.furMat.emissiveIntensity = npc.hitFlash > 0 ? 0.65 : 0;
+          }
           npc.model.root.position.set(npc.x, swim ? -0.1 : terrainHeight(npc.x, npc.z), npc.z);
           npc.model.root.rotation.y = npc.yaw;
           npc.animPhase = animateCatRig(npc.model, step / Math.max(0.001, dt * 6), dt, npc.animPhase, swim, false);
@@ -3462,7 +3574,12 @@
             continue;
           }
           const r = f.life / f.maxLife;
-          if (f.ring) {
+          if (f.slash) {
+            const s = 0.85 + (1 - r) * 0.75;
+            f.mesh.scale.set(s, s, s);
+            f.mesh.rotation.z -= dt * 5.2;
+            f.mesh.material.opacity = r;
+          } else if (f.ring) {
             const s = 1 + (1 - r) * 3.4;
             f.mesh.scale.set(s, s, 1);
             f.mesh.material.opacity = r * 0.78;
@@ -3472,6 +3589,24 @@
             f.mesh.position.z += f.vz * dt;
             f.vy -= 9.5 * dt;
             f.mesh.material.opacity = r;
+          }
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.life -= dt;
+          ft.y += dt * 1.4;
+          if (ft.life <= 0) {
+            ft.el.remove();
+            floatingTexts.splice(i, 1);
+            continue;
+          }
+          projVec.set(ft.x, ft.y, ft.z).project(camera);
+          if (projVec.z > 1) ft.el.style.display = "none";
+          else {
+            ft.el.style.display = "block";
+            ft.el.style.left = `${(projVec.x * 0.5 + 0.5) * window.innerWidth}px`;
+            ft.el.style.top = `${(-projVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+            ft.el.style.opacity = String(Math.min(1, (ft.life / ft.maxLife) * 1.5));
           }
         }
 
