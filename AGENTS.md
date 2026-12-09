@@ -42,17 +42,19 @@ public/
 - Keep project assets inside that folder.
 - The hub is a list of projects with links to each landing page. It is not a game.
 
-Hub table row to add or update in `public/index.html`:
+Hub card to add or update inside `<section class="grid">` in `public/index.html`:
 
 ```html
-<tr>
-  <td>Space Runner</td>
-  <td>Dodge asteroids in a Three.js tunnel.</td>
-  <td><a href="/space-runner/">Play</a></td>
-</tr>
+<article class="card">
+  <div>
+    <h2>Space Runner</h2>
+    <p>Dodge asteroids in a Three.js tunnel.</p>
+  </div>
+  <a class="play-link" href="space-runner/index.html">Play <span aria-hidden="true">→</span></a>
+</article>
 ```
 
-Remove the "No projects yet." row when the first project is added.
+Use **relative** links that point at the file (`space-runner/index.html`), not root-absolute folder links (`/space-runner/`). Relative file links work both when `public/index.html` is opened locally via `file://` and on Cloudflare, where `html_handling = "auto-trailing-slash"` redirects `/space-runner/index.html` to `/space-runner/`. Apply the same rule to links from a game back to the hub (`../index.html`).
 
 ## Libraries
 
