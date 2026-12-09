@@ -362,37 +362,65 @@
         pointer-events: auto;
         background: var(--panel);
         border: 1px solid var(--border);
-        border-radius: 0.9rem;
+        border-radius: 0.78rem;
         backdrop-filter: blur(10px);
-        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      }
+
+      .resizable-panel {
+        resize: both;
+        overflow: auto;
+      }
+
+      .collapse-btn {
+        appearance: none;
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        border-radius: 0.35rem;
+        color: #cbd5e1;
+        font: inherit;
+        font-size: 0.66rem;
+        font-weight: 700;
+        line-height: 1;
+        padding: 0.12rem 0.36rem;
+        cursor: pointer;
+      }
+
+      .collapse-btn:hover {
+        border-color: var(--accent);
+        color: #fff;
       }
 
       .status-panel {
         position: fixed;
-        top: 3.1rem;
-        left: 0.85rem;
-        width: min(19.5rem, calc(100vw - 1.7rem));
-        padding: 0.8rem 0.9rem;
+        top: 2.85rem;
+        left: 0.7rem;
+        width: 14rem;
+        min-width: 10.5rem;
+        max-width: min(26rem, calc(100vw - 1.4rem));
+        min-height: 2.3rem;
+        max-height: 70vh;
+        padding: 0.5rem 0.62rem;
       }
 
       .cat-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 0.5rem;
-        margin-bottom: 0.45rem;
+        gap: 0.35rem;
+        margin-bottom: 0.28rem;
       }
 
       .cat-name {
-        font-size: 1.05rem;
+        font-size: 0.88rem;
         font-weight: 800;
         letter-spacing: -0.01em;
       }
 
       .rank-badge {
-        padding: 0.16rem 0.55rem;
+        padding: 0.1rem 0.42rem;
         border-radius: 999px;
-        font-size: 0.7rem;
+        font-size: 0.6rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.04em;
@@ -404,26 +432,26 @@
       .sub-meta {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.45rem 0.75rem;
-        font-size: 0.74rem;
+        gap: 0.28rem 0.55rem;
+        font-size: 0.65rem;
         color: #cbd5e1;
-        margin-bottom: 0.6rem;
+        margin-bottom: 0.38rem;
       }
 
       .bar-row {
-        margin-bottom: 0.45rem;
+        margin-bottom: 0.3rem;
       }
 
       .bar-label {
         display: flex;
         justify-content: space-between;
-        font-size: 0.72rem;
-        margin-bottom: 0.18rem;
+        font-size: 0.64rem;
+        margin-bottom: 0.12rem;
         color: #cbd5e1;
       }
 
       .bar-track {
-        height: 0.48rem;
+        height: 0.36rem;
         border-radius: 999px;
         background: rgba(15, 23, 42, 0.9);
         border: 1px solid rgba(148, 163, 184, 0.16);
@@ -438,98 +466,178 @@
 
       .quest-panel {
         position: fixed;
-        top: 1.35rem;
-        right: 0.85rem;
-        width: min(21rem, calc(100vw - 1.7rem));
-        padding: 0.8rem 0.9rem;
+        top: 1.25rem;
+        right: 0.7rem;
+        width: 15rem;
+        min-width: 11rem;
+        max-width: min(26rem, calc(100vw - 1.4rem));
+        min-height: 2.3rem;
+        max-height: 70vh;
+        padding: 0.5rem 0.62rem;
+      }
+
+      .quest-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.3rem;
+        margin-bottom: 0.22rem;
       }
 
       .quest-title {
-        font-size: 0.74rem;
+        font-size: 0.66rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
         color: #fde68a;
-        margin-bottom: 0.28rem;
       }
 
       .quest-body {
-        font-size: 0.8rem;
-        line-height: 1.42;
+        font-size: 0.69rem;
+        line-height: 1.36;
         color: #e2e8f0;
-        margin-bottom: 0.55rem;
+        margin-bottom: 0.38rem;
       }
 
       .action-buttons {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.38rem;
+        gap: 0.28rem;
       }
 
       .action-buttons .btn {
-        padding: 0.36rem 0.62rem;
-        font-size: 0.75rem;
+        padding: 0.24rem 0.48rem;
+        font-size: 0.66rem;
       }
 
       .mentor-box {
-        margin-top: 0.55rem;
-        padding: 0.5rem 0.62rem;
-        border-radius: 0.6rem;
+        margin-top: 0.38rem;
+        padding: 0.34rem 0.48rem;
+        border-radius: 0.5rem;
         background: rgba(251, 191, 36, 0.1);
         border: 1px solid rgba(251, 191, 36, 0.28);
-        font-size: 0.75rem;
-        line-height: 1.38;
+        font-size: 0.65rem;
+        line-height: 1.32;
         color: #fef3c7;
       }
 
       .minimap-wrap {
         position: fixed;
-        bottom: 0.85rem;
-        left: 0.85rem;
-        padding: 0.45rem;
+        bottom: 0.7rem;
+        left: 0.7rem;
+        width: 7.8rem;
+        min-width: 5.5rem;
+        max-width: 17rem;
+        padding: 0.3rem;
         display: flex;
         flex-direction: column;
-        gap: 0.25rem;
+        gap: 0.16rem;
+        resize: both;
+        overflow: hidden;
       }
 
       #minimap {
         display: block;
-        border-radius: 0.55rem;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
+        border-radius: 0.5rem;
         border: 1px solid rgba(148, 163, 184, 0.22);
         background: #0a121e;
       }
 
       .minimap-caption {
-        font-size: 0.68rem;
+        font-size: 0.58rem;
         color: var(--muted);
         text-align: center;
       }
 
+      .ability-bar {
+        position: fixed;
+        bottom: 0.7rem;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 0.4rem;
+        pointer-events: auto;
+      }
+
+      .ability-slot {
+        position: relative;
+        min-width: 5.9rem;
+        padding: 0.38rem 0.58rem;
+        border-radius: 0.68rem;
+        background: rgba(9, 14, 26, 0.88);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        backdrop-filter: blur(10px);
+        color: #f8fafc;
+        font: inherit;
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-align: left;
+        cursor: pointer;
+        overflow: hidden;
+      }
+
+      .ability-slot:hover {
+        border-color: var(--accent);
+      }
+
+      .ability-slot.charging {
+        border-color: #fb923c;
+        background: rgba(124, 45, 18, 0.88);
+      }
+
+      .ability-cd-fill {
+        position: absolute;
+        inset: 0;
+        width: 0%;
+        background: rgba(56, 189, 248, 0.24);
+        pointer-events: none;
+      }
+
+      .ability-top {
+        position: relative;
+        display: flex;
+        justify-content: space-between;
+        gap: 0.3rem;
+      }
+
+      .ability-sub {
+        position: relative;
+        font-size: 0.58rem;
+        color: #94a3b8;
+        font-weight: 500;
+        margin-top: 0.08rem;
+      }
+
       .controls-bar {
         position: fixed;
-        bottom: 0.85rem;
-        right: 0.85rem;
-        max-width: min(28rem, calc(100vw - 13rem));
-        padding: 0.55rem 0.75rem;
-        font-size: 0.73rem;
-        line-height: 1.45;
+        bottom: 0.7rem;
+        right: 0.7rem;
+        width: 14rem;
+        min-width: 9rem;
+        max-width: 25rem;
+        padding: 0.38rem 0.55rem;
+        font-size: 0.62rem;
+        line-height: 1.36;
         color: #cbd5e1;
       }
 
       .controls-bar kbd {
         display: inline-block;
-        padding: 0.08rem 0.35rem;
-        border-radius: 0.3rem;
+        padding: 0.04rem 0.24rem;
+        border-radius: 0.25rem;
         background: rgba(30, 41, 59, 0.95);
         border: 1px solid rgba(148, 163, 184, 0.32);
         font-family: inherit;
-        font-size: 0.68rem;
+        font-size: 0.59rem;
         color: #f8fafc;
       }
 
       .prompt-banner {
         position: fixed;
-        bottom: 5.4rem;
+        bottom: 4.2rem;
         left: 50%;
         transform: translateX(-50%);
         padding: 0.5rem 1rem;
@@ -696,7 +804,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v1 2026-12-08 21:05</div>
+    <div class="build-badge" aria-hidden="true">v2 2026-12-08 21:38</div>
     <a class="back-pill" href="../index.html">← All projects</a>
 
     <canvas id="scene"></canvas>
@@ -770,71 +878,99 @@
 
     <!-- In-Game HUD -->
     <div id="hud" class="hidden">
-      <div class="hud-card status-panel">
+      <div class="hud-card status-panel resizable-panel" title="Drag bottom-right corner to resize">
         <div class="cat-header">
           <div class="cat-name" id="hudName">Firepaw</div>
-          <div class="rank-badge" id="hudRank">Apprentice</div>
+          <div style="display:flex;align-items:center;gap:0.25rem">
+            <div class="rank-badge" id="hudRank">Apprentice</div>
+            <button type="button" class="collapse-btn" data-collapse="statusBody" title="Minimize/Expand">−</button>
+          </div>
         </div>
-        <div class="sub-meta">
-          <span id="hudClan">ThunderClan</span>
-          <span id="hudTerritory">📍 ThunderClan</span>
-          <span id="hudLives" style="display:none; color:#fde68a; font-weight:700">★ 9 Lives</span>
-          <span id="hudPreyCarry" style="color:#fbbf24">Prey held: 0</span>
-        </div>
+        <div id="statusBody">
+          <div class="sub-meta">
+            <span id="hudClan">ThunderClan</span>
+            <span id="hudTerritory">📍 ThunderClan</span>
+            <span id="hudLives" style="display:none; color:#fde68a; font-weight:700">★ 9 Lives</span>
+            <span id="hudPreyCarry" style="color:#fbbf24">Prey: 0</span>
+          </div>
 
-        <div class="bar-row">
-          <div class="bar-label">
-            <span>Health</span>
-            <span id="hudHpText">100 / 100</span>
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>Health</span>
+              <span id="hudHpText">100 / 100</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" id="hudHpBar" style="width:100%; background:#4ade80"></div>
+            </div>
           </div>
-          <div class="bar-track">
-            <div class="bar-fill" id="hudHpBar" style="width:100%; background:#4ade80"></div>
-          </div>
-        </div>
 
-        <div class="bar-row">
-          <div class="bar-label">
-            <span>Hunger <span id="hudHungerWarn" style="color:#f87171"></span></span>
-            <span id="hudHungerText">100%</span>
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>Hunger <span id="hudHungerWarn" style="color:#f87171"></span></span>
+              <span id="hudHungerText">100%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" id="hudHungerBar" style="width:100%; background:#fbbf24"></div>
+            </div>
           </div>
-          <div class="bar-track">
-            <div class="bar-fill" id="hudHungerBar" style="width:100%; background:#fbbf24"></div>
-          </div>
-        </div>
 
-        <div class="bar-row" style="margin-bottom:0.35rem">
-          <div class="bar-label">
-            <span>Clan Popularity</span>
-            <span id="hudPopText">15%</span>
+          <div class="bar-row" style="margin-bottom:0.28rem">
+            <div class="bar-label">
+              <span>Clan Popularity</span>
+              <span id="hudPopText">15%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" id="hudPopBar" style="width:15%; background:#38bdf8"></div>
+            </div>
           </div>
-          <div class="bar-track">
-            <div class="bar-fill" id="hudPopBar" style="width:15%; background:#38bdf8"></div>
-          </div>
-        </div>
 
-        <div style="display:flex; justify-content:space-between; font-size:0.73rem; color:#94a3b8; margin-top:0.45rem">
-          <span>Camp Fresh-Kill: <b id="hudPileCount" style="color:#f8fafc">4</b></span>
-          <span>Perk: <b id="hudPerkShort" style="color:#bae6fd">2× Prey Chance</b></span>
+          <div style="display:flex; justify-content:space-between; font-size:0.64rem; color:#94a3b8; margin-top:0.28rem">
+            <span>Pile: <b id="hudPileCount" style="color:#f8fafc">4</b></span>
+            <span>Perk: <b id="hudPerkShort" style="color:#bae6fd">2× Prey Chance</b></span>
+          </div>
         </div>
       </div>
 
-      <div class="hud-card quest-panel">
-        <div class="quest-title" id="questTitle">Apprentice Training</div>
-        <div class="quest-body" id="questBody"></div>
-        <div class="action-buttons" id="actionButtons"></div>
-        <div class="mentor-box" id="mentorTipBox"></div>
+      <div class="hud-card quest-panel resizable-panel" title="Drag bottom-right corner to resize">
+        <div class="quest-header">
+          <div class="quest-title" id="questTitle">Apprentice Training</div>
+          <button type="button" class="collapse-btn" data-collapse="questContent" title="Minimize/Expand">−</button>
+        </div>
+        <div id="questContent">
+          <div class="quest-body" id="questBody"></div>
+          <div class="action-buttons" id="actionButtons"></div>
+          <div class="mentor-box" id="mentorTipBox"></div>
+        </div>
       </div>
 
       <div id="promptBanner" class="prompt-banner hidden"></div>
 
-      <div class="hud-card minimap-wrap">
+      <div class="hud-card minimap-wrap" title="Drag bottom-right corner to resize minimap">
         <canvas id="minimap" width="148" height="148"></canvas>
         <div class="minimap-caption" id="minimapCaption">Four Territories &amp; Moonpool (N)</div>
       </div>
 
-      <div class="hud-card controls-bar">
-        <kbd>WASD</kbd> / <kbd>Arrows</kbd> Move · <kbd>Shift</kbd> Stalk · <kbd>Space</kbd> / <kbd>Click</kbd> Pounce &amp; Fight ·
-        <kbd>E</kbd> Interact / Drop Prey · <kbd>F</kbd> Eat at Pile · <kbd>T</kbd> Mentor Tip · Drag to Orbit
+      <div class="ability-bar" id="abilityBar">
+        <button type="button" class="ability-slot" id="btnNormalAtk">
+          <div class="ability-cd-fill" id="cdNormalFill"></div>
+          <div class="ability-top"><span>⚔ Normal</span><span id="cdNormalTxt">Space</span></div>
+          <div class="ability-sub">Quick Claw</div>
+        </button>
+        <button type="button" class="ability-slot" id="btnStrongAtk">
+          <div class="ability-cd-fill" id="cdStrongFill"></div>
+          <div class="ability-top"><span>💥 Strong</span><span id="cdStrongTxt">Q</span></div>
+          <div class="ability-sub">Wind-up · 2.4×</div>
+        </button>
+        <button type="button" class="ability-slot" id="btnDash">
+          <div class="ability-cd-fill" id="cdDashFill"></div>
+          <div class="ability-top"><span>💨 Dash</span><span id="cdDashTxt">C</span></div>
+          <div class="ability-sub">Sprint + Dodge</div>
+        </button>
+      </div>
+
+      <div class="hud-card controls-bar resizable-panel" title="Drag corner to resize">
+        <kbd>WASD</kbd> Move · <kbd>Shift</kbd> Stalk · <kbd>Space</kbd> Normal · <kbd>Q</kbd> Strong · <kbd>C</kbd> Dash ·
+        <kbd>E</kbd> Drop/Act · <kbd>F</kbd> Eat · <kbd>T</kbd> Tip
       </div>
     </div>
 
