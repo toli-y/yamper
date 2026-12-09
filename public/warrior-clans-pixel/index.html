@@ -822,7 +822,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v3 2026-12-09 07:58</div>
+    <div class="build-badge" aria-hidden="true">v4 2026-12-09 08:06</div>
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
       <button type="button" id="pixelScaleBtn" class="res-toggle" title="Toggle pixel crunchiness">
@@ -898,9 +898,9 @@
             <label class="param-item">
               <span>Map Size</span>
               <select id="mapSizeSelect">
-                <option value="small">Small (Compact)</option>
-                <option value="medium" selected>Medium (Standard)</option>
-                <option value="large">Large (Vast)</option>
+                <option value="small">Small (192u)</option>
+                <option value="medium" selected>Medium (Vast · 310u)</option>
+                <option value="large">Large (Epic · 430u)</option>
               </select>
             </label>
             <label class="param-item">
@@ -1222,12 +1222,12 @@
         starclan: { id: "starclan", name: "StarClan-Touched", short: "Seer", color: "#c084fc", desc: "+35% XP gain, 22% chance to halve enemy hits." },
       };
       const MAP_SIZE_PRESETS = {
-        small: { half: 64, campCoord: 38, moonZ: -55 },
-        medium: { half: 92, campCoord: 54, moonZ: -81 },
-        large: { half: 126, campCoord: 76, moonZ: -112 },
+        small: { half: 96, campCoord: 58, moonZ: -84 },
+        medium: { half: 155, campCoord: 92, moonZ: -138 },
+        large: { half: 215, campCoord: 130, moonZ: -194 },
       };
-      let WORLD_HALF = 92;
-      const MOONPOOL_POS = { x: 0, z: -81 };
+      let WORLD_HALF = 155;
+      const MOONPOOL_POS = { x: 0, z: -138 };
       const mapConfig = { size: "medium", prey: "normal", danger: "normal", foliage: "standard" };
 
       function riverCenterX(z) {
@@ -1251,8 +1251,8 @@
         for (const c of Object.values(CLANS)) {
           if (Math.hypot(x - c.camp.x, z - c.camp.z) < 16.5) return false;
         }
-        if (z > -68 && Math.abs(x - riverCenterX(z)) < 4.3) return true;
-        if (x < -13 && Math.abs(z - riverCenterZ(x)) < 4.2) return true;
+        if (z > MOONPOOL_POS.z + 14 && Math.abs(x - riverCenterX(z)) < 4.5) return true;
+        if (x < -13 && Math.abs(z - riverCenterZ(x)) < 4.4) return true;
         return false;
       }
       function getTerritoryAt(x, z) {
@@ -1285,7 +1285,7 @@
       renderer.outputColorSpace = THREE.SRGBColorSpace;
 
       let pixelDivisor = 4; // 4x crunchy retro pixelation
-      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.2, 300);
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.2, 520);
 
       function applyPixelResolution() {
         const w = Math.max(200, Math.floor(window.innerWidth / pixelDivisor));
@@ -1305,7 +1305,7 @@
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x162238);
-      scene.fog = new THREE.Fog(0x162238, 55, 135);
+      scene.fog = new THREE.Fog(0x162238, 75, 210);
 
       scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.15));
       const sunLight = new THREE.DirectionalLight(0xfff4cc, 1.4);
@@ -1487,9 +1487,12 @@
         };
 
         // ThunderClan voxel oaks
-        for (let i = 0; i < 40; i++) {
-          const x = 9 + rand() * 76;
-          const z = 9 + rand() * 76;
+        const span = WORLD_HALF - 14;
+        const folMult = mapConfig.foliage === "light" ? 0.55 : mapConfig.foliage === "lush" ? 1.55 : 1.0;
+        const treeCnt = Math.round(52 * folMult * (WORLD_HALF / 120));
+        for (let i = 0; i < treeCnt; i++) {
+          const x = 9 + rand() * span;
+          const z = 9 + rand() * span;
           if (!isClear(x, z)) continue;
           const g = new THREE.Group();
           g.position.set(x, 0, z);
@@ -1509,9 +1512,9 @@
         }
 
         // ShadowClan stepped voxel pines
-        for (let i = 0; i < 44; i++) {
-          const x = -(9 + rand() * 76);
-          const z = -(9 + rand() * 76);
+        for (let i = 0; i < Math.round(56 * folMult * (WORLD_HALF / 120)); i++) {
+          const x = -(9 + rand() * span);
+          const z = -(9 + rand() * span);
           if (!isClear(x, z)) continue;
           const g = new THREE.Group();
           g.position.set(x, 0, z);
@@ -1533,9 +1536,9 @@
         }
 
         // WindClan voxel heather blocks & tors
-        for (let i = 0; i < 45; i++) {
-          const x = 9 + rand() * 76;
-          const z = -(9 + rand() * 76);
+        for (let i = 0; i < Math.round(56 * folMult * (WORLD_HALF / 120)); i++) {
+          const x = 9 + rand() * span;
+          const z = -(9 + rand() * span);
           if (!isClear(x, z)) continue;
           const y = terrainHeight(x, z);
           const m =
@@ -1548,9 +1551,9 @@
         }
 
         // RiverClan voxel willows & reeds
-        for (let i = 0; i < 40; i++) {
-          const x = -(9 + rand() * 76);
-          const z = 9 + rand() * 76;
+        for (let i = 0; i < Math.round(50 * folMult * (WORLD_HALF / 120)); i++) {
+          const x = -(9 + rand() * span);
+          const z = 9 + rand() * span;
           if (!isClear(x, z)) continue;
           if (rand() < 0.45) {
             const g = new THREE.Group();
@@ -1587,16 +1590,18 @@
           return (seed - 1) / 2147483646;
         };
 
-        // 1. 2,000 Voxel Grass Blades
+        // 1. Voxel Grass Blades scaled to map size
+        const gCount = mapConfig.foliage === "light" ? 1200 : mapConfig.foliage === "lush" ? 3400 : 2400;
         const bladeGeo = new THREE.BoxGeometry(0.14, 0.52, 0.14);
         bladeGeo.translate(0, 0.25, 0);
-        const grassInst = new THREE.InstancedMesh(bladeGeo, new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: TOON_GRAD }), 2000);
+        const grassInst = new THREE.InstancedMesh(bladeGeo, new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: TOON_GRAD }), gCount);
         const dummy = new THREE.Object3D();
         const col = new THREE.Color();
         let placed = 0;
-        for (let tries = 0; tries < 4800 && placed < 2000; tries++) {
-          const x = (rand() - 0.5) * 176;
-          const z = (rand() - 0.5) * 176;
+        const spread = WORLD_HALF * 1.9;
+        for (let tries = 0; tries < gCount * 2.5 && placed < gCount; tries++) {
+          const x = (rand() - 0.5) * spread;
+          const z = (rand() - 0.5) * spread;
           if (isWaterAt(x, z) || Math.hypot(x, z) < 12 || Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 11) continue;
           let inCamp = false;
           for (const c of Object.values(CLANS)) if (Math.hypot(x - c.camp.x, z - c.camp.z) < 12.5) inCamp = true;
@@ -2315,6 +2320,177 @@
         }
       }
 
+      function createWildMobModel(mobType) {
+        const root = new THREE.Group();
+        const bodyPivot = new THREE.Group();
+        root.add(bodyPivot);
+        const legs = [];
+        const tailPivot = new THREE.Group();
+        const headGrp = new THREE.Group();
+        const heldPrey = { visible: false };
+        const furHex = mobType === "badger" ? 0x22262e : mobType === "fox" ? 0xd95f1e : mobType === "hawk" ? 0x6b4a2b : mobType === "adder" ? 0x3f7830 : 0x5c4033;
+        const furMat = pixelMat(furHex);
+        const whiteMat = pixelMat(0xf1f5f9);
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+        if (mobType === "hawk") {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 1.0), furMat);
+          b.position.y = 1.65;
+          bodyPivot.add(b);
+          for (const s of [-1, 1]) {
+            const wp = new THREE.Group();
+            wp.position.set(s * 0.22, 1.7, 0);
+            const w = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 0.45), furMat);
+            w.position.x = s * 0.55;
+            wp.add(w);
+            bodyPivot.add(wp);
+            legs.push(wp);
+          }
+          legs.push(new THREE.Group(), new THREE.Group());
+          bodyPivot.add(tailPivot, headGrp);
+          return { root, bodyPivot, headGrp, legs, tailPivot, heldPrey, furMat, eyeMat };
+        }
+        if (mobType === "adder") {
+          for (let s = 0; s < 5; s++) {
+            const seg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.3), furMat);
+            seg.position.set(Math.sin(s * 1.1) * 0.16, 0.12, 0.4 - s * 0.28);
+            bodyPivot.add(seg);
+          }
+          for (let k = 0; k < 4; k++) legs.push(new THREE.Group());
+          bodyPivot.add(tailPivot, headGrp);
+          return { root, bodyPivot, headGrp, legs, tailPivot, heldPrey, furMat, eyeMat };
+        }
+
+        const isBadger = mobType === "badger";
+        const isFox = mobType === "fox";
+        const w = isBadger ? 0.94 : isFox ? 0.54 : 0.74;
+        const h = isBadger ? 0.58 : isFox ? 0.48 : 0.64;
+        const len = isBadger ? 1.52 : isFox ? 1.3 : 1.46;
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), furMat);
+        torso.position.set(0, isBadger ? 0.46 : 0.66, 0);
+        torso.castShadow = true;
+        bodyPivot.add(torso);
+        if (isBadger) {
+          const st = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, len + 0.3), whiteMat);
+          st.position.set(0, 0.78, 0.12);
+          bodyPivot.add(st);
+        }
+        headGrp.position.set(0, isBadger ? 0.6 : 0.96, len * 0.54);
+        headGrp.add(new THREE.Mesh(new THREE.BoxGeometry(w * 0.74, h * 0.8, 0.54), furMat));
+        const sn = new THREE.Mesh(new THREE.BoxGeometry(w * 0.42, h * 0.42, 0.42), isBadger ? whiteMat : furMat);
+        sn.position.set(0, -0.08, 0.4);
+        headGrp.add(sn);
+        for (const s of [-1, 1]) {
+          const ear = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.14), furMat);
+          ear.position.set(s * w * 0.26, h * 0.48, -0.05);
+          headGrp.add(ear);
+          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.06), eyeMat);
+          eye.position.set(s * w * 0.22, 0.06, 0.27);
+          headGrp.add(eye);
+        }
+        bodyPivot.add(headGrp);
+        for (const [lx, ly, lz] of [[-w * 0.36, 0.38, len * 0.36], [w * 0.36, 0.38, len * 0.36], [-w * 0.36, 0.38, -len * 0.36], [w * 0.36, 0.38, -len * 0.36]]) {
+          const piv = new THREE.Group();
+          piv.position.set(lx, ly, lz);
+          const limb = new THREE.Mesh(new THREE.BoxGeometry(0.2, isBadger ? 0.32 : 0.46, 0.2), furMat);
+          limb.position.y = -0.18;
+          piv.add(limb);
+          bodyPivot.add(piv);
+          legs.push(piv);
+        }
+        tailPivot.position.set(0, isBadger ? 0.52 : 0.82, -len * 0.52);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.16, isFox ? 0.85 : 0.52, 0.16), isFox ? whiteMat : furMat);
+        tl.position.set(0, 0.16, -0.22);
+        tl.rotation.x = -0.8;
+        tailPivot.add(tl);
+        bodyPivot.add(tailPivot);
+        return { root, bodyPivot, headGrp, legs, tailPivot, heldPrey, furMat, eyeMat };
+      }
+
+      function spawnWildMob(mobType, x, z, packId = null) {
+        const defs = {
+          dog: { name: "Stray Dog", hp: 105, dmg: 14, xp: 55, pop: 18, tag: packId ? "🐺Pack" : "🐺Wild" },
+          badger: { name: "Giant Badger", hp: 180, dmg: 20, xp: 90, pop: 28, tag: "🦡Wild" },
+          fox: { name: "Red Fox", hp: 115, dmg: 15, xp: 60, pop: 20, tag: packId ? "🦊Pack" : "🦊Wild" },
+          hawk: { name: "Swooping Hawk", hp: 90, dmg: 13, xp: 65, pop: 20, tag: "🦅Sky" },
+          adder: { name: "Marsh Adder", hp: 70, dmg: 12, xp: 48, pop: 15, tag: "🐍Wild" },
+        };
+        const d = defs[mobType] || defs.dog;
+        const dm = mapConfig.danger === "peaceful" ? 0.75 : mapConfig.danger === "fierce" ? 1.3 : 1.0;
+        const model = createWildMobModel(mobType);
+        model.root.position.set(x, terrainHeight(x, z), z);
+        dynamicGroup.add(model.root);
+        const labelEl = document.createElement("div");
+        labelEl.className = "world-label";
+        labelsContainer.appendChild(labelEl);
+        const npc = {
+          id: Math.random().toString(36).slice(2),
+          name: d.name,
+          clanId: null,
+          role: d.tag,
+          isWildMob: true,
+          mobType,
+          packId,
+          mobDmg: Math.round(d.dmg * dm),
+          mobXp: d.xp,
+          mobPop: d.pop,
+          hostileRogue: true,
+          x,
+          z,
+          yaw: Math.random() * Math.PI * 2,
+          hp: Math.round(d.hp * dm),
+          maxHp: Math.round(d.hp * dm),
+          lives: 1,
+          carriedPrey: 0,
+          attackCd: 0,
+          aiState: "patrol",
+          targetX: x,
+          targetZ: z,
+          stateTimer: 1 + Math.random() * 3,
+          animPhase: Math.random() * 10,
+          model,
+          labelEl,
+        };
+        updateNpcLabel(npc);
+        game.npcs.push(npc);
+        return npc;
+      }
+
+      function spawnWildMobEcosystem() {
+        const scale = mapConfig.danger === "peaceful" ? 1 : mapConfig.danger === "fierce" ? 2 : 1;
+        const pickSafe = (sx, sz) => {
+          for (let t = 0; t < 15; t++) {
+            const x = sx * (22 + Math.random() * (WORLD_HALF - 38));
+            const z = sz * (22 + Math.random() * (WORLD_HALF - 38));
+            let nearCamp = false;
+            for (const c of Object.values(CLANS)) if (Math.hypot(x - c.camp.x, z - c.camp.z) < 24) nearCamp = true;
+            if (!nearCamp && !isWaterAt(x, z)) return { x, z };
+          }
+          return { x: sx * 30, z: sz * 30 };
+        };
+        for (let p = 0; p < 1 + scale; p++) {
+          const spot = pickSafe(p % 2 === 0 ? 1 : -1, p < 1 ? 1 : -1);
+          const pid = `dogpack_${p}_${Date.now()}`;
+          for (let k = 0; k < (mapConfig.danger === "fierce" ? 4 : 3); k++) spawnWildMob("dog", spot.x + (k - 1) * 2.5, spot.z + (k % 2) * 2.5, pid);
+        }
+        const fp = pickSafe(1, -1);
+        const fpid = `foxpair_${Date.now()}`;
+        spawnWildMob("fox", fp.x, fp.z, fpid);
+        spawnWildMob("fox", fp.x + 2.5, fp.z - 2.2, fpid);
+        const fs = pickSafe(1, 1);
+        spawnWildMob("fox", fs.x, fs.z, null);
+        for (let b = 0; b < scale + 1; b++) {
+          const bs = pickSafe(b % 2 === 0 ? 1 : -1, b % 2 === 0 ? 1 : -1);
+          spawnWildMob("badger", bs.x, bs.z, null);
+        }
+        const hs = pickSafe(1, -1);
+        spawnWildMob("hawk", hs.x, hs.z, null);
+        for (let a = 0; a < 2; a++) {
+          const as = pickSafe(-1, a === 0 ? -1 : 1);
+          spawnWildMob("adder", as.x, as.z, null);
+        }
+      }
+
       function spawnPreyItem(forceClanId = null) {
         const ids = Object.keys(CLANS);
         const cid = forceClanId || ids[Math.floor(Math.random() * ids.length)];
@@ -2332,8 +2508,8 @@
           }
         } else {
           for (let t = 0; t < 15; t++) {
-            x = clan.quad.sx * (14 + Math.random() * 70);
-            z = clan.quad.sz * (14 + Math.random() * 70);
+            x = clan.quad.sx * (14 + Math.random() * (WORLD_HALF - 22));
+            z = clan.quad.sz * (14 + Math.random() * (WORLD_HALF - 22));
             if (!isWaterAt(x, z) && Math.hypot(x - clan.camp.x, z - clan.camp.z) > 17) break;
           }
         }
@@ -2444,9 +2620,10 @@
         spawnClansAndPopulation(clan.id);
         const preyMult = mapConfig.prey === "scarce" ? 0.6 : mapConfig.prey === "abundant" ? 1.65 : 1.0;
         const sizeMult = mapConfig.size === "small" ? 0.72 : mapConfig.size === "large" ? 1.45 : 1.0;
-        for (let i = 0; i < Math.round(34 * preyMult * sizeMult); i++) spawnPreyItem();
+        for (let i = 0; i < Math.round(44 * preyMult * sizeMult); i++) spawnPreyItem();
         const rogueCount = mapConfig.danger === "peaceful" ? 1 : mapConfig.danger === "fierce" ? 4 : 2;
         for (let r = 0; r < rogueCount; r++) spawnRogueNearClan(clan.id);
+        spawnWildMobEcosystem();
 
         camOrbit.yaw = Math.atan2(-clan.camp.x, -clan.camp.z);
         camOrbit.pitch = 0.54;
@@ -2848,8 +3025,8 @@
         const p = game.player;
         if (byPlayer && p) {
           game.stats.enemiesDefeated += 1;
-          addPopularity(18);
-          gainXp(npc.role === "Leader" ? 120 : 45);
+          addPopularity(npc.isWildMob ? npc.mobPop : 18);
+          gainXp(npc.isWildMob ? npc.mobXp : npc.role === "Leader" ? 120 : 45);
           if (p.rank === "Apprentice") {
             game.lessons.sparOrFightWon += 1;
             if (game.assessment.active) {
@@ -3398,7 +3575,7 @@
         if (keys["d"] || keys["arrowright"]) ix += 1;
 
         const stalking = !!keys["shift"] || p.strongWindup > 0;
-        let spd = 8.4;
+        let spd = 10.2;
         if (p.clanId === "wind") spd *= 2.0;
         if (p.strongWindup > 0) spd *= 0.35;
         else if (stalking) spd *= 0.56;
@@ -3539,12 +3716,25 @@
           let gz = npc.targetZ;
 
           if (target && npc.carriedPrey === 0) {
+            if (npc.packId) {
+              for (const mate of game.npcs) {
+                if (mate !== npc && mate.packId === npc.packId && Math.hypot(mate.x - npc.x, mate.z - npc.z) < 28) {
+                  mate.targetX = target.x;
+                  mate.targetZ = target.z;
+                  mate.stateTimer = 8;
+                }
+              }
+            }
             gx = target.x;
             gz = target.z;
             if (bestD < 2.25 && npc.attackCd <= 0) {
-              npc.attackCd = 1.15;
-              let dmg = npc.role === "Leader" ? 17 : npc.hostileRogue ? 11 : 11;
+              npc.attackCd = npc.mobType === "badger" ? 1.25 : 1.05;
+              let dmg = npc.isWildMob ? npc.mobDmg : npc.role === "Leader" ? 17 : 11;
               if (npc.clanId === "shadow" && Math.random() < 0.35) dmg = Math.round(dmg * 1.9);
+              if (target.isPlayer && p && p.specialty === "starclan" && Math.random() < 0.22) {
+                dmg = Math.max(1, Math.round(dmg * 0.5));
+                spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 1.9, p.z, "✨ StarClan Shield!", "#c084fc");
+              }
               if (target.isPlayer && p) {
                 if (p.invulnTimer > 0) {
                   spawnBurstFX(p.x, 0.9, p.z, 0x7dd3fc, 5);
@@ -3843,8 +4033,8 @@
           mctx.fillRect(toX(c.camp.x) - 4, toY(c.camp.z) - 4, 8, 8);
         }
         for (const n of game.npcs) {
-          mctx.fillStyle = n.hostileRogue ? "#ef4444" : n.clanId ? CLANS[n.clanId].color : "#fff";
-          mctx.fillRect(toX(n.x) - 1, toY(n.z) - 1, 3, 3);
+          mctx.fillStyle = n.isWildMob ? "#f97316" : n.hostileRogue ? "#ef4444" : n.clanId ? CLANS[n.clanId].color : "#fff";
+          mctx.fillRect(toX(n.x) - 1, toY(n.z) - 1, n.isWildMob ? 4 : 3, n.isWildMob ? 4 : 3);
         }
         mctx.fillStyle = "#ffffff";
         mctx.fillRect(toX(p.x) - 2, toY(p.z) - 2, 5, 5);
