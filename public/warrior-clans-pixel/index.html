@@ -794,7 +794,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v1 2026-12-09 07:42</div>
+    <div class="build-badge" aria-hidden="true">v2 2026-12-09 07:48</div>
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
       <button type="button" id="pixelScaleBtn" class="res-toggle" title="Toggle pixel crunchiness">
@@ -1462,6 +1462,169 @@
       }
 
       const waterSurface = buildVoxelWorld();
+
+      // Voxel Grass Tufts, Pixel Wildflowers, Lily Pads & Blocky Ambient Critters
+      const ambientCritters = [];
+      function buildVoxelDetailsAndCritters() {
+        let seed = 7722;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+
+        // 1. 2,000 Voxel Grass Blades
+        const bladeGeo = new THREE.BoxGeometry(0.14, 0.52, 0.14);
+        bladeGeo.translate(0, 0.25, 0);
+        const grassInst = new THREE.InstancedMesh(bladeGeo, new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: TOON_GRAD }), 2000);
+        const dummy = new THREE.Object3D();
+        const col = new THREE.Color();
+        let placed = 0;
+        for (let tries = 0; tries < 4800 && placed < 2000; tries++) {
+          const x = (rand() - 0.5) * 176;
+          const z = (rand() - 0.5) * 176;
+          if (isWaterAt(x, z) || Math.hypot(x, z) < 12 || Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 11) continue;
+          let inCamp = false;
+          for (const c of Object.values(CLANS)) if (Math.hypot(x - c.camp.x, z - c.camp.z) < 12.5) inCamp = true;
+          if (inCamp) continue;
+          dummy.position.set(x, terrainHeight(x, z), z);
+          dummy.rotation.set(0, Math.floor(rand() * 4) * (Math.PI / 2), 0);
+          const s = 0.7 + rand() * 0.85;
+          dummy.scale.set(s, s * (0.7 + rand() * 0.8), s);
+          dummy.updateMatrix();
+          grassInst.setMatrixAt(placed, dummy.matrix);
+          if (x < 0 && z < 0) col.setHex(rand() < 0.5 ? 0x264231 : 0x345940);
+          else if (x >= 0 && z < 0) col.setHex(rand() < 0.5 ? 0x82943e : 0xa3b349);
+          else if (x < 0 && z >= 0) col.setHex(rand() < 0.5 ? 0x2f8273 : 0x409c86);
+          else col.setHex(rand() < 0.5 ? 0x428230 : 0x5da340);
+          grassInst.setColorAt(placed, col);
+          placed++;
+        }
+        grassInst.instanceMatrix.needsUpdate = true;
+        if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
+        worldGroup.add(grassInst);
+
+        // 2. Pixel Wildflowers (240 blocky blooms)
+        const flInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), new THREE.MeshBasicMaterial({ color: 0xffffff }), 240);
+        let fp = 0;
+        for (let tries = 0; tries < 800 && fp < 240; tries++) {
+          const x = (rand() - 0.5) * 168;
+          const z = (rand() - 0.5) * 168;
+          if (isWaterAt(x, z) || Math.hypot(x, z) < 13) continue;
+          dummy.position.set(x, terrainHeight(x, z) + 0.14, z);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.setScalar(0.8 + rand() * 0.6);
+          dummy.updateMatrix();
+          flInst.setMatrixAt(fp, dummy.matrix);
+          if (x < 0 && z < 0) col.setHex(0xc084fc);
+          else if (x >= 0 && z < 0) col.setHex(rand() < 0.5 ? 0xe879f9 : 0xfde047);
+          else if (x < 0 && z >= 0) col.setHex(0x93c5fd);
+          else col.setHex(rand() < 0.5 ? 0xfef08a : 0xfb7185);
+          flInst.setColorAt(fp, col);
+          fp++;
+        }
+        flInst.instanceMatrix.needsUpdate = true;
+        if (flInst.instanceColor) flInst.instanceColor.needsUpdate = true;
+        worldGroup.add(flInst);
+
+        // 3. Square Voxel Lily Pads on Rivers
+        const padMat = pixelMat(0x2f8552);
+        for (let i = 0; i < 32; i++) {
+          const onBranch = i % 2 === 0;
+          const x = onBranch ? -(18 + rand() * 68) : riverCenterX(-58 + rand() * 140) + (rand() - 0.5) * 4.2;
+          const z = onBranch ? riverCenterZ(x) + (rand() - 0.5) * 4.0 : -58 + rand() * 140;
+          if (!isWaterAt(x, z) || isBridgeAt(x, z)) continue;
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.08, 0.85), padMat);
+          pad.position.set(x, -0.08, z);
+          worldGroup.add(pad);
+        }
+
+        // 4. Voxel Butterflies, Dragonflies, Fireflies, Birds & Beetles
+        const wGeo = new THREE.BoxGeometry(0.24, 0.06, 0.18);
+        const makeWinged = (type, x, z, yBase, colorHex, speed) => {
+          const g = new THREE.Group();
+          const m = new THREE.MeshBasicMaterial({ color: colorHex });
+          const wL = new THREE.Mesh(wGeo, m);
+          wL.position.x = -0.14;
+          const wR = new THREE.Mesh(wGeo, m);
+          wR.position.x = 0.14;
+          g.add(wL, wR);
+          g.position.set(x, yBase, z);
+          worldGroup.add(g);
+          ambientCritters.push({ type, g, wL, wR, homeX: x, homeZ: z, yBase, phase: rand() * 20, speed, radius: 3 + rand() * 5 });
+        };
+        const bfCols = [0xfde047, 0xfb923c, 0x7dd3fc, 0xf472b6];
+        for (let i = 0; i < 14; i++) {
+          const x = 10 + rand() * 72;
+          const z = (i < 7 ? 1 : -1) * (10 + rand() * 72);
+          makeWinged("butterfly", x, z, terrainHeight(x, z) + 1.0 + rand(), bfCols[i % bfCols.length], 0.9 + rand() * 0.5);
+        }
+        for (let i = 0; i < 10; i++) {
+          const z = 8 + rand() * 72;
+          const x = riverCenterX(z) + (rand() - 0.5) * 5;
+          makeWinged("dragonfly", x, z, 0.6 + rand() * 0.6, 0x38bdf8, 1.7 + rand() * 0.8);
+        }
+        const ffMat = new THREE.MeshBasicMaterial({ color: 0xd9f99d });
+        for (let i = 0; i < 12; i++) {
+          const atMoon = i < 4;
+          const x = atMoon ? MOONPOOL_POS.x + (rand() - 0.5) * 14 : -(12 + rand() * 68);
+          const z = atMoon ? MOONPOOL_POS.z + (rand() - 0.5) * 14 : -(12 + rand() * 68);
+          const g = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), ffMat);
+          g.position.set(x, 1.0, z);
+          worldGroup.add(g);
+          ambientCritters.push({ type: "firefly", g, homeX: x, homeZ: z, yBase: 1.0 + rand(), phase: rand() * 20, speed: 0.7 + rand() * 0.4, radius: 2.5 + rand() * 3 });
+        }
+        const birdCols = [0xef4444, 0x38bdf8, 0xf59e0b];
+        for (let i = 0; i < 8; i++) {
+          const x = (rand() - 0.5) * 140;
+          const z = (rand() - 0.5) * 140;
+          if (isWaterAt(x, z)) continue;
+          const g = new THREE.Group();
+          const bMat = pixelMat(birdCols[i % birdCols.length]);
+          g.add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.34), bMat));
+          const wL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.16), bMat);
+          wL.position.x = -0.18;
+          const wR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.16), bMat);
+          wR.position.x = 0.18;
+          g.add(wL, wR);
+          worldGroup.add(g);
+          ambientCritters.push({ type: "bird", g, wL, wR, homeX: x, homeZ: z, yBase: 0.2, phase: rand() * 20, speed: 1.1 + rand() * 0.5, radius: 5 + rand() * 5 });
+        }
+        const bugMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        for (let i = 0; i < 10; i++) {
+          const x = (rand() - 0.5) * 140;
+          const z = (rand() - 0.5) * 140;
+          if (isWaterAt(x, z)) continue;
+          const g = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.22), bugMat);
+          worldGroup.add(g);
+          ambientCritters.push({ type: "beetle", g, homeX: x, homeZ: z, yBase: 0.08, phase: rand() * 20, speed: 0.5 + rand() * 0.3, radius: 2 + rand() * 2 });
+        }
+      }
+      buildVoxelDetailsAndCritters();
+
+      function updateAmbientCritters(dt) {
+        for (const c of ambientCritters) {
+          c.phase += dt * c.speed;
+          const nx = c.homeX + Math.cos(c.phase) * c.radius;
+          const nz = c.homeZ + Math.sin(c.phase * 1.35) * c.radius;
+          c.g.rotation.y = Math.atan2(-Math.sin(c.phase) * c.radius, Math.cos(c.phase * 1.35) * c.radius * 1.35);
+          if (c.type === "butterfly" || c.type === "dragonfly") {
+            const flap = Math.round(Math.sin(game.time * (c.type === "dragonfly" ? 30 : 14) + c.phase)) * 0.75;
+            c.wL.rotation.z = flap;
+            c.wR.rotation.z = -flap;
+            c.g.position.set(nx, c.yBase + Math.sin(c.phase * 2.5) * 0.3, nz);
+          } else if (c.type === "bird") {
+            const hop = Math.max(0, Math.sin(c.phase * 2.2));
+            const flap = hop > 0.15 ? Math.round(Math.sin(game.time * 20 + c.phase)) * 0.7 : 0;
+            c.wL.rotation.z = flap;
+            c.wR.rotation.z = -flap;
+            c.g.position.set(nx, terrainHeight(nx, nz) + 0.18 + hop * 1.8, nz);
+          } else if (c.type === "firefly") {
+            c.g.position.set(nx, terrainHeight(nx, nz) + c.yBase + Math.sin(c.phase * 3) * 0.35, nz);
+          } else {
+            c.g.position.set(nx, terrainHeight(nx, nz) + 0.08, nz);
+          }
+        }
+      }
 
       const campObjects = {};
       function buildVoxelCamps() {
@@ -3363,6 +3526,7 @@
 
         // Stepped pixel water scroll
         PIXEL_WATER_TEX.offset.y = Math.floor(game.time * 4) * 0.125;
+        updateAmbientCritters(dt);
 
         if (game.mode === "start") {
           previewCat.root.rotation.y = Math.sin(game.time * 0.9) * 0.65 + 0.35;
