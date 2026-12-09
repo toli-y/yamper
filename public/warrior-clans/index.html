@@ -559,25 +559,53 @@
         left: 50%;
         transform: translateX(-50%);
         display: flex;
-        gap: 0.4rem;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.34rem;
+        max-width: calc(100vw - 18rem);
         pointer-events: auto;
       }
 
       .ability-slot {
         position: relative;
-        min-width: 5.9rem;
-        padding: 0.38rem 0.58rem;
-        border-radius: 0.68rem;
+        min-width: 5.15rem;
+        padding: 0.32rem 0.48rem;
+        border-radius: 0.62rem;
         background: rgba(9, 14, 26, 0.88);
         border: 1px solid rgba(148, 163, 184, 0.28);
         backdrop-filter: blur(10px);
         color: #f8fafc;
         font: inherit;
-        font-size: 0.68rem;
+        font-size: 0.64rem;
         font-weight: 700;
         text-align: left;
         cursor: pointer;
         overflow: hidden;
+      }
+
+      .ability-slot.locked {
+        opacity: 0.45;
+        border-style: dashed;
+        cursor: not-allowed;
+      }
+
+      .param-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.45rem;
+      }
+
+      .param-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        font-size: 0.7rem;
+        color: #cbd5e1;
+      }
+
+      .param-item select {
+        padding: 0.36rem 0.5rem;
+        font-size: 0.78rem;
       }
 
       .ability-slot:hover {
@@ -815,7 +843,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v3 2026-12-09 07:48</div>
+    <div class="build-badge" aria-hidden="true">v4 2026-12-09 07:55</div>
     <a class="back-pill" href="../index.html">← All projects</a>
 
     <canvas id="scene"></canvas>
@@ -881,6 +909,49 @@
           <div class="clan-grid" id="clanGrid"></div>
         </div>
 
+        <div class="field-group">
+          <div class="field-label"><span>Cat Specialty (Book Calling)</span></div>
+          <div class="clan-grid" id="specialtyGrid"></div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label"><span>Map Size &amp; World Parameters</span></div>
+          <div class="param-grid">
+            <label class="param-item">
+              <span>Map Size</span>
+              <select id="mapSizeSelect">
+                <option value="small">Small (Compact · Fast)</option>
+                <option value="medium" selected>Medium (Standard)</option>
+                <option value="large">Large (Vast Wilderness)</option>
+              </select>
+            </label>
+            <label class="param-item">
+              <span>Prey Abundance</span>
+              <select id="preyAbundanceSelect">
+                <option value="scarce">Scarce (Leaf-bare)</option>
+                <option value="normal" selected>Normal (Greenleaf)</option>
+                <option value="abundant">Abundant (Newleaf)</option>
+              </select>
+            </label>
+            <label class="param-item">
+              <span>Danger / Rogues</span>
+              <select id="dangerSelect">
+                <option value="peaceful">Peaceful (Few Rogues)</option>
+                <option value="normal" selected>Normal (Balanced)</option>
+                <option value="fierce">Fierce (Rogue Packs)</option>
+              </select>
+            </label>
+            <label class="param-item">
+              <span>Foliage &amp; Grass</span>
+              <select id="foliageSelect">
+                <option value="light">Light (Open)</option>
+                <option value="standard" selected>Standard</option>
+                <option value="lush">Lush (Dense Woods)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
         <button type="button" id="startGameBtn" class="btn btn-primary">
           Enter the Forest →
         </button>
@@ -935,10 +1006,21 @@
             </div>
           </div>
 
-          <div style="display:flex; justify-content:space-between; font-size:0.64rem; color:#94a3b8; margin-top:0.28rem">
+          <div class="bar-row" style="margin-bottom:0.25rem">
+            <div class="bar-label">
+              <span><b id="hudLevelTxt" style="color:#c084fc">Lv. 1</b> · <span id="hudSpecShort" style="color:#fde68a">Hunter</span></span>
+              <span id="hudXpText">0 / 100 XP</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" id="hudXpBar" style="width:0%; background:#c084fc"></div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; font-size:0.62rem; color:#94a3b8; margin-top:0.22rem">
             <span>Pile: <b id="hudPileCount" style="color:#f8fafc">4</b></span>
             <span>Perk: <b id="hudPerkShort" style="color:#bae6fd">2× Prey Chance</b></span>
           </div>
+          <div id="hudNextUnlock" style="font-size:0.6rem; color:#cbd5e1; margin-top:0.18rem">Next Lv.2: Battle Yowl [X]</div>
         </div>
       </div>
 
@@ -964,24 +1046,44 @@
       <div class="ability-bar" id="abilityBar">
         <button type="button" class="ability-slot" id="btnNormalAtk">
           <div class="ability-cd-fill" id="cdNormalFill"></div>
-          <div class="ability-top"><span>⚔ Normal</span><span id="cdNormalTxt">Space</span></div>
-          <div class="ability-sub">Quick Claw</div>
+          <div class="ability-top"><span>⚔ Claw</span><span id="cdNormalTxt">Click/1</span></div>
+          <div class="ability-sub" id="subNormalTxt">Air: Jump-Kick</div>
+        </button>
+        <button type="button" class="ability-slot" id="btnJump">
+          <div class="ability-cd-fill" id="cdJumpFill"></div>
+          <div class="ability-top"><span>🦘 Jump</span><span id="cdJumpTxt">Space</span></div>
+          <div class="ability-sub" id="subJumpTxt">Air + Kick</div>
         </button>
         <button type="button" class="ability-slot" id="btnStrongAtk">
           <div class="ability-cd-fill" id="cdStrongFill"></div>
-          <div class="ability-top"><span>💥 Strong</span><span id="cdStrongTxt">Q</span></div>
+          <div class="ability-top"><span>💥 Strong</span><span id="cdStrongTxt">Q/2</span></div>
           <div class="ability-sub">Wind-up · 2.4×</div>
         </button>
         <button type="button" class="ability-slot" id="btnDash">
           <div class="ability-cd-fill" id="cdDashFill"></div>
-          <div class="ability-top"><span>💨 Dash</span><span id="cdDashTxt">C</span></div>
+          <div class="ability-top"><span>💨 Dash</span><span id="cdDashTxt">C/3</span></div>
           <div class="ability-sub">Sprint + Dodge</div>
+        </button>
+        <button type="button" class="ability-slot locked" id="btnYowl">
+          <div class="ability-cd-fill" id="cdYowlFill"></div>
+          <div class="ability-top"><span>🐾 Yowl</span><span id="cdYowlTxt">Lv.2</span></div>
+          <div class="ability-sub">Stun + Buff [X]</div>
+        </button>
+        <button type="button" class="ability-slot locked" id="btnHeal">
+          <div class="ability-cd-fill" id="cdHealFill"></div>
+          <div class="ability-top"><span>🌿 Heal</span><span id="cdHealTxt">Lv.4</span></div>
+          <div class="ability-sub">Herb Grace [H]</div>
+        </button>
+        <button type="button" class="ability-slot locked" id="btnFury">
+          <div class="ability-cd-fill" id="cdFuryFill"></div>
+          <div class="ability-top"><span>🌟 Fury</span><span id="cdFuryTxt">Lv.5</span></div>
+          <div class="ability-sub">360° Spin [G]</div>
         </button>
       </div>
 
       <div class="hud-card controls-bar resizable-panel" title="Drag corner to resize">
-        <kbd>WASD</kbd> Move · <kbd>Shift</kbd> Stalk · <kbd>Space</kbd> Normal · <kbd>Q</kbd> Strong · <kbd>C</kbd> Dash ·
-        <kbd>E</kbd> Drop/Act · <kbd>F</kbd> Eat · <kbd>T</kbd> Tip
+        <kbd>WASD</kbd> Move · <kbd>Space</kbd> Jump · <kbd>Click/1</kbd> Claw / Air-Kick · <kbd>Q</kbd> Strong · <kbd>C</kbd> Dash ·
+        <kbd>X/H/G</kbd> Skills · <kbd>E</kbd> Act · <kbd>F</kbd> Eat
       </div>
     </div>
 
@@ -1104,9 +1206,47 @@
         "Clear Sight",
       ];
 
-      const WORLD_HALF = 92;
+      const SPECIALTIES = {
+        hunter: {
+          id: "hunter",
+          name: "Master Hunter",
+          short: "Hunter",
+          color: "#4ade80",
+          desc: "Half prey spook range, +35% pounce catch reach, +25% prey XP & Popularity.",
+        },
+        fighter: {
+          id: "fighter",
+          name: "Fierce Fighter",
+          short: "Fighter",
+          color: "#f87171",
+          desc: "+25% claw & Jump-Kick damage, +25 Max HP, -25% Strong Attack cooldown.",
+        },
+        medicine: {
+          id: "medicine",
+          name: "Medicine-Trained",
+          short: "Herbalist",
+          color: "#34d399",
+          desc: "Unlocks [H] Herb Heal at Lv.1, -25% hunger drain, +50% camp & herb healing.",
+        },
+        starclan: {
+          id: "starclan",
+          name: "StarClan-Touched",
+          short: "Seer",
+          color: "#c084fc",
+          desc: "+35% XP gain, 22% chance to halve enemy hits, heightened prey & threat sense.",
+        },
+      };
+
+      const MAP_SIZE_PRESETS = {
+        small: { half: 64, campCoord: 38, moonZ: -55 },
+        medium: { half: 92, campCoord: 54, moonZ: -81 },
+        large: { half: 126, campCoord: 76, moonZ: -112 },
+      };
+
+      let WORLD_HALF = 92;
       const MOONPOOL_POS = { x: 0, z: -81 };
       const FOURTREES_POS = { x: 0, z: 0 };
+      const mapConfig = { size: "medium", prey: "normal", danger: "normal", foliage: "standard" };
 
       /* =====================================================================
          2. DETERMINISTIC GEOGRAPHY, RIVERS & BRIDGES
@@ -1120,12 +1260,10 @@
       }
 
       function isBridgeAt(x, z) {
-        // Bridge 1: near Fourtrees across N-S river (z around -4)
+        const cCoord = MAP_SIZE_PRESETS[mapConfig.size].campCoord;
         if (Math.abs(z - -4) < 3.1 && Math.abs(x - riverCenterX(z)) < 5.8) return true;
-        // Bridge 2: southern crossing between ThunderClan & RiverClan (z around 54)
-        if (Math.abs(z - 54) < 3.1 && Math.abs(x - riverCenterX(z)) < 5.8) return true;
-        // Bridge 3: western crossing between ShadowClan & RiverClan (x around -54)
-        if (Math.abs(x - -54) < 3.1 && Math.abs(z - riverCenterZ(x)) < 5.8) return true;
+        if (Math.abs(z - cCoord) < 3.1 && Math.abs(x - riverCenterX(z)) < 5.8) return true;
+        if (Math.abs(x - -cCoord) < 3.1 && Math.abs(z - riverCenterZ(x)) < 5.8) return true;
         return false;
       }
 
@@ -1319,7 +1457,7 @@
         return waterMesh;
       }
 
-      const waterSurface = buildTerrain();
+      let waterSurface = buildTerrain();
 
       // Stepping-stone / log bridges
       function buildBridges() {
@@ -1888,6 +2026,36 @@
       }
       buildClanCamps();
 
+      function rebuildWorld() {
+        const preset = MAP_SIZE_PRESETS[mapConfig.size] || MAP_SIZE_PRESETS.medium;
+        WORLD_HALF = preset.half;
+        MOONPOOL_POS.z = preset.moonZ;
+        for (const c of Object.values(CLANS)) {
+          c.camp.x = c.quad.sx * preset.campCoord;
+          c.camp.z = c.quad.sz * preset.campCoord;
+        }
+        // Clear old world & labels
+        while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+        for (const lm of landmarkLabels) lm.el.remove();
+        landmarkLabels.length = 0;
+        ambientCritters.length = 0;
+
+        // Update shadow bounds for map size
+        const sd = WORLD_HALF + 8;
+        sunLight.shadow.camera.left = -sd;
+        sunLight.shadow.camera.right = sd;
+        sunLight.shadow.camera.top = sd;
+        sunLight.shadow.camera.bottom = -sd;
+        sunLight.shadow.camera.updateProjectionMatrix();
+
+        waterSurface = buildTerrain();
+        buildBridges();
+        buildSacredLandmarks();
+        buildTerritoryScenery();
+        buildTerrainDetailsAndCritters();
+        buildClanCamps();
+      }
+
       /* =====================================================================
          5. ARTICULATED 3D CAT & PREY MESH BUILDERS
       ===================================================================== */
@@ -2019,6 +2187,7 @@
         fur: FUR_PALETTE[0],
         eyes: EYE_PALETTE[0],
         clanId: "thunder",
+        specialty: "hunter",
       };
 
       const previewStage = new THREE.Group();
@@ -2144,6 +2313,29 @@
           clanCards.push(card);
         }
 
+        // Specialty cards (Book callings)
+        const specGrid = document.getElementById("specialtyGrid");
+        const specCards = [];
+        for (const sp of Object.values(SPECIALTIES)) {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "clan-card" + (sp.id === creationState.specialty ? " active" : "");
+          card.style.setProperty("--clan-color", sp.color);
+          card.innerHTML = `
+            <div class="clan-card-title">
+              <span class="clan-dot" style="background:${sp.color}"></span>
+              <span>${sp.name}</span>
+            </div>
+            <div class="clan-perk">${sp.desc}</div>
+          `;
+          card.addEventListener("click", () => {
+            creationState.specialty = sp.id;
+            specCards.forEach((c) => c.classList.toggle("active", c === card));
+          });
+          specGrid.appendChild(card);
+          specCards.push(card);
+        }
+
         document.getElementById("randomCatBtn").addEventListener("click", () => {
           const pre = PREFIX_PRESETS[Math.floor(Math.random() * PREFIX_PRESETS.length)];
           document.getElementById("prefixInput").value = pre;
@@ -2152,6 +2344,7 @@
           furBtns[Math.floor(Math.random() * furBtns.length)].click();
           eyeBtns[Math.floor(Math.random() * eyeBtns.length)].click();
           clanCards[Math.floor(Math.random() * clanCards.length)].click();
+          specCards[Math.floor(Math.random() * specCards.length)].click();
           refreshStartPreview();
         });
 
@@ -2454,6 +2647,12 @@
       function startNewGame() {
         refreshStartPreview();
         clearDynamicWorld();
+        mapConfig.size = document.getElementById("mapSizeSelect").value;
+        mapConfig.prey = document.getElementById("preyAbundanceSelect").value;
+        mapConfig.danger = document.getElementById("dangerSelect").value;
+        mapConfig.foliage = document.getElementById("foliageSelect").value;
+        rebuildWorld();
+
         document.getElementById("modalOverlay").classList.add("hidden");
         document.getElementById("startOverlay").classList.add("hidden");
         document.getElementById("hud").classList.remove("hidden");
@@ -2473,29 +2672,37 @@
         game.leaderElectMoonpoolNeeded = false;
         game.gathering = { active: false, timer: 0, attended: false };
         game.cooldowns = { huntPatrol: 0, battlePatrol: 0, gathering: 0 };
-        game.skirmishTimer = 28;
+        game.skirmishTimer = mapConfig.danger === "fierce" ? 18 : mapConfig.danger === "peaceful" ? 50 : 28;
         game.stats = { preyDeposited: 0, enemiesDefeated: 0, leadersDefeated: 0 };
         game.mentorTipIdx = 0;
 
+        const baseMaxHp = creationState.specialty === "fighter" ? 125 : 100;
         game.player = {
           prefix: creationState.prefix,
           suffix: creationState.suffix,
           clanId: clan.id,
+          specialty: creationState.specialty,
           fur: creationState.fur,
           eyes: creationState.eyes,
-          rank: "Apprentice", // "Apprentice" | "Warrior" | "Deputy" | "Leader"
+          rank: "Apprentice",
+          level: 1,
+          xp: 0,
           deputyId: null,
           x: startX,
           z: startZ,
+          jumpY: 0,
+          vy: 0,
+          jumpsUsed: 0,
           yaw: 0,
-          hp: 100,
-          maxHp: 100,
+          hp: baseMaxHp,
+          maxHp: baseMaxHp,
           hunger: 100,
           popularity: 18,
           lives: 1,
           carriedPrey: 0,
           attackCd: 0,
           attackAnim: 0,
+          airKickAnim: 0,
           strongCd: 0,
           strongWindup: 0,
           strongLeapAnim: 0,
@@ -2503,6 +2710,11 @@
           dashTimer: 0,
           dashDirX: 0,
           dashDirZ: 1,
+          yowlCd: 0,
+          yowlBuff: 0,
+          healCd: 0,
+          furyCd: 0,
+          furyAnim: 0,
           invulnTimer: 0,
           swimRippleCd: 0,
           waterWarnCd: 0,
@@ -2511,10 +2723,12 @@
         };
 
         spawnClansAndPopulation(clan.id);
-        for (let i = 0; i < 34; i++) spawnPreyItem();
-        // Spawn 2 border rogues out in the wild so there's always combat action ready
-        spawnRogueNearClan(clan.id);
-        spawnRogueNearClan(clan.id);
+        const preyMult = mapConfig.prey === "scarce" ? 0.6 : mapConfig.prey === "abundant" ? 1.65 : 1.0;
+        const sizeMult = mapConfig.size === "small" ? 0.72 : mapConfig.size === "large" ? 1.45 : 1.0;
+        const totalPrey = Math.round(34 * preyMult * sizeMult);
+        for (let i = 0; i < totalPrey; i++) spawnPreyItem();
+        const rogueCount = mapConfig.danger === "peaceful" ? 1 : mapConfig.danger === "fierce" ? 4 : 2;
+        for (let r = 0; r < rogueCount; r++) spawnRogueNearClan(clan.id);
 
         camOrbit.yaw = Math.atan2(-clan.camp.x, -clan.camp.z);
         camOrbit.pitch = 0.52;
@@ -2523,7 +2737,10 @@
         game.mode = "playing";
         updateMentorBox();
         refreshQuestPanel();
-        showToast(`Welcome to ${clan.name}, ${getPlayerDisplayName(game.player)}!`, clan.color);
+        showToast(
+          `Welcome to ${clan.name}, ${getPlayerDisplayName(game.player)} (${SPECIALTIES[creationState.specialty].name})!`,
+          clan.color
+        );
       }
 
       /* =====================================================================
@@ -2552,17 +2769,127 @@
         if (b) b.blur();
       });
 
+      const YOWL_CD_MAX = 12.0;
+      const HEAL_CD_MAX = 16.0;
+      const FURY_CD_MAX = 15.0;
+
+      function xpForNextLevel(lvl) {
+        return 100 + (lvl - 1) * 120;
+      }
+
+      function gainXp(rawAmount) {
+        const p = game.player;
+        if (!p) return;
+        const mult = p.specialty === "starclan" ? 1.35 : 1.0;
+        const amt = Math.round(rawAmount * mult);
+        p.xp += amt;
+        while (p.xp >= xpForNextLevel(p.level)) {
+          p.xp -= xpForNextLevel(p.level);
+          p.level += 1;
+          p.maxHp += 10;
+          p.hp = p.maxHp;
+          spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 1.1, p.z, 0xc084fc, 22);
+          let unlockMsg = `+10 Max HP & +3 Claw Power!`;
+          if (p.level === 2) unlockMsg = `Unlocked 🐾 Battle Yowl [X]!`;
+          else if (p.level === 3) unlockMsg = `Unlocked ⚡ Double Jump & 2.2× Spinning Air-Kick!`;
+          else if (p.level === 4) unlockMsg = `Unlocked 🌿 Herb Heal [H]!`;
+          else if (p.level === 5) unlockMsg = `Unlocked 🌟 Whirlwind Fury [G]!`;
+          spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 2.0, p.z, `🌟 LEVEL ${p.level}!`, "#fde047");
+          showToast(`🌟 LEVEL UP (Lv.${p.level})! ${unlockMsg}`, "#c084fc");
+        }
+      }
+
+      function performJump() {
+        const p = game.player;
+        if (!p) return;
+        const maxJumps = p.level >= 3 ? 2 : 1;
+        if (p.jumpsUsed >= maxJumps) return;
+        const isDouble = p.jumpsUsed === 1;
+        p.jumpsUsed += 1;
+        p.vy = isDouble ? 10.8 : 11.8;
+        const gy = terrainHeight(p.x, p.z) + p.jumpY;
+        spawnBurstFX(p.x, gy + 0.1, p.z, isDouble ? 0x38bdf8 : 0xe2e8f0, 1, true);
+        if (isDouble) spawnFloatingText(p.x, gy + 1.3, p.z, "⚡ DOUBLE JUMP!", "#7dd3fc");
+      }
+
+      function triggerBattleYowl() {
+        const p = game.player;
+        if (!p || p.level < 2 || p.yowlCd > 0) return;
+        p.yowlCd = YOWL_CD_MAX;
+        p.yowlBuff = 6.5;
+        const py = terrainHeight(p.x, p.z);
+        spawnBurstFX(p.x, py + 0.25, p.z, 0xfbbf24, 1, true);
+        spawnBurstFX(p.x, py + 0.8, p.z, 0xfde047, 16);
+        spawnFloatingText(p.x, py + 1.7, p.z, "🐾 BATTLE YOWL! (+35% DMG)", "#fde047");
+        for (const npc of game.npcs) {
+          if (npc.clanId === p.clanId) continue;
+          const d = Math.hypot(npc.x - p.x, npc.z - p.z);
+          if (d < 6.5) {
+            const a = Math.atan2(npc.x - p.x, npc.z - p.z);
+            npc.x = THREE.MathUtils.clamp(npc.x + Math.sin(a) * 3.0, -WORLD_HALF, WORLD_HALF);
+            npc.z = THREE.MathUtils.clamp(npc.z + Math.cos(a) * 3.0, -WORLD_HALF, WORLD_HALF);
+            npc.attackCd = Math.max(npc.attackCd, 2.0);
+            npc.hitFlash = 0.25;
+            spawnFloatingText(npc.x, terrainHeight(npc.x, npc.z) + 1.5, npc.z, "STUNNED!", "#fbbf24");
+          }
+        }
+      }
+
+      function triggerHerbHeal() {
+        const p = game.player;
+        const unlocked = p && (p.level >= 4 || p.specialty === "medicine");
+        if (!unlocked || p.healCd > 0) return;
+        p.healCd = HEAL_CD_MAX;
+        const healAmt = p.specialty === "medicine" ? 68 : 45;
+        p.hp = Math.min(p.maxHp, p.hp + healAmt);
+        p.hunger = Math.min(100, p.hunger + 22);
+        const py = terrainHeight(p.x, p.z);
+        spawnBurstFX(p.x, py + 0.5, p.z, 0x4ade80, 16);
+        spawnFloatingText(p.x, py + 1.6, p.z, `🌿 +${healAmt} HP`, "#4ade80");
+      }
+
+      function triggerWhirlwindFury() {
+        const p = game.player;
+        if (!p || p.level < 5 || p.furyCd > 0) return;
+        p.furyCd = FURY_CD_MAX;
+        p.furyAnim = 0.45;
+        const py = terrainHeight(p.x, p.z);
+        for (let k = 0; k < 3; k++) {
+          spawnSlashArc(p.x, py + 0.5 + k * 0.22, p.z, p.yaw + k * 2.1, 0xc084fc, 1.85);
+        }
+        spawnBurstFX(p.x, py + 0.2, p.z, 0xc084fc, 1, true);
+        spawnFloatingText(p.x, py + 1.9, p.z, "🌟 WHIRLWIND FURY!", "#e879f9");
+        const base = (p.rank === "Leader" ? 34 : p.rank === "Deputy" ? 28 : p.rank === "Warrior" ? 24 : 19) + (p.level - 1) * 3;
+        const dmg = Math.round(base * 2.9 * (p.specialty === "fighter" ? 1.25 : 1) * (p.yowlBuff > 0 ? 1.35 : 1));
+        for (let i = game.npcs.length - 1; i >= 0; i--) {
+          const npc = game.npcs[i];
+          if (npc.clanId === p.clanId) continue;
+          if (Math.hypot(npc.x - p.x, npc.z - p.z) > 4.6) continue;
+          npc.hp -= dmg;
+          npc.hitFlash = 0.2;
+          spawnFloatingText(npc.x, terrainHeight(npc.x, npc.z) + 1.8, npc.z, `🌟 -${dmg}!`, "#e879f9");
+          if (npc.hp <= 0) handleNpcDefeated(npc, true);
+          else updateNpcLabel(npc);
+        }
+      }
+
       document.getElementById("btnNormalAtk").addEventListener("click", () => performNormalAttack());
+      document.getElementById("btnJump").addEventListener("click", () => performJump());
       document.getElementById("btnStrongAtk").addEventListener("click", () => startStrongAttack());
       document.getElementById("btnDash").addEventListener("click", () => triggerPlayerDash());
+      document.getElementById("btnYowl").addEventListener("click", () => triggerBattleYowl());
+      document.getElementById("btnHeal").addEventListener("click", () => triggerHerbHeal());
+      document.getElementById("btnFury").addEventListener("click", () => triggerWhirlwindFury());
 
       window.addEventListener("keydown", (e) => {
         if (document.activeElement && document.activeElement.tagName === "INPUT") return;
         const k = e.key.toLowerCase();
         keys[k] = true;
         if (game.mode !== "playing") return;
-        if (k === " " || k === "1") {
+        if (k === " ") {
           e.preventDefault();
+          performJump();
+        } else if (k === "1" || k === "j") {
           performNormalAttack();
         } else if (k === "q" || k === "r" || k === "2") {
           e.preventDefault();
@@ -2570,6 +2897,12 @@
         } else if (k === "c" || k === "v" || k === "3") {
           e.preventDefault();
           triggerPlayerDash();
+        } else if (k === "x") {
+          triggerBattleYowl();
+        } else if (k === "h") {
+          triggerHerbHeal();
+        } else if (k === "g") {
+          triggerWhirlwindFury();
         } else if (k === "e") {
           performContextInteract();
         } else if (k === "f") {
@@ -2677,8 +3010,16 @@
       function startStrongAttack() {
         const p = game.player;
         if (!p || p.strongCd > 0 || p.strongWindup > 0) return;
+        if (p.jumpY > 0.25) {
+          // Midair Strong -> Heavy Diving Jump-Kick!
+          p.strongCd = p.specialty === "fighter" ? STRONG_CD_MAX * 0.75 : STRONG_CD_MAX;
+          p.airKickAnim = 0.36;
+          p.vy = -13.5;
+          executeStrike(true, true);
+          return;
+        }
         p.strongWindup = STRONG_WINDUP_TIME;
-        p.strongCd = STRONG_CD_MAX;
+        p.strongCd = p.specialty === "fighter" ? STRONG_CD_MAX * 0.75 : STRONG_CD_MAX;
         const y = terrainHeight(p.x, p.z);
         spawnBurstFX(p.x, y + 0.12, p.z, 0xf97316, 1, true);
         spawnFloatingText(p.x, y + 1.5, p.z, "⚡ CHARGING...", "#fbbf24");
@@ -2688,16 +3029,23 @@
         const p = game.player;
         if (!p || p.attackCd > 0 || p.strongWindup > 0) return;
         p.attackCd = 0.36;
-        p.attackAnim = 0.24;
-        executeStrike(false);
+        if (p.jumpY > 0.25) {
+          // Aerial Jump-Kick / Diving Claw!
+          p.airKickAnim = 0.34;
+          p.vy = -12.5;
+          executeStrike(false, true);
+        } else {
+          p.attackAnim = 0.24;
+          executeStrike(false, false);
+        }
       }
 
-      function executeStrike(isStrong) {
+      function executeStrike(isStrong, isAirKick = false) {
         const p = game.player;
         if (!p) return;
         if (isStrong) p.strongLeapAnim = 0.34;
 
-        const step = isStrong ? 2.5 : 1.05;
+        const step = isAirKick ? 2.2 : isStrong ? 2.5 : 1.05;
         const nx = THREE.MathUtils.clamp(p.x + Math.sin(p.yaw) * step, -WORLD_HALF, WORLD_HALF);
         const nz = THREE.MathUtils.clamp(p.z + Math.cos(p.yaw) * step, -WORLD_HALF, WORLD_HALF);
         if (!(p.clanId !== "river" && isWaterAt(nx, nz) && !isBridgeAt(nx, nz))) {
@@ -2705,10 +3053,15 @@
           p.z = nz;
         }
 
-        const py = terrainHeight(p.x, p.z);
+        const py = terrainHeight(p.x, p.z) + p.jumpY;
         const fxX = p.x + Math.sin(p.yaw) * 1.1;
         const fxZ = p.z + Math.cos(p.yaw) * 1.1;
-        if (isStrong) {
+        if (isAirKick) {
+          spawnSlashArc(p.x, py + 0.4, p.z, p.yaw, 0x38bdf8, 1.45);
+          spawnSlashArc(p.x, py + 0.2, p.z, p.yaw + 0.4, 0xfde047, 1.25);
+          spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 0.15, p.z, 0x38bdf8, 1, true);
+          spawnFloatingText(p.x, py + 1.2, p.z, p.level >= 3 ? "🦅 SPINNING AIR-KICK!" : "🦘 JUMP KICK!", "#7dd3fc");
+        } else if (isStrong) {
           spawnSlashArc(p.x, py + 0.72, p.z, p.yaw, 0xfbbf24, 1.65);
           spawnSlashArc(p.x, py + 0.45, p.z, p.yaw + 0.35, 0xf97316, 1.4);
           spawnBurstFX(p.x, py + 0.15, p.z, 0xfbbf24, 1, true);
@@ -2718,7 +3071,7 @@
           spawnBurstFX(fxX, py + 0.6, fxZ, CLANS[p.clanId].hex, 7);
         }
 
-        const catchRange = isStrong ? 3.7 : keys["shift"] ? 3.2 : 2.5;
+        const catchRange = (isStrong || isAirKick ? 3.7 : keys["shift"] ? 3.2 : 2.5) * (p.specialty === "hunter" ? 1.35 : 1.0);
         for (let i = game.prey.length - 1; i >= 0; i--) {
           const pr = game.prey[i];
           if (Math.hypot(pr.x - p.x, pr.z - p.z) <= catchRange) {
@@ -2742,11 +3095,15 @@
             }
             p.carriedPrey += caught;
             p.model.heldPrey.visible = true;
+            gainXp(caught * 15);
             return;
           }
         }
 
-        let baseDmg = p.rank === "Leader" ? 34 : p.rank === "Deputy" ? 28 : p.rank === "Warrior" ? 24 : 19;
+        let baseDmg = (p.rank === "Leader" ? 34 : p.rank === "Deputy" ? 28 : p.rank === "Warrior" ? 24 : 19) + (p.level - 1) * 3;
+        if (p.specialty === "fighter") baseDmg = Math.round(baseDmg * 1.25);
+        if (p.yowlBuff > 0) baseDmg = Math.round(baseDmg * 1.35);
+        if (isAirKick) baseDmg = Math.round(baseDmg * (p.level >= 3 ? 2.2 : 1.75));
         if (isStrong) baseDmg = Math.round(baseDmg * 2.4);
         let isCrit = false;
         if (p.clanId === "shadow" && Math.random() < 0.35) {
@@ -2754,7 +3111,7 @@
           isCrit = true;
         }
 
-        const hitRadius = isStrong ? 3.65 : 2.85;
+        const hitRadius = isStrong || isAirKick ? 3.8 : 2.85;
         for (let i = game.npcs.length - 1; i >= 0; i--) {
           const npc = game.npcs[i];
           const dist = Math.hypot(npc.x - p.x, npc.z - p.z);
@@ -2834,6 +3191,7 @@
         if (byPlayer && p) {
           game.stats.enemiesDefeated += 1;
           addPopularity(18);
+          gainXp(npc.role === "Leader" ? 120 : 45);
           if (p.rank === "Apprentice") {
             game.lessons.sparOrFightWon += 1;
             if (game.assessment.active) {
@@ -2955,7 +3313,9 @@
         p.model.heldPrey.visible = false;
         game.clanStock[p.clanId] += count;
         game.stats.preyDeposited += count;
-        addPopularity(count * 12);
+        const popGain = Math.round(count * 12 * (p.specialty === "hunter" ? 1.25 : 1));
+        addPopularity(popGain);
+        gainXp(Math.round(count * 22 * (p.specialty === "hunter" ? 1.25 : 1)));
 
         const pile = campObjects[p.clanId].pilePos;
         spawnBurstFX(pile.x, 0.7, pile.z, 0x4ade80, 12);
@@ -2989,7 +3349,7 @@
         }
         game.clanStock[p.clanId] -= 1;
         p.hunger = Math.min(100, p.hunger + 58);
-        p.hp = Math.min(p.maxHp, p.hp + 22);
+        p.hp = Math.min(p.maxHp, p.hp + (p.specialty === "medicine" ? 34 : 22));
         spawnBurstFX(p.x, 0.8, p.z, 0xfbbf24, 8);
         showToast("Ate fresh-kill from the pile (+58% Hunger, +22 HP).", "#4ade80");
       }
@@ -3413,8 +3773,23 @@
         let yOff = isSwimming ? -0.24 : isStalking ? -0.14 : 0;
 
         if (animState) {
-          if (animState.strongWindup > 0) {
-            // Coiled pounce crouch!
+          if (animState.furyAnim > 0) {
+            model.bodyPivot.rotation.y = animState.furyAnim * 24;
+            yOff = 0.45;
+          } else {
+            model.bodyPivot.rotation.y = 0;
+          }
+          if (animState.airKickAnim > 0) {
+            // Spinning aerial diving kick!
+            const t = animState.airKickAnim / 0.34;
+            model.bodyPivot.rotation.x = 0.55;
+            model.bodyPivot.rotation.z = Math.sin(t * Math.PI * 2) * 0.45;
+            model.legs[0].rotation.x = -1.55;
+            model.legs[1].rotation.x = -1.55;
+            model.legs[2].rotation.x = 1.35;
+            model.legs[3].rotation.x = 1.35;
+          } else if (animState.strongWindup > 0) {
+            model.bodyPivot.rotation.z = 0;
             yOff = -0.24;
             model.bodyPivot.rotation.x = -0.32;
             model.legs[0].rotation.x = 0.55;
@@ -3423,7 +3798,7 @@
             model.legs[3].rotation.x = -0.45;
             model.tailPivot.rotation.z = Math.sin(game.time * 24) * 0.55;
           } else if (animState.strongLeapAnim > 0) {
-            // High arcing slam leap!
+            model.bodyPivot.rotation.z = 0;
             const t = 1 - animState.strongLeapAnim / 0.34;
             yOff = Math.sin(t * Math.PI) * 1.15;
             model.bodyPivot.rotation.x = (t - 0.5) * 0.75;
@@ -3432,7 +3807,7 @@
             model.legs[2].rotation.x = 1.05;
             model.legs[3].rotation.x = 1.05;
           } else if (animState.dashTimer > 0) {
-            // Sleek horizontal sprint dash!
+            model.bodyPivot.rotation.z = 0;
             yOff = 0.14;
             model.bodyPivot.rotation.x = 0.22;
             model.legs[0].rotation.x = -1.1;
@@ -3440,12 +3815,21 @@
             model.legs[2].rotation.x = 1.1;
             model.legs[3].rotation.x = 0.95;
           } else if (animState.attackAnim > 0) {
-            // Fast front-paw claw swipe!
+            model.bodyPivot.rotation.z = 0;
             const t = animState.attackAnim / 0.24;
             yOff = Math.sin(t * Math.PI) * 0.28;
             model.bodyPivot.rotation.x = 0.18 * t;
             model.legs[0].rotation.x = -1.45 * t;
             model.legs[1].rotation.x = -0.9 * t;
+          } else if (animState.jumpY > 0.05) {
+            model.bodyPivot.rotation.z = 0;
+            model.bodyPivot.rotation.x = -Math.min(0.35, animState.vy * 0.03);
+            model.legs[0].rotation.x = -0.7;
+            model.legs[1].rotation.x = -0.7;
+            model.legs[2].rotation.x = 0.85;
+            model.legs[3].rotation.x = 0.85;
+          } else {
+            model.bodyPivot.rotation.z = 0;
           }
         }
         model.bodyPivot.position.y = yOff;
@@ -3458,24 +3842,42 @@
 
         p.attackCd = Math.max(0, p.attackCd - dt);
         p.attackAnim = Math.max(0, (p.attackAnim || 0) - dt);
+        p.airKickAnim = Math.max(0, (p.airKickAnim || 0) - dt);
         p.strongCd = Math.max(0, p.strongCd - dt);
         p.strongLeapAnim = Math.max(0, (p.strongLeapAnim || 0) - dt);
         p.dashCd = Math.max(0, p.dashCd - dt);
+        p.yowlCd = Math.max(0, (p.yowlCd || 0) - dt);
+        p.yowlBuff = Math.max(0, (p.yowlBuff || 0) - dt);
+        p.healCd = Math.max(0, (p.healCd || 0) - dt);
+        p.furyCd = Math.max(0, (p.furyCd || 0) - dt);
+        p.furyAnim = Math.max(0, (p.furyAnim || 0) - dt);
         p.invulnTimer = Math.max(0, p.invulnTimer - dt);
         p.swimRippleCd = Math.max(0, p.swimRippleCd - dt);
         p.waterWarnCd = Math.max(0, p.waterWarnCd - dt);
+
+        // Jump & Gravity physics
+        if (p.jumpY > 0 || p.vy !== 0) {
+          p.jumpY += p.vy * dt;
+          p.vy -= 28 * dt;
+          if (p.jumpY <= 0) {
+            p.jumpY = 0;
+            p.vy = 0;
+            p.jumpsUsed = 0;
+            spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 0.1, p.z, 0xcbd5e1, 4);
+          }
+        }
 
         if (p.strongWindup > 0) {
           p.strongWindup -= dt;
           if (Math.random() < 0.45) spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 0.4, p.z, 0xfbbf24, 1);
           if (p.strongWindup <= 0) {
             p.strongWindup = 0;
-            executeStrike(true);
+            executeStrike(true, false);
           }
         }
 
-        // Hunger drain & starvation effects
-        p.hunger = Math.max(0, p.hunger - dt * 1.08);
+        // Hunger drain (slower for Medicine-Trained)
+        p.hunger = Math.max(0, p.hunger - dt * (p.specialty === "medicine" ? 0.65 : 0.85));
         const isStarvingZero = p.hunger <= 0.01;
         const isHungrySlow = p.hunger <= 20;
 
@@ -3568,7 +3970,7 @@
           spawnBurstFX(p.x, -0.06, p.z, 0x7dd3fc, 1, true);
         }
 
-        const groundY = swimming ? -0.1 : terrainHeight(p.x, p.z);
+        const groundY = (swimming ? -0.1 : terrainHeight(p.x, p.z)) + p.jumpY;
         p.model.root.position.set(p.x, groundY, p.z);
         p.model.root.rotation.y = p.yaw;
         p.animPhase = animateCatRig(p.model, movedDist / Math.max(0.001, dt * 8.5), dt, p.animPhase, swimming, isStalking, p);
@@ -3608,7 +4010,7 @@
       function updatePrey(dt) {
         const p = game.player;
         const playerStalking = p && keys["shift"];
-        const spookDist = playerStalking ? 3.4 : 7.2;
+        const spookDist = (playerStalking ? 3.4 : 7.2) * (p && p.specialty === "hunter" ? 0.5 : 1.0);
 
         for (const pr of game.prey) {
           pr.hopTimer -= dt;
@@ -3986,17 +4388,55 @@
         document.getElementById("hudPileCount").textContent = String(game.clanStock[p.clanId]);
         document.getElementById("hudPerkShort").textContent = clan.perkShort;
 
-        document.getElementById("cdNormalFill").style.width = `${(p.attackCd / 0.36) * 100}%`;
-        document.getElementById("cdNormalTxt").textContent = p.attackCd > 0 ? `${p.attackCd.toFixed(1)}s` : "Space";
+        // XP & Level readout
+        const reqXp = xpForNextLevel(p.level);
+        document.getElementById("hudLevelTxt").textContent = `Lv. ${p.level}`;
+        document.getElementById("hudSpecShort").textContent = SPECIALTIES[p.specialty].short;
+        document.getElementById("hudXpText").textContent = `${p.xp} / ${reqXp} XP`;
+        document.getElementById("hudXpBar").style.width = `${Math.min(100, (p.xp / reqXp) * 100)}%`;
+        const nextUnlockEl = document.getElementById("hudNextUnlock");
+        nextUnlockEl.textContent =
+          p.level < 2
+            ? "Next Lv.2: Battle Yowl [X]"
+            : p.level < 3
+              ? "Next Lv.3: Double Jump + 2.2× Air-Kick"
+              : p.level < 4
+                ? "Next Lv.4: Herb Heal [H]"
+                : p.level < 5
+                  ? "Next Lv.5: Whirlwind Fury [G]"
+                  : "All Abilities Unlocked!";
 
+        document.getElementById("cdNormalFill").style.width = `${(p.attackCd / 0.36) * 100}%`;
+        document.getElementById("cdNormalTxt").textContent = p.attackCd > 0 ? `${p.attackCd.toFixed(1)}s` : "Click/1";
+        document.getElementById("subNormalTxt").textContent = p.jumpY > 0.25 ? "🦘 AIR-KICK!" : "Air: Jump-Kick";
+
+        document.getElementById("subJumpTxt").textContent = p.level >= 3 ? "Double Jump!" : "Air + Kick";
+
+        const strongMax = p.specialty === "fighter" ? STRONG_CD_MAX * 0.75 : STRONG_CD_MAX;
         const strongSlot = document.getElementById("btnStrongAtk");
         strongSlot.classList.toggle("charging", p.strongWindup > 0);
-        document.getElementById("cdStrongFill").style.width = `${(p.strongCd / STRONG_CD_MAX) * 100}%`;
+        document.getElementById("cdStrongFill").style.width = `${(p.strongCd / strongMax) * 100}%`;
         document.getElementById("cdStrongTxt").textContent =
-          p.strongWindup > 0 ? "Wind-up!" : p.strongCd > 0 ? `${p.strongCd.toFixed(1)}s` : "Q";
+          p.strongWindup > 0 ? "Wind-up!" : p.strongCd > 0 ? `${p.strongCd.toFixed(1)}s` : "Q/2";
 
         document.getElementById("cdDashFill").style.width = `${(p.dashCd / DASH_CD_MAX) * 100}%`;
-        document.getElementById("cdDashTxt").textContent = p.dashCd > 0 ? `${p.dashCd.toFixed(1)}s` : "C";
+        document.getElementById("cdDashTxt").textContent = p.dashCd > 0 ? `${p.dashCd.toFixed(1)}s` : "C/3";
+
+        // Unlockable ability slots
+        const yowlUnlocked = p.level >= 2;
+        document.getElementById("btnYowl").classList.toggle("locked", !yowlUnlocked);
+        document.getElementById("cdYowlFill").style.width = yowlUnlocked ? `${(p.yowlCd / YOWL_CD_MAX) * 100}%` : "0%";
+        document.getElementById("cdYowlTxt").textContent = !yowlUnlocked ? "Lv.2" : p.yowlCd > 0 ? `${p.yowlCd.toFixed(1)}s` : "X";
+
+        const healUnlocked = p.level >= 4 || p.specialty === "medicine";
+        document.getElementById("btnHeal").classList.toggle("locked", !healUnlocked);
+        document.getElementById("cdHealFill").style.width = healUnlocked ? `${(p.healCd / HEAL_CD_MAX) * 100}%` : "0%";
+        document.getElementById("cdHealTxt").textContent = !healUnlocked ? "Lv.4" : p.healCd > 0 ? `${p.healCd.toFixed(1)}s` : "H";
+
+        const furyUnlocked = p.level >= 5;
+        document.getElementById("btnFury").classList.toggle("locked", !furyUnlocked);
+        document.getElementById("cdFuryFill").style.width = furyUnlocked ? `${(p.furyCd / FURY_CD_MAX) * 100}%` : "0%";
+        document.getElementById("cdFuryTxt").textContent = !furyUnlocked ? "Lv.5" : p.furyCd > 0 ? `${p.furyCd.toFixed(1)}s` : "G";
       }
 
       // Minimap Canvas
