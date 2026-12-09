@@ -80,6 +80,17 @@
         color: var(--muted);
       }
 
+      .byline {
+        margin: 0.9rem 0 0;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      .byline strong {
+        color: #e2e8f0;
+        font-weight: 600;
+      }
+
       .grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
@@ -172,7 +183,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v4 2026-12-08 20:37</div>
+    <div class="build-badge" aria-hidden="true">v5 2026-12-08 20:38</div>
     <main>
       <header>
         <div class="eyebrow">Three.js Arcade</div>
@@ -180,6 +191,7 @@
         <p class="lede">
           Browser games. Each project is a single HTML page.
         </p>
+        <p class="byline">Made by <strong>Rama Yevtushenko</strong></p>
       </header>
       <section class="grid" aria-label="Projects">
         <article class="card">
