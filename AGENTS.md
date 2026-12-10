@@ -80,15 +80,18 @@ Load Three.js from jsDelivr with an import map. Pin **0.185.1** for both the cor
 
 ## Technical style
 
-Every project landing page and the hub (`public/index.html`) must show a fixed **build badge** in the top-right corner. Keep it unobtrusive: very small type, low-contrast color, no interaction.
+Every project landing page and the hub (`public/index.html`) must show a fixed **build badge** in the top-right corner using the **build timestamp as the version number**, and maintain an **acknowledgeable Release Notes list**.
 
-- **Version** — show `v1` on the first shipped iteration; increment by 1 on every agent iteration that changes that page (for example `v2`, `v3`).
-- **Built timestamp** — show when that iteration was built, in **Pacific Time** (`America/Los_Angeles`). Combine version and timestamp on one line: `v1 2026-08-17 14:21` (`v` + number, `YYYY-MM-DD`, 24-hour `HH:MM`).
+### Timestamp version badge
+
+Keep the badge unobtrusive: very small type, low-contrast color, no interaction.
+
+- **Version = Built timestamp** — use when that iteration was built in **Pacific Time** (`America/Los_Angeles`), formatted as `YYYY-MM-DD HH:MM` (24-hour clock, zero-padded, e.g. `2026-12-10 09:28`). Do not use separate `v1`/`v2` integer prefixes; the timestamp itself is the version number.
 - **Placement** — `position: fixed; top: …; right: …;` with `pointer-events: none` so it never blocks gameplay or links.
-- **Updates** — bump the version and refresh the timestamp whenever you edit that page during an iteration.
+- **Updates** — refresh the timestamp version whenever you edit that page during an iteration.
 
 ```html
-<div class="build-badge" aria-hidden="true">v1 2026-08-17 14:21</div>
+<div class="build-badge" aria-hidden="true">2026-12-10 09:28</div>
 ```
 
 ```css
@@ -105,3 +108,10 @@ Every project landing page and the hub (`public/index.html`) must show a fixed *
   user-select: none;
 }
 ```
+
+### Release notes & acknowledgment
+
+Every game landing page (and the hub) must keep an ordered `RELEASE_NOTES` array keyed by the `YYYY-MM-DD HH:MM` Pacific Time version string:
+
+- **Show until acknowledged** — compare each entry's `version` against the user's last acknowledged timestamp stored in `localStorage` (e.g. `yamper:<slug>:ackVersion`). If there are unacknowledged entries (`!ackVersion || entry.version > ackVersion`), automatically display the Release Notes modal/panel until the user clicks **Acknowledge**.
+- **Only new features after acknowledgment** — once the user acknowledges a version, store the latest `YYYY-MM-DD HH:MM` version in `localStorage`. On future iterations, append a new entry to `RELEASE_NOTES` with the new timestamp version so returning users are automatically shown **only** the new features added after their last acknowledged version (`entry.version > ackVersion`).

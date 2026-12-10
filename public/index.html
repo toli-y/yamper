@@ -180,10 +180,193 @@
         pointer-events: none;
         user-select: none;
       }
+
+      .header-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.85rem;
+        margin-top: 0.9rem;
+      }
+
+      .header-meta .byline {
+        margin: 0;
+      }
+
+      .rn-chip {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.32rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid rgba(56, 189, 248, 0.32);
+        color: #bae6fd;
+        font: inherit;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 150ms ease, border-color 150ms ease;
+      }
+
+      .rn-chip:hover {
+        background: rgba(56, 189, 248, 0.18);
+        border-color: rgba(56, 189, 248, 0.6);
+      }
+
+      .rn-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9500;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+        background: rgba(3, 7, 18, 0.82);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+
+      .rn-overlay.hidden {
+        display: none !important;
+      }
+
+      .rn-modal {
+        width: min(38rem, 100%);
+        max-height: min(84vh, 44rem);
+        display: flex;
+        flex-direction: column;
+        padding: 1.4rem 1.5rem;
+        border-radius: 1.1rem;
+        background: rgba(15, 23, 42, 0.96);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      }
+
+      .rn-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.35rem;
+      }
+
+      .rn-header h2 {
+        margin: 0;
+        font-size: 1.3rem;
+        color: #f8fafc;
+      }
+
+      .rn-ver-pill {
+        display: inline-block;
+        padding: 0.18rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.16);
+        border: 1px solid rgba(56, 189, 248, 0.38);
+        color: #7dd3fc;
+        font-size: 0.73rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .rn-sub {
+        margin: 0 0 0.95rem;
+        font-size: 0.85rem;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+
+      .rn-list {
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+        padding-right: 0.3rem;
+        margin-bottom: 1.05rem;
+      }
+
+      .rn-entry {
+        padding: 0.85rem 1rem;
+        border-radius: 0.8rem;
+        background: rgba(30, 41, 59, 0.58);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+      }
+
+      .rn-entry.is-new {
+        border-color: rgba(56, 189, 248, 0.45);
+        background: rgba(14, 30, 54, 0.72);
+      }
+
+      .rn-entry-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.45rem;
+        margin-bottom: 0.45rem;
+      }
+
+      .rn-entry-title {
+        font-size: 0.94rem;
+        font-weight: 700;
+        color: #f1f5f9;
+      }
+
+      .rn-entry ul {
+        margin: 0;
+        padding-left: 1.15rem;
+        font-size: 0.83rem;
+        line-height: 1.5;
+        color: #cbd5e1;
+      }
+
+      .rn-entry li + li {
+        margin-top: 0.24rem;
+      }
+
+      .rn-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.6rem;
+      }
+
+      .rn-ack-btn {
+        appearance: none;
+        margin-left: auto;
+        padding: 0.62rem 1.2rem;
+        border-radius: 0.65rem;
+        background: linear-gradient(135deg, #0284c7, #2563eb);
+        border: 1px solid rgba(125, 211, 252, 0.45);
+        color: #ffffff;
+        font: inherit;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .rn-ack-btn:hover {
+        filter: brightness(1.1);
+      }
+
+      .rn-toggle-btn {
+        appearance: none;
+        background: transparent;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        color: #cbd5e1;
+        padding: 0.48rem 0.8rem;
+        border-radius: 0.6rem;
+        font: inherit;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v8 2026-12-09 07:37</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 09:30</div>
     <main>
       <header>
         <div class="eyebrow">Three.js Arcade</div>
@@ -191,27 +374,30 @@
         <p class="lede">
           Browser games. Each project is a single HTML page.
         </p>
-        <p class="byline">Made by <strong>Rama Yevtushenko</strong></p>
+        <div class="header-meta">
+          <p class="byline">Made by <strong>Rama Yevtushenko</strong></p>
+          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-10 09:30</button>
+        </div>
       </header>
       <section class="grid" aria-label="Projects">
         <article class="card">
           <div>
             <h2>Warrior Clans</h2>
-            <p>Customize your cat, join ThunderClan, ShadowClan, WindClan, or RiverClan, hunt for the fresh-kill pile, and rise from apprentice to nine-lived leader at the Moonpool.</p>
+            <p>Sculpted 3D territories up to Epic 760u, selectable Map Rules, solid collisions, tree climbing &amp; canopy ambushes, burrows/fences/traps, power-up shrines, 10 wildlife species, and nine-lived Clan leadership.</p>
           </div>
           <a class="play-link" href="warrior-clans/index.html">Play <span aria-hidden="true">→</span></a>
         </article>
         <article class="card">
           <div>
             <h2>Warrior Clans · Pixel Edition</h2>
-            <p>Retro low-res pixel-art and voxel edition of Warrior Clans with stepped toon shading, dithered textures, strong pounce attacks, dash, and resizable panels.</p>
+            <p>8-bit low-res voxel edition of Warrior Clans with 3D hills, climbable voxel trees, burrows/fences/traps, power-ups, 10 blocky wildlife species, Map Rules, and stepped toon shading.</p>
           </div>
           <a class="play-link" href="warrior-clans-pixel/index.html">Play <span aria-hidden="true">→</span></a>
         </article>
         <article class="card">
           <div>
             <h2>Warrior Clans · Realistic Edition</h2>
-            <p>Naturalist PBR edition of Warrior Clans with sculpted cats, velvet fur sheen, swaying 3D grass, reflective rivers, atmospheric sky lighting, strong attacks, and dash.</p>
+            <p>Naturalist PBR edition with sculpted feline anatomy, balanced Golden Hour atmospheric sky, 3D highlands, tree parkour &amp; ambushes, terrain engineering, power-up shrines, and 10 wildlife species.</p>
           </div>
           <a class="play-link" href="warrior-clans-realistic/index.html">Play <span aria-hidden="true">→</span></a>
         </article>
@@ -243,21 +429,161 @@
           </div>
           <a class="play-link" href="pac-man/index.html">Play <span aria-hidden="true">→</span></a>
         </article>
-        <article class="card">
-          <div>
-            <h2>Warrior Clans — Pixel Edition</h2>
-            <p>Pixel-art take on the Warrior Clans forest hunt.</p>
-          </div>
-          <a class="play-link" href="warrior-clans-pixel/index.html">Play <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="card">
-          <div>
-            <h2>Warrior Clans — Realistic Edition</h2>
-            <p>Realistic take on the Warrior Clans forest hunt.</p>
-          </div>
-          <a class="play-link" href="warrior-clans-realistic/index.html">Play <span aria-hidden="true">→</span></a>
-        </article>
       </section>
     </main>
+
+    <div id="releaseNotesOverlay" class="rn-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rnTitle">
+      <div class="rn-modal">
+        <div class="rn-header">
+          <h2 id="rnTitle">📋 Release Notes</h2>
+          <span class="rn-ver-pill" id="rnCurrentVer">2026-12-10 09:30</span>
+        </div>
+        <p class="rn-sub" id="rnSub"></p>
+        <div class="rn-list" id="rnList"></div>
+        <div class="rn-actions">
+          <button type="button" class="rn-toggle-btn hidden" id="rnToggleHistoryBtn"></button>
+          <button type="button" class="rn-ack-btn" id="ackReleaseNotesBtn">✓ Acknowledge</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const CURRENT_VERSION = "2026-12-10 09:30";
+        const STORAGE_KEY = "yamper:hub:ackVersion";
+        const RELEASE_NOTES = [
+          {
+            version: "2026-12-10 09:30",
+            title: "Timestamp Version Numbers & Smart Release Notes",
+            items: [
+              "Switched build version numbers to Pacific Time build timestamps (YYYY-MM-DD HH:MM).",
+              "Added persistent Release Notes across the hub and Warrior Clans editions that remain visible until acknowledged, then show only new features added after your last acknowledgment.",
+            ],
+          },
+          {
+            version: "2026-12-10 09:22",
+            title: "Warrior Clans · 3D Highlands, Tree Parkour, Fieldcraft & 10 Wildlife Species",
+            items: [
+              "Expanded maps up to Epic (760u) with multi-octave 3D hills, valleys, plateaus, Sunningrocks bluff, Moonpool crater, and selectable Map Rules.",
+              "Added solid obstacle collisions on trees, camp walls, dens, rocks, Twoleg fence ruins, and hollow logs.",
+              "Added tree climbing [E], tree-to-tree Canopy Leaps [Space], and 2.8× aerial Tree Ambush Pounces [Click/1/Q].",
+              "Added cat terrain engineering: dig sunken Burrows [B] (hide/heal & tunnel [F]), build Bramble Fences [V], lay Thorn Traps [Z], and Dismantle [R] — with rival AI building & disassembly.",
+              "Added respawning Power-Up Shrines, interactive Hollow Logs & Cairns, and 10 wild creature species (Stags, Wild Boars, Owls, Otters, Hedgehogs, Dog Packs, Badgers, Foxes, Hawks, Adders).",
+            ],
+          },
+          {
+            version: "2026-12-09 20:28",
+            title: "Warrior Clans · Evasive 3D Prey, Smart AI Retreat & Balanced Sky",
+            items: [
+              "Upgraded prey into distinct 3D creatures that juke and flee from hunters.",
+              "Injured AI cats retreat to the Medicine Cat for healing, enemy Kits flee to their Nursery, and Realistic Edition sun/sky glare was softened.",
+            ],
+          },
+          {
+            version: "2026-12-09 08:04",
+            title: "Warrior Clans · Medicine Cat, Nursery Lifecycle, Leveling & Three Editions",
+            items: [
+              "Launched Standard, Pixel (8-bit Voxel), and Realistic (PBR) editions of Warrior Clans.",
+              "Added Medicine Cat herb gathering & healing, Nursery kit-to-warrior lifecycle, active Mentor lessons, Jumping & Air-Kicks, Book Specialties, and XP ability unlocks.",
+            ],
+          },
+        ];
+
+        document.getElementById("buildBadge").textContent = CURRENT_VERSION;
+        document.getElementById("rnCurrentVer").textContent = CURRENT_VERSION;
+        document.getElementById("openReleaseNotesBtn").textContent = `📋 Release Notes · ${CURRENT_VERSION}`;
+
+        let memAck = "";
+        const getAck = () => {
+          try {
+            return localStorage.getItem(STORAGE_KEY) || memAck;
+          } catch {
+            return memAck;
+          }
+        };
+        const setAck = (v) => {
+          memAck = v;
+          try {
+            localStorage.setItem(STORAGE_KEY, v);
+          } catch {}
+        };
+
+        let showFullHistory = false;
+        const overlay = document.getElementById("releaseNotesOverlay");
+        const titleEl = document.getElementById("rnTitle");
+        const subEl = document.getElementById("rnSub");
+        const listEl = document.getElementById("rnList");
+        const toggleBtn = document.getElementById("rnToggleHistoryBtn");
+        const ackBtn = document.getElementById("ackReleaseNotesBtn");
+
+        function renderModal(manualOpen = false) {
+          const acked = getAck();
+          const unseen = RELEASE_NOTES.filter((r) => !acked || r.version > acked);
+          const hasUnseen = unseen.length > 0;
+          const entries = !hasUnseen || showFullHistory ? RELEASE_NOTES : unseen;
+
+          if (hasUnseen && acked) {
+            titleEl.textContent = "✨ What's New";
+            subEl.textContent = showFullHistory
+              ? `Showing full release history (new features since ${acked} highlighted).`
+              : `New features added since your last acknowledged version (${acked}). Acknowledge to dismiss until the next update.`;
+          } else if (hasUnseen) {
+            titleEl.textContent = "📋 Release Notes";
+            subEl.textContent = "Welcome! Review the latest features below and click Acknowledge — future popups will only show new features added after this version.";
+          } else {
+            titleEl.textContent = "📋 Release Notes History";
+            subEl.textContent = `You are up to date on version ${CURRENT_VERSION}.`;
+          }
+
+          listEl.innerHTML = entries
+            .map((r) => {
+              const isNew = !acked || r.version > acked;
+              return `<div class="rn-entry${isNew ? " is-new" : ""}">
+                <div class="rn-entry-head">
+                  <span class="rn-entry-title">${r.title}</span>
+                  <span class="rn-ver-pill">${r.version}${isNew && acked ? " · NEW" : ""}</span>
+                </div>
+                <ul>${r.items.map((it) => `<li>${it}</li>`).join("")}</ul>
+              </div>`;
+            })
+            .join("");
+
+          if (hasUnseen && unseen.length < RELEASE_NOTES.length) {
+            toggleBtn.classList.remove("hidden");
+            toggleBtn.style.display = "";
+            toggleBtn.textContent = showFullHistory
+              ? `Show only new (${unseen.length})`
+              : `Show earlier releases (${RELEASE_NOTES.length - unseen.length})`;
+          } else {
+            toggleBtn.classList.add("hidden");
+            toggleBtn.style.display = "none";
+          }
+
+          ackBtn.textContent = hasUnseen ? `✓ Acknowledge (${CURRENT_VERSION})` : "Close";
+          if (hasUnseen || manualOpen) overlay.classList.remove("hidden");
+        }
+
+        toggleBtn.addEventListener("click", () => {
+          showFullHistory = !showFullHistory;
+          renderModal(true);
+        });
+
+        ackBtn.addEventListener("click", () => {
+          setAck(CURRENT_VERSION);
+          showFullHistory = false;
+          overlay.classList.add("hidden");
+        });
+
+        document.getElementById("openReleaseNotesBtn").addEventListener("click", () => {
+          showFullHistory = true;
+          renderModal(true);
+        });
+
+        const initialAck = getAck();
+        if (RELEASE_NOTES.some((r) => !initialAck || r.version > initialAck)) {
+          renderModal(false);
+        }
+      })();
+    </script>
   </body>
 </html>

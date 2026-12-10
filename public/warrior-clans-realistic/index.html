@@ -865,6 +865,113 @@
         opacity: 0;
       }
 
+      .rn-overlay {
+        z-index: 80;
+        background: rgba(4, 8, 16, 0.84);
+        backdrop-filter: blur(12px);
+      }
+
+      .rn-modal {
+        width: min(37rem, 100%);
+        max-height: min(84vh, 43rem);
+        display: flex;
+        flex-direction: column;
+        padding: 1.35rem 1.45rem;
+        border-radius: 1.15rem;
+        background: var(--panel-strong);
+        border: 1px solid rgba(252, 211, 77, 0.42);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.8);
+      }
+
+      .rn-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.7rem;
+        margin-bottom: 0.35rem;
+      }
+
+      .rn-head h2 {
+        margin: 0;
+        font-size: 1.28rem;
+        color: #fef3c7;
+      }
+
+      .rn-ver {
+        display: inline-block;
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(251, 191, 36, 0.16);
+        border: 1px solid rgba(252, 211, 77, 0.45);
+        color: #fde68a;
+        font-size: 0.72rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .rn-sub {
+        margin: 0 0 0.85rem;
+        font-size: 0.82rem;
+        color: #cbd5e1;
+        line-height: 1.45;
+      }
+
+      .rn-list {
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.7rem;
+        padding-right: 0.25rem;
+        margin-bottom: 1rem;
+      }
+
+      .rn-item {
+        padding: 0.78rem 0.92rem;
+        border-radius: 0.78rem;
+        background: rgba(30, 41, 59, 0.62);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+      }
+
+      .rn-item.is-new {
+        border-color: rgba(252, 211, 77, 0.5);
+        background: rgba(42, 33, 18, 0.58);
+      }
+
+      .rn-item-top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.4rem;
+        margin-bottom: 0.4rem;
+      }
+
+      .rn-item-title {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #f8fafc;
+      }
+
+      .rn-item ul {
+        margin: 0;
+        padding-left: 1.1rem;
+        font-size: 0.79rem;
+        line-height: 1.48;
+        color: #e2e8f0;
+      }
+
+      .rn-item li + li {
+        margin-top: 0.2rem;
+      }
+
+      .rn-footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.55rem;
+      }
+
       @media (max-width: 780px) {
         .clan-grid {
           grid-template-columns: 1fr;
@@ -882,7 +989,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v8 2026-12-10 09:19</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 09:30</div>
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
       <button type="button" id="skyLightingBtn" class="sky-btn" title="Change natural sky lighting">
@@ -899,7 +1006,10 @@
     <div id="startOverlay" class="overlay">
       <div class="start-layout">
         <div class="start-header">
-          <div class="edition-tag">Naturalist PBR · Atmospheric Sky Edition</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
+            <div class="edition-tag">Naturalist PBR · Atmospheric Sky Edition</div>
+            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-10 09:30</button>
+          </div>
           <h1>Warrior Clans · Realistic</h1>
           <p>
             Sculpted feline anatomy with velvet fur sheen, procedural bark &amp; turf textures, swaying grass meadows, reflective rivers, and atmospheric sky light.
@@ -1162,6 +1272,21 @@
 
     <div id="modalOverlay" class="overlay hidden">
       <div class="modal-card" id="modalCard"></div>
+    </div>
+
+    <div id="releaseNotesOverlay" class="overlay rn-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rnTitle">
+      <div class="rn-modal">
+        <div class="rn-head">
+          <h2 id="rnTitle">📋 Release Notes</h2>
+          <span class="rn-ver" id="rnCurrentVer">2026-12-10 09:30</span>
+        </div>
+        <p class="rn-sub" id="rnSub"></p>
+        <div class="rn-list" id="rnList"></div>
+        <div class="rn-footer">
+          <button type="button" class="btn hidden" id="rnToggleHistoryBtn" style="padding:0.42rem 0.75rem;font-size:0.76rem"></button>
+          <button type="button" class="btn btn-primary" id="ackReleaseNotesBtn" style="margin-left:auto;width:auto;padding:0.55rem 1.15rem">✓ Acknowledge</button>
+        </div>
+      </div>
     </div>
 
     <script type="module">
@@ -6590,7 +6715,157 @@
         composer.setSize(window.innerWidth, window.innerHeight);
       });
 
+      function initReleaseNotes() {
+        const CURRENT_VERSION = "2026-12-10 09:30";
+        const STORAGE_KEY = "yamper:warrior-clans-realistic:ackVersion";
+        const RELEASE_NOTES = [
+          {
+            version: "2026-12-10 09:30",
+            title: "Timestamp Versions & Smart Release Notes",
+            items: [
+              "Version numbers now use the Pacific Time build timestamp (YYYY-MM-DD HH:MM).",
+              "Release Notes stay visible until you acknowledge them; after that, future updates automatically show only the new features added since your last acknowledgment.",
+            ],
+          },
+          {
+            version: "2026-12-10 09:22",
+            title: "3D Highlands, Solid Collisions, Tree Parkour, Fieldcraft & 10 Wildlife Species",
+            items: [
+              "Bigger sculpted 3D terrain up to Epic (760u) with hills, valleys, WindClan plateaus, Sunningrocks bluff, Moonpool crater, and selectable Map Rules.",
+              "Solid collisions on PBR trees, camp walls, dens, rocks, Twoleg fence ruins, and hollow logs.",
+              "Climbable trees [E] with tree-to-tree Canopy Leaps [Space] and 2.8× aerial Tree Ambush Pounces [Click/1/Q].",
+              "Cat terrain engineering: dig sunken Burrows [B] (hide/heal & tunnel [F]), build Bramble Fences [V], lay Thorn Traps [Z], and Dismantle [R] — plus AI border building & disassembly.",
+              "Respawning Power-Up Shrines (Swiftmint Catnip, Firethorn Shrine, Oakheart Amber, StarClan Crystal), Hollow Logs, Cairns, and 10 non-cat wildlife species.",
+            ],
+          },
+          {
+            version: "2026-12-09 20:42",
+            title: "Balanced Golden Hour Sun, Evasive 3D Prey & Smart AI",
+            items: [
+              "Softened atmospheric Sky HDR sun glare, Mie scatter, and bloom for natural Golden Hour lighting.",
+              "Distinct 3D prey models that juke and flee, injured AI cats retreating to the Medicine Cat for healing, fleeing rival Kits, and 65s rogue respawns.",
+            ],
+          },
+          {
+            version: "2026-12-09 08:04",
+            title: "Medicine Cat, Nursery Lifecycle & Active Mentor",
+            items: [
+              "Medicine Cat & Den: gathers wild herbs and patrols camp healing injured clanmates and nearby players.",
+              "Nursery lifecycle: kits born every minute grow into Apprentices (20% Med. Apprentice) in 3m and Warriors in 5m, plus active Mentor lessons and 5s hunger ticks.",
+            ],
+          },
+          {
+            version: "2026-12-09 07:58",
+            title: "Jump-Kicks, Book Specialties, Level Unlocks & Wild Packs",
+            items: [
+              "Added Space Jumping & Spinning Air-Kicks, 4 Warrior Cats book Specialties, XP Level unlocks (Battle Yowl, Double Jump, Herb Heal, Whirlwind Fury), and wild predator packs.",
+            ],
+          },
+          {
+            version: "2026-12-09 07:43",
+            title: "Naturalist PBR Edition Launch, Strong Pounce & Dash",
+            items: [
+              "Sculpted feline anatomy with velvet fur sheen, swaying 3D grass meadows, reflective rivers, Strong Pounce [Q], Dodge Dash [C], resizable panels, and Nine Lives at the Moonpool.",
+            ],
+          },
+        ];
+
+        document.getElementById("buildBadge").textContent = CURRENT_VERSION;
+        document.getElementById("rnCurrentVer").textContent = CURRENT_VERSION;
+        document.getElementById("openReleaseNotesBtn").textContent = `📋 Release Notes · ${CURRENT_VERSION}`;
+
+        let memAck = "";
+        const getAck = () => {
+          try {
+            return localStorage.getItem(STORAGE_KEY) || memAck;
+          } catch {
+            return memAck;
+          }
+        };
+        const setAck = (v) => {
+          memAck = v;
+          try {
+            localStorage.setItem(STORAGE_KEY, v);
+          } catch {}
+        };
+
+        let showFullHistory = false;
+        const overlay = document.getElementById("releaseNotesOverlay");
+        const titleEl = document.getElementById("rnTitle");
+        const subEl = document.getElementById("rnSub");
+        const listEl = document.getElementById("rnList");
+        const toggleBtn = document.getElementById("rnToggleHistoryBtn");
+        const ackBtn = document.getElementById("ackReleaseNotesBtn");
+
+        function renderNotes(manualOpen = false) {
+          const acked = getAck();
+          const unseen = RELEASE_NOTES.filter((r) => !acked || r.version > acked);
+          const hasUnseen = unseen.length > 0;
+          const entries = !hasUnseen || showFullHistory ? RELEASE_NOTES : unseen;
+
+          if (hasUnseen && acked) {
+            titleEl.textContent = "✨ What's New";
+            subEl.textContent = showFullHistory
+              ? `Full release history (new features since ${acked} highlighted).`
+              : `Showing only new features added since your last acknowledged version (${acked}).`;
+          } else if (hasUnseen) {
+            titleEl.textContent = "📋 Release Notes";
+            subEl.textContent = "Review the features below and click Acknowledge to play — future popups will only show new features added after this version.";
+          } else {
+            titleEl.textContent = "📋 Release Notes History";
+            subEl.textContent = `Up to date on version ${CURRENT_VERSION}.`;
+          }
+
+          listEl.innerHTML = entries
+            .map((r) => {
+              const isNew = !acked || r.version > acked;
+              return `<div class="rn-item${isNew ? " is-new" : ""}">
+                <div class="rn-item-top">
+                  <span class="rn-item-title">${r.title}</span>
+                  <span class="rn-ver">${r.version}${isNew && acked ? " · NEW" : ""}</span>
+                </div>
+                <ul>${r.items.map((it) => `<li>${it}</li>`).join("")}</ul>
+              </div>`;
+            })
+            .join("");
+
+          if (hasUnseen && unseen.length < RELEASE_NOTES.length) {
+            toggleBtn.classList.remove("hidden");
+            toggleBtn.style.display = "";
+            toggleBtn.textContent = showFullHistory
+              ? `Show only new (${unseen.length})`
+              : `Show earlier releases (${RELEASE_NOTES.length - unseen.length})`;
+          } else {
+            toggleBtn.classList.add("hidden");
+            toggleBtn.style.display = "none";
+          }
+
+          ackBtn.textContent = hasUnseen ? `✓ Acknowledge (${CURRENT_VERSION})` : "Close";
+          if (hasUnseen || manualOpen) overlay.classList.remove("hidden");
+        }
+
+        toggleBtn.addEventListener("click", () => {
+          showFullHistory = !showFullHistory;
+          renderNotes(true);
+        });
+        ackBtn.addEventListener("click", () => {
+          setAck(CURRENT_VERSION);
+          showFullHistory = false;
+          overlay.classList.add("hidden");
+        });
+        document.getElementById("openReleaseNotesBtn").addEventListener("click", () => {
+          showFullHistory = true;
+          renderNotes(true);
+        });
+
+        const initialAck = getAck();
+        if (RELEASE_NOTES.some((r) => !initialAck || r.version > initialAck)) {
+          renderNotes(false);
+        }
+      }
+
       initStartScreenUI();
+      initReleaseNotes();
       requestAnimationFrame(tick);
     </script>
   </body>

@@ -857,6 +857,108 @@
         opacity: 0;
       }
 
+      .rn-overlay {
+        z-index: 80;
+        background: rgba(3, 7, 18, 0.88);
+      }
+
+      .rn-modal {
+        width: min(36rem, 100%);
+        max-height: min(84vh, 42rem);
+        display: flex;
+        flex-direction: column;
+        padding: 1.15rem 1.25rem;
+        background: #101624;
+        border: 3px solid #38bdf8;
+        box-shadow: 6px 6px 0 #000;
+      }
+
+      .rn-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.6rem;
+        margin-bottom: 0.35rem;
+      }
+
+      .rn-head h2 {
+        margin: 0;
+        font-size: 1.15rem;
+        color: var(--gold);
+      }
+
+      .rn-ver {
+        display: inline-block;
+        padding: 0.14rem 0.45rem;
+        background: #1e293b;
+        border: 2px solid #38bdf8;
+        color: #7dd3fc;
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .rn-sub {
+        margin: 0 0 0.75rem;
+        font-size: 0.75rem;
+        color: #94a3b8;
+        line-height: 1.42;
+      }
+
+      .rn-list {
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        padding-right: 0.25rem;
+        margin-bottom: 0.9rem;
+      }
+
+      .rn-item {
+        padding: 0.7rem 0.85rem;
+        background: #182235;
+        border: 2px solid #475569;
+      }
+
+      .rn-item.is-new {
+        border-color: #facc15;
+        background: #1a2742;
+      }
+
+      .rn-item-top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.4rem;
+        margin-bottom: 0.38rem;
+      }
+
+      .rn-item-title {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #f8fafc;
+      }
+
+      .rn-item ul {
+        margin: 0;
+        padding-left: 1.1rem;
+        font-size: 0.74rem;
+        line-height: 1.45;
+        color: #cbd5e1;
+      }
+
+      .rn-item li + li {
+        margin-top: 0.2rem;
+      }
+
+      .rn-footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
       @media (max-width: 780px) {
         .clan-grid {
           grid-template-columns: 1fr;
@@ -874,7 +976,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v7 2026-12-10 09:19</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 09:30</div>
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
       <button type="button" id="pixelScaleBtn" class="res-toggle" title="Toggle pixel crunchiness">
@@ -891,7 +993,10 @@
     <div id="startOverlay" class="overlay">
       <div class="start-layout">
         <div class="start-header">
-          <div class="edition-tag">8-Bit / Low-Res Voxel Edition</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
+            <div class="edition-tag">8-Bit / Low-Res Voxel Edition</div>
+            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-10 09:30</button>
+          </div>
           <h1>Warrior Clans · Pixel</h1>
           <p>
             Crunchy retro pixel-art edition! Customize your voxel cat, hunt across four territories, and claim nine lives at the Moonpool.
@@ -1162,6 +1267,21 @@
 
     <div id="modalOverlay" class="overlay hidden">
       <div class="modal-card" id="modalCard"></div>
+    </div>
+
+    <div id="releaseNotesOverlay" class="overlay rn-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rnTitle">
+      <div class="rn-modal">
+        <div class="rn-head">
+          <h2 id="rnTitle">📋 Release Notes</h2>
+          <span class="rn-ver" id="rnCurrentVer">2026-12-10 09:30</span>
+        </div>
+        <p class="rn-sub" id="rnSub"></p>
+        <div class="rn-list" id="rnList"></div>
+        <div class="rn-footer">
+          <button type="button" class="btn hidden" id="rnToggleHistoryBtn" style="padding:0.35rem 0.65rem;font-size:0.72rem"></button>
+          <button type="button" class="btn btn-primary" id="ackReleaseNotesBtn" style="margin-left:auto;width:auto;padding:0.48rem 1rem">✓ Acknowledge</button>
+        </div>
+      </div>
     </div>
 
     <script type="module">
@@ -5898,8 +6018,158 @@
         renderer.render(scene, camera);
       }
 
+      function initReleaseNotes() {
+        const CURRENT_VERSION = "2026-12-10 09:30";
+        const STORAGE_KEY = "yamper:warrior-clans-pixel:ackVersion";
+        const RELEASE_NOTES = [
+          {
+            version: "2026-12-10 09:30",
+            title: "Timestamp Versions & Smart Release Notes",
+            items: [
+              "Version numbers now use the Pacific Time build timestamp (YYYY-MM-DD HH:MM).",
+              "Release Notes stay visible until you acknowledge them; after that, future updates automatically show only the new features added since your last acknowledgment.",
+            ],
+          },
+          {
+            version: "2026-12-10 09:22",
+            title: "3D Voxel Highlands, Solid Collisions, Tree Parkour, Fieldcraft & 10 Wildlife Species",
+            items: [
+              "Bigger sculpted 3D voxel terrain up to Epic (760u) with hills, valleys, WindClan plateaus, Sunningrocks bluff, Moonpool crater, and selectable Map Rules.",
+              "Solid collisions on voxel trees, camp walls, dens, boulders, Twoleg fence ruins, and hollow logs.",
+              "Climbable voxel trees [E] with tree-to-tree Canopy Leaps [Space] and 2.8× aerial Ambush Pounces [Click/1/Q].",
+              "Cat terrain engineering: dig sunken Burrows [B] (hide/heal & tunnel [F]), build Bramble Fences [V], lay Thorn Traps [Z], and Dismantle [R] — plus AI building & disassembly.",
+              "Respawning Voxel Power-Up Shrines, Hollow Logs, Cairns, and 10 blocky wildlife species (Stags, Wild Boars, Owls, Otters, Hedgehogs, Dog Packs, Badgers, Foxes, Hawks, Adders).",
+            ],
+          },
+          {
+            version: "2026-12-09 20:28",
+            title: "Evasive Voxel Prey & Smart Clan AI",
+            items: [
+              "Distinct voxel prey models (rabbits, squirrels, frogs, trout, pipits, mice) that juke and flee.",
+              "Injured AI cats retreat to the Medicine Cat for healing, rival Kits flee to their Nursery, and rogue respawns were slowed to 65s.",
+            ],
+          },
+          {
+            version: "2026-12-09 08:04",
+            title: "Medicine Cat, Nursery Lifecycle & Active Mentor",
+            items: [
+              "Medicine Cat & Den: gathers wild herbs and patrols camp healing injured clanmates and nearby players.",
+              "Nursery lifecycle: kits born every minute grow into Apprentices (20% Med. Apprentice) in 3m and Warriors in 5m, plus active Mentor lessons and 5s hunger ticks.",
+            ],
+          },
+          {
+            version: "2026-12-09 07:58",
+            title: "Jump-Kicks, Book Specialties, Level Unlocks & Wild Packs",
+            items: [
+              "Added Space Jumping & Spinning Air-Kicks, 4 Warrior Cats book Specialties, XP Level unlocks (Battle Yowl, Double Jump, Herb Heal, Whirlwind Fury), and wild predator packs.",
+            ],
+          },
+          {
+            version: "2026-12-09 07:43",
+            title: "8-Bit Pixel Edition Launch, Strong Pounce & Dash",
+            items: [
+              "Crunchy low-res 3×/4×/5× pixel-art WebGL edition with stepped toon shading, Strong Pounce [Q], Dodge Dash [C], resizable panels, and Nine Lives at the Moonpool.",
+            ],
+          },
+        ];
+
+        document.getElementById("buildBadge").textContent = CURRENT_VERSION;
+        document.getElementById("rnCurrentVer").textContent = CURRENT_VERSION;
+        document.getElementById("openReleaseNotesBtn").textContent = `📋 Release Notes · ${CURRENT_VERSION}`;
+
+        let memAck = "";
+        const getAck = () => {
+          try {
+            return localStorage.getItem(STORAGE_KEY) || memAck;
+          } catch {
+            return memAck;
+          }
+        };
+        const setAck = (v) => {
+          memAck = v;
+          try {
+            localStorage.setItem(STORAGE_KEY, v);
+          } catch {}
+        };
+
+        let showFullHistory = false;
+        const overlay = document.getElementById("releaseNotesOverlay");
+        const titleEl = document.getElementById("rnTitle");
+        const subEl = document.getElementById("rnSub");
+        const listEl = document.getElementById("rnList");
+        const toggleBtn = document.getElementById("rnToggleHistoryBtn");
+        const ackBtn = document.getElementById("ackReleaseNotesBtn");
+
+        function renderNotes(manualOpen = false) {
+          const acked = getAck();
+          const unseen = RELEASE_NOTES.filter((r) => !acked || r.version > acked);
+          const hasUnseen = unseen.length > 0;
+          const entries = !hasUnseen || showFullHistory ? RELEASE_NOTES : unseen;
+
+          if (hasUnseen && acked) {
+            titleEl.textContent = "✨ What's New";
+            subEl.textContent = showFullHistory
+              ? `Full release history (new features since ${acked} highlighted).`
+              : `Showing only new features added since your last acknowledged version (${acked}).`;
+          } else if (hasUnseen) {
+            titleEl.textContent = "📋 Release Notes";
+            subEl.textContent = "Review the features below and click Acknowledge to play — future popups will only show new features added after this version.";
+          } else {
+            titleEl.textContent = "📋 Release Notes History";
+            subEl.textContent = `Up to date on version ${CURRENT_VERSION}.`;
+          }
+
+          listEl.innerHTML = entries
+            .map((r) => {
+              const isNew = !acked || r.version > acked;
+              return `<div class="rn-item${isNew ? " is-new" : ""}">
+                <div class="rn-item-top">
+                  <span class="rn-item-title">${r.title}</span>
+                  <span class="rn-ver">${r.version}${isNew && acked ? " · NEW" : ""}</span>
+                </div>
+                <ul>${r.items.map((it) => `<li>${it}</li>`).join("")}</ul>
+              </div>`;
+            })
+            .join("");
+
+          if (hasUnseen && unseen.length < RELEASE_NOTES.length) {
+            toggleBtn.classList.remove("hidden");
+            toggleBtn.style.display = "";
+            toggleBtn.textContent = showFullHistory
+              ? `Show only new (${unseen.length})`
+              : `Show earlier (${RELEASE_NOTES.length - unseen.length})`;
+          } else {
+            toggleBtn.classList.add("hidden");
+            toggleBtn.style.display = "none";
+          }
+
+          ackBtn.textContent = hasUnseen ? `✓ Acknowledge (${CURRENT_VERSION})` : "Close";
+          if (hasUnseen || manualOpen) overlay.classList.remove("hidden");
+        }
+
+        toggleBtn.addEventListener("click", () => {
+          showFullHistory = !showFullHistory;
+          renderNotes(true);
+        });
+        ackBtn.addEventListener("click", () => {
+          setAck(CURRENT_VERSION);
+          showFullHistory = false;
+          overlay.classList.add("hidden");
+        });
+        document.getElementById("openReleaseNotesBtn").addEventListener("click", () => {
+          showFullHistory = true;
+          renderNotes(true);
+        });
+
+        const initialAck = getAck();
+        if (RELEASE_NOTES.some((r) => !initialAck || r.version > initialAck)) {
+          renderNotes(false);
+        }
+      }
+
       window.addEventListener("resize", applyPixelResolution);
       initStartScreenUI();
+      initReleaseNotes();
       requestAnimationFrame(tick);
     </script>
   </body>
