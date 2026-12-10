@@ -829,7 +829,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v6 2026-12-09 20:19</div>
+    <div class="build-badge" aria-hidden="true">v7 2026-12-09 20:42</div>
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
       <button type="button" id="skyLightingBtn" class="sky-btn" title="Change natural sky lighting">
@@ -1372,7 +1372,7 @@
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.95;
+      renderer.toneMappingExposure = 0.72;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
 
       const scene = new THREE.Scene();
@@ -1380,22 +1380,29 @@
 
       const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 540);
 
-      // Postprocessing subtle atmospheric bloom
+      // Postprocessing subtle atmospheric bloom (high threshold so sky/sun never blows out)
       const composer = new EffectComposer(renderer);
       composer.addPass(new RenderPass(scene, camera));
-      const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.22, 0.55, 0.86);
+      const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.07, 0.28, 1.15);
       composer.addPass(bloomPass);
       composer.addPass(new OutputPass());
 
-      // Physical Atmospheric Sky
+      // Physical Atmospheric Sky (with HDR sun-disc compression so it never glares)
       const sky = new Sky();
       sky.scale.setScalar(450);
+      if (sky.material && sky.material.fragmentShader) {
+        sky.material.fragmentShader = sky.material.fragmentShader.replace(
+          "#include <tonemapping_fragment>",
+          "gl_FragColor.rgb = gl_FragColor.rgb / (vec3(1.0) + gl_FragColor.rgb * 0.65);\n#include <tonemapping_fragment>"
+        );
+        sky.material.needsUpdate = true;
+      }
       scene.add(sky);
 
-      const hemiLight = new THREE.HemisphereLight(0xffe8cc, 0x28362b, 0.85);
+      const hemiLight = new THREE.HemisphereLight(0xffe8cc, 0x28362b, 0.62);
       scene.add(hemiLight);
 
-      const sunLight = new THREE.DirectionalLight(0xffd7a3, 2.35);
+      const sunLight = new THREE.DirectionalLight(0xffd7a3, 1.45);
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.set(2048, 2048);
       sunLight.shadow.camera.near = 10;
@@ -1409,19 +1416,19 @@
       scene.add(sunLight);
 
       const SKY_PRESETS = [
-        { name: "🌅 Sky: Golden Hour", elevation: 12, azimuth: 142, fog: 0xc29e7a, sun: 0xffcf96, intensity: 2.4, hemi: 0.85, exp: 0.95 },
-        { name: "☀️ Sky: Sunhigh", elevation: 48, azimuth: 165, fog: 0x9ec0d8, sun: 0xfff8eb, intensity: 2.6, hemi: 1.05, exp: 0.92 },
-        { name: "🌙 Sky: Moonhigh", elevation: 3, azimuth: 210, fog: 0x172436, sun: 0x93c5fd, intensity: 1.15, hemi: 0.55, exp: 0.78 },
+        { name: "🌅 Sky: Golden Hour", elevation: 18, azimuth: 128, fog: 0xb89678, sun: 0xffd2a1, intensity: 1.45, hemi: 0.62, exp: 0.72, turbidity: 4.2, rayleigh: 1.6, mie: 0.0018, mieG: 0.62 },
+        { name: "☀️ Sky: Sunhigh", elevation: 52, azimuth: 158, fog: 0x9ab8cf, sun: 0xfff4e0, intensity: 1.65, hemi: 0.72, exp: 0.70, turbidity: 3.2, rayleigh: 1.1, mie: 0.0014, mieG: 0.58 },
+        { name: "🌙 Sky: Moonhigh", elevation: 8, azimuth: 210, fog: 0x172436, sun: 0x93c5fd, intensity: 0.95, hemi: 0.48, exp: 0.72, turbidity: 2.0, rayleigh: 0.35, mie: 0.0012, mieG: 0.55 },
       ];
       let skyIdx = 0;
 
       function applySkyPreset(idx) {
         const p = SKY_PRESETS[idx];
         const uniforms = sky.material.uniforms;
-        uniforms["turbidity"].value = 7.5;
-        uniforms["rayleigh"].value = idx === 2 ? 0.6 : 2.2;
-        uniforms["mieCoefficient"].value = 0.005;
-        uniforms["mieDirectionalG"].value = 0.82;
+        uniforms["turbidity"].value = p.turbidity;
+        uniforms["rayleigh"].value = p.rayleigh;
+        uniforms["mieCoefficient"].value = p.mie;
+        uniforms["mieDirectionalG"].value = p.mieG;
 
         const phi = THREE.MathUtils.degToRad(90 - p.elevation);
         const theta = THREE.MathUtils.degToRad(p.azimuth);
