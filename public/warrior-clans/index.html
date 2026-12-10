@@ -982,6 +982,12 @@
         gap: 0.55rem;
       }
 
+      @media (min-width: 781px) {
+        #premadeMapGrid .clan-card:last-child {
+          grid-column: 1 / -1;
+        }
+      }
+
       @media (max-width: 780px) {
         .clan-grid {
           grid-template-columns: 1fr;
@@ -999,7 +1005,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 09:30</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 10:22</div>
     <a class="back-pill" href="../index.html">← All projects</a>
 
     <canvas id="scene"></canvas>
@@ -1013,7 +1019,7 @@
         <div class="start-header">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
             <h1>Warrior Clans</h1>
-            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-10 09:30</button>
+            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-10 10:22</button>
           </div>
           <p>
             Forge your destiny across four rival territories — rise from apprentice to nine-lived Clan Leader under StarClan’s gaze.
@@ -1074,7 +1080,12 @@
         </div>
 
         <div class="field-group">
-          <div class="field-label"><span>Map Size, Terrain &amp; Game Rules</span></div>
+          <div class="field-label"><span>Select Premade Map</span></div>
+          <div class="clan-grid" id="premadeMapGrid"></div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label"><span>Map Rules, 3D Terrain &amp; World Params</span></div>
           <div class="param-grid">
             <label class="param-item">
               <span>Map Size</span>
@@ -1293,7 +1304,7 @@
       <div class="rn-modal">
         <div class="rn-head">
           <h2 id="rnTitle">📋 Release Notes</h2>
-          <span class="rn-ver" id="rnCurrentVer">2026-12-10 09:30</span>
+          <span class="rn-ver" id="rnCurrentVer">2026-12-10 10:22</span>
         </div>
         <p class="rn-sub" id="rnSub"></p>
         <div class="rn-list" id="rnList"></div>
@@ -1449,6 +1460,44 @@
         },
       };
 
+      const PREMADE_MAPS = {
+        fourtrees_classic: {
+          id: "fourtrees_classic",
+          name: "🌲 Forest of Fourtrees",
+          color: "#4ade80",
+          desc: "Classic twin rivers, Great Rock hollow, Sunningrocks bluff, Owl Tree & Carrionplace ruins.",
+          biomeTag: "Original Forest Territories",
+        },
+        lake_territories: {
+          id: "lake_territories",
+          name: "🌊 Lake Territories",
+          color: "#38bdf8",
+          desc: "Vast central Crystal Moonlake around Gathering Island, Fallen Tree-Bridge, Boat Pier & Horseplace Barn.",
+          biomeTag: "New Prophecy Moonlake",
+        },
+        gorge_canyon: {
+          id: "gorge_canyon",
+          name: "⛰️ Sky Gorge & Stone Arches",
+          color: "#f59e0b",
+          desc: "Deep carved cross-canyon gorges with steep cliff shoulders, Twin Stone Arch bridges, Eagle Crag & Cave.",
+          biomeTag: "High Gorge Cliffs",
+        },
+        frozen_peaks: {
+          id: "frozen_peaks",
+          name: "❄️ Leaf-bare Frozen Peaks",
+          color: "#7dd3fc",
+          desc: "Snow-blanketed alpine peaks, frosted pines, wide Glacier Ice-Floe crossings, Waterfall & Hot-Spring Hollow.",
+          biomeTag: "Tribe Alpine Winter",
+        },
+        twoleg_fringe: {
+          id: "twoleg_fringe",
+          name: "🏚️ Twolegplace Fringe & Barn",
+          color: "#f87171",
+          desc: "Old Red Wooden Barn & jumpable Haybales, Brick Garden Walls & Catmint Planters, Thunderpath & Apple Orchard.",
+          biomeTag: "Barley's Farm & Gardens",
+        },
+      };
+
       const MAP_SIZE_PRESETS = {
         small: { half: 135, campCoord: 78, moonZ: -118 },
         medium: { half: 215, campCoord: 126, moonZ: -192 },
@@ -1460,6 +1509,7 @@
       const MOONPOOL_POS = { x: 0, z: -192 };
       const FOURTREES_POS = { x: 0, z: 0 };
       const mapConfig = {
+        premadeMap: "fourtrees_classic",
         size: "medium",
         mapRule: "standard",
         relief: "highlands",
@@ -1474,21 +1524,37 @@
       const worldInteractables = [];
       const terrainMods = [];
       const activeStructures = [];
+      const landmarkKeepouts = [];
       let groundMeshRef = null;
+
+      function addKeepout(x, z, r) {
+        landmarkKeepouts.push({ x, z, r });
+      }
+      function isInsideKeepout(x, z, pad = 0) {
+        for (let i = 0; i < landmarkKeepouts.length; i++) {
+          const k = landmarkKeepouts[i];
+          const dx = x - k.x;
+          const dz = z - k.z;
+          const rr = k.r + pad;
+          if (dx * dx + dz * dz < rr * rr) return true;
+        }
+        return false;
+      }
 
       function smoothBand(d, inner, outer) {
         const t = THREE.MathUtils.clamp((d - inner) / Math.max(0.001, outer - inner), 0, 1);
         return t * t * (3 - 2 * t);
       }
       function getReliefScale() {
-        return mapConfig.relief === "rolling" ? 0.95 : mapConfig.relief === "rugged" ? 2.35 : 1.65;
+        const base = mapConfig.relief === "rolling" ? 0.95 : mapConfig.relief === "rugged" ? 2.35 : 1.65;
+        return mapConfig.premadeMap === "frozen_peaks" ? base * 1.15 : base;
       }
       function clanCampBaseY(cid) {
         const r = getReliefScale();
-        if (cid === "wind") return 0.9 + 2.3 * r;
-        if (cid === "thunder") return 0.72;
-        if (cid === "shadow") return 0.84 + 0.2 * r;
-        return 0.8 + 0.2 * r;
+        if (cid === "wind") return 0.9 + 2.2 * r;
+        if (cid === "thunder") return 0.76;
+        if (cid === "shadow") return 0.86 + 0.2 * r;
+        return 0.82 + 0.2 * r;
       }
 
       /* =====================================================================
@@ -1497,13 +1563,68 @@
       function riverCenterX(z) {
         return -17 + Math.sin(z * 0.045) * 6.4;
       }
-
       function riverCenterZ(x) {
         return 21 + Math.sin(x * 0.05) * 5.6;
       }
+      function lakeStreamX(z) {
+        return Math.sin(z * 0.05) * 6.0;
+      }
+      function gorgeCenterX(z) {
+        return Math.sin(z * 0.04) * 5.4;
+      }
+      function gorgeCenterZ(x) {
+        return Math.cos(x * 0.04) * 5.4;
+      }
+      function twolegCreekX(z) {
+        return -42 + Math.sin(z * 0.048) * 4.4;
+      }
+
+      function getCampCoord() {
+        return (MAP_SIZE_PRESETS[mapConfig.size] || MAP_SIZE_PRESETS.medium).campCoord;
+      }
 
       function isBridgeAt(x, z) {
-        const cCoord = (MAP_SIZE_PRESETS[mapConfig.size] || MAP_SIZE_PRESETS.medium).campCoord;
+        const cCoord = getCampCoord();
+        const pm = mapConfig.premadeMap || "fourtrees_classic";
+
+        if (pm === "lake_territories") {
+          if (x >= 12.2 && x <= 49.5 && Math.abs(z - 3) < 3.05) return true; // Giant Fallen Tree-Bridge
+          if (x >= -49.5 && x <= -12.2 && Math.abs(z + 3) < 3.05) return true; // Western Stone Causeway
+          const nsZ = cCoord * 0.72;
+          if (Math.abs(z - nsZ) < 3.5 && Math.abs(x - lakeStreamX(z)) < 6.3) return true;
+          if (Math.abs(z + nsZ) < 3.5 && Math.abs(x - lakeStreamX(z)) < 6.3) return true;
+          return false;
+        }
+
+        if (pm === "gorge_canyon") {
+          const archOff = Math.round(cCoord * 0.58);
+          if (Math.abs(z + archOff) < 3.6 && Math.abs(x - gorgeCenterX(z)) < 6.5) return true;
+          if (Math.abs(z - archOff) < 3.6 && Math.abs(x - gorgeCenterX(z)) < 6.5) return true;
+          if (Math.abs(x + archOff) < 3.6 && Math.abs(z - gorgeCenterZ(x)) < 6.5) return true;
+          if (Math.abs(x - archOff) < 3.6 && Math.abs(z - gorgeCenterZ(x)) < 6.5) return true;
+          return false;
+        }
+
+        if (pm === "frozen_peaks") {
+          const floeZNorth = -Math.round(cCoord * 0.58);
+          const floeZSouth = Math.round(cCoord * 0.82);
+          const floeXWest = -Math.round(cCoord * 0.72);
+          if (Math.abs(z - -4) < 3.9 && Math.abs(x - riverCenterX(z)) < 6.8) return true;
+          if (Math.abs(z - floeZNorth) < 3.9 && Math.abs(x - riverCenterX(z)) < 6.8) return true;
+          if (Math.abs(z - 42) < 3.9 && Math.abs(x - riverCenterX(z)) < 6.8) return true;
+          if (Math.abs(z - floeZSouth) < 3.9 && Math.abs(x - riverCenterX(z)) < 6.8) return true;
+          if (Math.abs(x - floeXWest) < 3.9 && Math.abs(z - riverCenterZ(x)) < 6.8) return true;
+          return false;
+        }
+
+        if (pm === "twoleg_fringe") {
+          if (Math.abs(z - -6) < 3.4 && Math.abs(x - twolegCreekX(z)) < 5.6) return true;
+          if (Math.abs(z - cCoord * 0.76) < 3.4 && Math.abs(x - twolegCreekX(z)) < 5.6) return true;
+          if (Math.abs(x - -cCoord * 0.84) < 3.4 && Math.abs(z - riverCenterZ(x)) < 5.6) return true;
+          return false;
+        }
+
+        // fourtrees_classic
         if (Math.abs(z - -4) < 3.4 && Math.abs(x - riverCenterX(z)) < 6.4) return true;
         if (Math.abs(z - cCoord) < 3.4 && Math.abs(x - riverCenterX(z)) < 6.4) return true;
         if (Math.abs(x - -cCoord) < 3.4 && Math.abs(z - riverCenterZ(x)) < 6.4) return true;
@@ -1517,32 +1638,125 @@
       }
 
       function isWaterAt(x, z) {
-        if (x * x + z * z < 13.5 * 13.5) return false;
         for (const c of Object.values(CLANS)) {
           const dx = x - c.camp.x;
           const dz = z - c.camp.z;
-          if (dx * dx + dz * dz < 17.5 * 17.5) return false;
+          if (dx * dx + dz * dz < 18.5 * 18.5) return false;
         }
+        const dMoon = Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z);
+        if (dMoon < 15.2) return false;
+
+        const pm = mapConfig.premadeMap || "fourtrees_classic";
+        const rCenter = Math.hypot(x, z);
+
+        if (pm === "lake_territories") {
+          if (rCenter < 14.5) return false; // Gathering Island dry land
+          if (rCenter < 46.0) return true; // Central Crystal Moonlake
+          if (Math.abs(z) > 45 && z > MOONPOOL_POS.z + 15 && Math.abs(x - lakeStreamX(z)) < 4.5) return true;
+          return false;
+        }
+
+        if (pm === "gorge_canyon") {
+          if (rCenter < 14.5) return false; // Fourtrees Spur dry crossroads
+          if (Math.abs(z) > 13.5 && z > MOONPOOL_POS.z + 15 && Math.abs(x - gorgeCenterX(z)) < 4.6) return true;
+          if (Math.abs(x) > 13.5 && Math.abs(z - gorgeCenterZ(x)) < 4.6) return true;
+          return false;
+        }
+
+        if (pm === "twoleg_fringe") {
+          if (rCenter < 14.0) return false;
+          if (Math.abs(x + 17) < 5.4) return false; // Thunderpath roadbed & culvert always dry
+          if (z > MOONPOOL_POS.z + 16 && Math.abs(x - twolegCreekX(z)) < 3.6) return true;
+          if (x < -41 && Math.abs(z - riverCenterZ(x)) < 3.6) return true;
+          return false;
+        }
+
+        // fourtrees_classic & frozen_peaks
+        if (rCenter < 13.5) return false;
         if (z > MOONPOOL_POS.z + 15 && Math.abs(x - riverCenterX(z)) < 4.8) return true;
         if (x < -13 && Math.abs(z - riverCenterZ(x)) < 4.7) return true;
         return false;
       }
 
+      function pickRandomWaterSpot() {
+        const pm = mapConfig.premadeMap || "fourtrees_classic";
+        for (let t = 0; t < 24; t++) {
+          let x = 0;
+          let z = 0;
+          if (pm === "lake_territories") {
+            const ang = Math.random() * Math.PI * 2;
+            const rad = 18 + Math.random() * 25;
+            x = Math.cos(ang) * rad;
+            z = Math.sin(ang) * rad;
+          } else if (pm === "gorge_canyon") {
+            if (Math.random() < 0.5) {
+              z = (Math.random() < 0.5 ? 1 : -1) * (20 + Math.random() * (WORLD_HALF - 48));
+              x = gorgeCenterX(z) + (Math.random() - 0.5) * 4.0;
+            } else {
+              x = (Math.random() < 0.5 ? 1 : -1) * (20 + Math.random() * (WORLD_HALF - 48));
+              z = gorgeCenterZ(x) + (Math.random() - 0.5) * 4.0;
+            }
+          } else if (pm === "twoleg_fringe") {
+            z = -45 + Math.random() * (WORLD_HALF + 25);
+            x = twolegCreekX(z) + (Math.random() - 0.5) * 3.2;
+          } else {
+            if (Math.random() < 0.58) {
+              z = 6 + Math.random() * (WORLD_HALF - 26);
+              x = riverCenterX(z) + (Math.random() - 0.5) * 4.4;
+            } else {
+              x = -(18 + Math.random() * (WORLD_HALF - 34));
+              z = riverCenterZ(x) + (Math.random() - 0.5) * 4.2;
+            }
+          }
+          if (isWaterAt(x, z) && !isBridgeAt(x, z)) return { x, z };
+        }
+        return { x: pm === "lake_territories" ? 0 : -20, z: 26 };
+      }
+
       function getTerritoryAt(x, z) {
+        const pm = mapConfig.premadeMap || "fourtrees_classic";
         const dMoon = Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z);
         if (dMoon < 16) return { id: "moonpool", name: "Moonpool Basin (Sacred)" };
-        if (Math.hypot(x, z) < 15.5) return { id: "fourtrees", name: "Fourtrees Hollow" };
-        if (x < 0 && z < 0) return { id: "shadow", name: "ShadowClan Pine Marsh" };
-        if (x >= 0 && z < 0) return { id: "wind", name: "WindClan High Moor" };
-        if (x < 0 && z >= 0) return { id: "river", name: "RiverClan Willow Delta" };
-        return { id: "thunder", name: "ThunderClan Forest Ridges" };
+        const rCenter = Math.hypot(x, z);
+        if (rCenter < 15.5) {
+          return {
+            id: "fourtrees",
+            name: pm === "lake_territories" ? "Gathering Island" : pm === "gorge_canyon" ? "Fourtrees Canyon Spur" : "Fourtrees Hollow",
+          };
+        }
+        if (pm === "lake_territories" && rCenter < 46.5) return { id: "lake", name: "Crystal Moonlake" };
+        if (pm === "twoleg_fringe" && Math.abs(x + 17) < 4.5) return { id: "thunderpath", name: "Cracked Thunderpath" };
+        if (x < 0 && z < 0) return { id: "shadow", name: pm === "frozen_peaks" ? "ShadowClan Frost Pines" : "ShadowClan Pine Marsh" };
+        if (x >= 0 && z < 0) return { id: "wind", name: pm === "twoleg_fringe" ? "WindClan Barn Pasture" : "WindClan High Moor" };
+        if (x < 0 && z >= 0) return { id: "river", name: pm === "lake_territories" ? "RiverClan Pier Shore" : "RiverClan Willow Delta" };
+        return { id: "thunder", name: pm === "twoleg_fringe" ? "ThunderClan Garden Fringe" : "ThunderClan Forest Ridges" };
+      }
+
+      function getBridgeDeckHeight(x, z) {
+        const pm = mapConfig.premadeMap || "fourtrees_classic";
+        if (pm === "gorge_canyon") {
+          const cCoord = getCampCoord();
+          const archOff = Math.round(cCoord * 0.58);
+          if (Math.abs(z + archOff) < 3.6 || Math.abs(z - archOff) < 3.6) {
+            const dx = Math.abs(x - gorgeCenterX(z));
+            return 0.25 + Math.cos(THREE.MathUtils.clamp(dx / 6.5, 0, 1) * Math.PI * 0.5) * 1.15;
+          }
+          const dz = Math.abs(z - gorgeCenterZ(x));
+          return 0.25 + Math.cos(THREE.MathUtils.clamp(dz / 6.5, 0, 1) * Math.PI * 0.5) * 1.15;
+        }
+        if (pm === "lake_territories") {
+          if (x >= 12.2 && x <= 49.5 && Math.abs(z - 3) < 3.05) return 0.22;
+          if (x >= -49.5 && x <= -12.2 && Math.abs(z + 3) < 3.05) return 0.14;
+        }
+        return 0.12;
       }
 
       function terrainHeight(x, z) {
-        if (isMoonpoolWater(x, z)) return -0.24;
-        if (isBridgeAt(x, z)) return 0.04;
-        if (isWaterAt(x, z)) return -0.4;
+        if (isMoonpoolWater(x, z)) return -0.26;
+        if (isBridgeAt(x, z)) return getBridgeDeckHeight(x, z);
+        if (isWaterAt(x, z)) return -0.42;
 
+        const pm = mapConfig.premadeMap || "fourtrees_classic";
         const rel = getReliefScale();
         let h =
           (Math.sin(x * 0.024) * Math.cos(z * 0.027) * 2.15 +
@@ -1563,15 +1777,80 @@
           const sBlend = smoothBand(-x, 4, 30) * smoothBand(-z, 4, 30);
           h += (Math.sin(x * 0.07) * Math.sin(z * 0.07) * 1.15 - 0.35) * rel * sBlend;
         }
-        const dSun = Math.hypot(x - -30, z - 36);
-        if (dSun < 18) h += (1 - smoothBand(dSun, 3, 18)) * 2.8 * rel;
+
+        if (pm === "fourtrees_classic" || pm === "frozen_peaks") {
+          const dSun = Math.hypot(x - -30, z - 36);
+          if (dSun < 18) h += (1 - smoothBand(dSun, 3, 18)) * 2.8 * rel;
+        }
 
         h = Math.max(0.66, h + 1.45 * rel);
+        const rCenter = Math.hypot(x, z);
 
-        const dRivX = z > MOONPOOL_POS.z + 13 ? Math.abs(x - riverCenterX(z)) : 999;
-        const dRivZ = x < -11 ? Math.abs(z - riverCenterZ(x)) : 999;
-        h = THREE.MathUtils.lerp(0.26, h, smoothBand(Math.min(dRivX, dRivZ), 5.2, 16.5));
-        h = THREE.MathUtils.lerp(0.72, h, smoothBand(Math.hypot(x, z), 13.0, 27.0));
+        if (pm === "lake_territories") {
+          if (rCenter < 14.5) {
+            h = 0.28 + (1 - smoothBand(rCenter, 2.5, 14.2)) * 0.72;
+          } else {
+            const dLakeBank = rCenter - 46.0;
+            const dStream = Math.abs(z) > 45 && z > MOONPOOL_POS.z + 13 ? Math.abs(x - lakeStreamX(z)) - 4.5 : 999;
+            h = THREE.MathUtils.lerp(0.24, h, smoothBand(Math.min(dLakeBank, dStream), 0.6, 13.0));
+          }
+          const dPier = Math.hypot(x - -24, z - 52);
+          if (dPier < 14) h = THREE.MathUtils.lerp(0.38, h, smoothBand(dPier, 5, 14));
+          const dHorse = Math.hypot(x - 56, z - -44);
+          if (dHorse < 16) h = THREE.MathUtils.lerp(1.45, h, smoothBand(dHorse, 8, 16));
+        } else if (pm === "gorge_canyon") {
+          const dGX = Math.abs(z) > 13.0 && z > MOONPOOL_POS.z + 13 ? Math.abs(x - gorgeCenterX(z)) : 999;
+          const dGZ = Math.abs(x) > 13.0 ? Math.abs(z - gorgeCenterZ(x)) : 999;
+          const dGorge = Math.min(dGX, dGZ);
+          h = THREE.MathUtils.lerp(0.26, h, smoothBand(dGorge, 4.9, 10.5));
+          // Steep rocky canyon cliff rims (+2.8u along 6..16u from gorge banks, tapered at arch bridges)
+          if (dGorge > 5.0 && dGorge < 18.5 && rCenter > 15.0) {
+            const cCoord = getCampCoord();
+            const archOff = Math.round(cCoord * 0.58);
+            const nearArch = Math.min(
+              Math.hypot(x - gorgeCenterX(-archOff), z + archOff),
+              Math.hypot(x - gorgeCenterX(archOff), z - archOff),
+              Math.hypot(x + archOff, z - gorgeCenterZ(-archOff)),
+              Math.hypot(x - archOff, z - gorgeCenterZ(archOff))
+            );
+            const archEase = smoothBand(nearArch, 5.5, 13.0);
+            const rimProfile = Math.sin(THREE.MathUtils.clamp((dGorge - 5.2) / 12.8, 0, 1) * Math.PI);
+            h += 2.85 * rimProfile * archEase;
+          }
+          h = THREE.MathUtils.lerp(0.95, h, smoothBand(rCenter, 12.5, 24.0));
+          const dCrag = Math.hypot(x - 38, z - -36);
+          if (dCrag < 15) h = THREE.MathUtils.lerp(1.65, h, smoothBand(dCrag, 7, 15));
+          const dCave = Math.hypot(x - -36, z - 34);
+          if (dCave < 15) h = THREE.MathUtils.lerp(0.95, h, smoothBand(dCave, 7, 15));
+        } else if (pm === "twoleg_fringe") {
+          const dCreekX = z > MOONPOOL_POS.z + 14 ? Math.abs(x - twolegCreekX(z)) : 999;
+          const dCreekZ = x < -40 ? Math.abs(z - riverCenterZ(x)) : 999;
+          h = THREE.MathUtils.lerp(0.26, h, smoothBand(Math.min(dCreekX, dCreekZ), 4.0, 13.5));
+          h = THREE.MathUtils.lerp(0.72, h, smoothBand(rCenter, 13.0, 26.0));
+          // Graded N-S Cracked Thunderpath Strip
+          if (z > MOONPOOL_POS.z + 18) {
+            const dRoad = Math.abs(x + 17);
+            if (dRoad < 11.5) h = THREE.MathUtils.lerp(0.52, h, smoothBand(dRoad, 4.4, 11.5));
+          }
+          const dBarn = Math.hypot(x - 46, z - -36);
+          if (dBarn < 18) h = THREE.MathUtils.lerp(1.35, h, smoothBand(dBarn, 10, 18));
+          const dGarden = Math.hypot(x - 38, z - 38);
+          if (dGarden < 18) h = THREE.MathUtils.lerp(1.05, h, smoothBand(dGarden, 10, 18));
+        } else {
+          const dRivX = z > MOONPOOL_POS.z + 13 ? Math.abs(x - riverCenterX(z)) : 999;
+          const dRivZ = x < -11 ? Math.abs(z - riverCenterZ(x)) : 999;
+          h = THREE.MathUtils.lerp(0.26, h, smoothBand(Math.min(dRivX, dRivZ), 5.2, 16.5));
+          h = THREE.MathUtils.lerp(0.72, h, smoothBand(rCenter, 13.0, 27.0));
+          if (pm === "frozen_peaks") {
+            const dSpring = Math.hypot(x - 32, z - 32);
+            if (dSpring < 15) h = THREE.MathUtils.lerp(0.38, h, smoothBand(dSpring, 6.2, 15.0));
+            const dFalls = Math.hypot(x - -34, z - -46);
+            if (dFalls < 14) h = THREE.MathUtils.lerp(1.15, h, smoothBand(dFalls, 6.0, 14.0));
+          } else {
+            const dRuins = Math.hypot(x - -46, z - -36);
+            if (dRuins < 15) h = THREE.MathUtils.lerp(1.1, h, smoothBand(dRuins, 7.5, 15.0));
+          }
+        }
 
         const dMoon = Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z);
         if (dMoon < 30) {
@@ -1583,7 +1862,7 @@
         for (const c of Object.values(CLANS)) {
           const dc = Math.hypot(x - c.camp.x, z - c.camp.z);
           if (dc < 29) {
-            const w = 1 - smoothBand(dc, 15.2, 29.0);
+            const w = 1 - smoothBand(dc, 15.5, 29.0);
             h = THREE.MathUtils.lerp(h, clanCampBaseY(c.id), w);
           }
         }
@@ -1600,7 +1879,7 @@
             else if (d < maxR) h += m.depth * 0.34 * Math.sin(((d - innerR) / (maxR - innerR)) * Math.PI);
           }
         }
-        return Math.max(0.05, h);
+        return Math.max(0.08, h);
       }
 
       function refreshGroundVerticesNear(cx, cz, rad) {
@@ -1710,7 +1989,7 @@
       }
 
       /* =====================================================================
-         3. THREE.JS SCENE, LIGHTING & ENVIRONMENT BUILDER
+         3. THREE.JS SCENE, LIGHTING, SHARED ASSET POOL & ENVIRONMENT BUILDER
       ===================================================================== */
       const canvas = document.getElementById("scene");
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -1748,6 +2027,83 @@
       const dynamicGroup = new THREE.Group();
       scene.add(dynamicGroup);
 
+      // Shared Geometry & Material Pool (marked shared so rebuildWorld never disposes them)
+      const markShared = (obj) => {
+        for (const v of Object.values(obj)) v.userData.shared = true;
+        return obj;
+      };
+      const SHARED_GEO = markShared({
+        unitBox: new THREE.BoxGeometry(1, 1, 1),
+        cyl6: new THREE.CylinderGeometry(1, 1, 1, 6),
+        cyl8: new THREE.CylinderGeometry(1, 1, 1, 8),
+        cyl12: new THREE.CylinderGeometry(1, 1, 1, 12),
+        taperCyl7: new THREE.CylinderGeometry(0.58, 1.0, 1, 7),
+        taperCyl9: new THREE.CylinderGeometry(0.55, 1.0, 1, 9),
+        cone5: new THREE.ConeGeometry(1, 1, 5),
+        cone7: new THREE.ConeGeometry(1, 1, 7),
+        dodec0: new THREE.DodecahedronGeometry(1, 0),
+        dodec1: new THREE.DodecahedronGeometry(1, 1),
+        octa0: new THREE.OctahedronGeometry(1, 0),
+        sphere8: new THREE.SphereGeometry(1, 8, 7),
+        dome10: new THREE.SphereGeometry(1, 11, 8, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        halfDisc8: new THREE.CylinderGeometry(1, 1, 0.18, 8, 1, false, 0, Math.PI),
+        archRib: new THREE.TorusGeometry(1, 0.075, 6, 14, Math.PI),
+        doorArch: new THREE.TorusGeometry(0.76, 0.14, 7, 13, Math.PI),
+        ringHalo: new THREE.TorusGeometry(0.62, 0.045, 6, 18),
+      });
+
+      const SHARED_MAT = markShared({
+        oakTrunk: new THREE.MeshStandardMaterial({ color: 0x5c3d24, roughness: 0.9 }),
+        darkTrunk: new THREE.MeshStandardMaterial({ color: 0x2f2017, roughness: 0.92 }),
+        heartwood: new THREE.MeshStandardMaterial({ color: 0xb98b56, roughness: 0.84 }),
+        oakLeaf: new THREE.MeshStandardMaterial({ color: 0x3b7a2e, roughness: 0.82 }),
+        oakLeafLight: new THREE.MeshStandardMaterial({ color: 0x559a3c, roughness: 0.8 }),
+        pineLeaf: new THREE.MeshStandardMaterial({ color: 0x173328, roughness: 0.88 }),
+        frostPine: new THREE.MeshStandardMaterial({ color: 0x3b636b, roughness: 0.78 }),
+        snowCap: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65 }),
+        willowLeaf: new THREE.MeshStandardMaterial({ color: 0x348c78, roughness: 0.8 }),
+        blossomLeaf: new THREE.MeshStandardMaterial({ color: 0x4b8b3b, roughness: 0.8 }),
+        blossomPink: new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.7 }),
+        appleRed: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.38 }),
+        moss: new THREE.MeshStandardMaterial({ color: 0x437835, roughness: 0.88 }),
+        fern: new THREE.MeshStandardMaterial({ color: 0x2f8544, roughness: 0.82 }),
+        fungus: new THREE.MeshStandardMaterial({ color: 0xd99b52, roughness: 0.76 }),
+        fungusCream: new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.8 }),
+        pinecone: new THREE.MeshStandardMaterial({ color: 0x4a2e19, roughness: 0.9 }),
+        stone: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.84 }),
+        slate: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.82 }),
+        canyonRock: new THREE.MeshStandardMaterial({ color: 0x8b6248, roughness: 0.88 }),
+        moorRock: new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 }),
+        timber: new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.88 }),
+        darkTimber: new THREE.MeshStandardMaterial({ color: 0x3b281a, roughness: 0.92 }),
+        straw: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.86 }),
+        haybale: new THREE.MeshStandardMaterial({ color: 0xd99b26, roughness: 0.88 }),
+        barnRed: new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.84 }),
+        barnTrim: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.75 }),
+        brick: new THREE.MeshStandardMaterial({ color: 0x8c3b2b, roughness: 0.86 }),
+        copingStone: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.78 }),
+        catmint: new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x4c1d95, emissiveIntensity: 0.25, roughness: 0.75 }),
+        iceFloe: new THREE.MeshStandardMaterial({
+          color: 0xcffafe,
+          emissive: 0x0e7490,
+          emissiveIntensity: 0.28,
+          roughness: 0.18,
+          metalness: 0.12,
+          transparent: true,
+          opacity: 0.9,
+        }),
+        iceCrystal: new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.65, roughness: 0.15 }),
+        lanternGlow: new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.25, roughness: 0.2 }),
+        cavityDark: new THREE.MeshBasicMaterial({ color: 0x0a0d14 }),
+        boneWhite: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 }),
+        preyMeat: new THREE.MeshStandardMaterial({ color: 0xa16247, roughness: 0.8 }),
+        fishSilver: new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.35, metalness: 0.3 }),
+        herbPurple: new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.75 }),
+        herbGold: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.75 }),
+        herbCrimson: new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.75 }),
+        herbEmerald: new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.35, roughness: 0.75 }),
+      });
+
       const landmarkLabels = []; // { text, pos: THREE.Vector3, cls, el, dynamicFn }
       const labelsContainer = document.getElementById("labels");
 
@@ -1761,23 +2117,42 @@
         return item;
       }
 
-      // Build vertex-colored terrain mesh
+      // Build vertex-colored terrain mesh tailored to Premade Map
       function buildTerrain() {
+        const pm = mapConfig.premadeMap || "fourtrees_classic";
         const segs = 176;
         const size = WORLD_HALF * 2 + 20;
         const geo = new THREE.PlaneGeometry(size, size, segs, segs);
         geo.rotateX(-Math.PI / 2);
 
+        if (pm === "frozen_peaks") {
+          scene.background.setHex(0x16283d);
+          scene.fog.color.setHex(0x1e354d);
+        } else if (pm === "gorge_canyon") {
+          scene.background.setHex(0x1a2234);
+          scene.fog.color.setHex(0x21293c);
+        } else {
+          scene.background.setHex(0x132238);
+          scene.fog.color.setHex(0x16263b);
+        }
+
         const pos = geo.attributes.position;
         const colors = new Float32Array(pos.count * 3);
-        const cShadow = new THREE.Color(0x1c2c24);
-        const cWind = new THREE.Color(0x667835);
-        const cRiver = new THREE.Color(0x215b53);
-        const cThunder = new THREE.Color(0x2e6129);
-        const cSand = new THREE.Color(0x7c6f56);
-        const cRiverBed = new THREE.Color(0x0f3048);
+        const isFrozen = pm === "frozen_peaks";
+        const isGorge = pm === "gorge_canyon";
+        const isTwoleg = pm === "twoleg_fringe";
+
+        const cShadow = new THREE.Color(isFrozen ? 0x8ea4b8 : isGorge ? 0x33353b : 0x1c2c24);
+        const cWind = new THREE.Color(isFrozen ? 0xcbd5e1 : isGorge ? 0x7c653e : isTwoleg ? 0x627c34 : 0x667835);
+        const cRiver = new THREE.Color(isFrozen ? 0x94b8c8 : isGorge ? 0x2f5856 : 0x215b53);
+        const cThunder = new THREE.Color(isFrozen ? 0xb8c9d4 : isGorge ? 0x456333 : isTwoleg ? 0x3b732f : 0x2e6129);
+        const cSand = new THREE.Color(isFrozen ? 0xe2e8f0 : isGorge ? 0x8c674a : 0x87775c);
+        const cRiverBed = new THREE.Color(isFrozen ? 0x164e63 : 0x0f3048);
         const cSacred = new THREE.Color(0x4b556e);
-        const cPeak = new THREE.Color(0x8893a2);
+        const cPeak = new THREE.Color(isFrozen ? 0xf8fafc : isGorge ? 0x9a6d4c : 0x8893a2);
+        const cRoad = new THREE.Color(0x262c36);
+        const cVerge = new THREE.Color(0x6b7280);
+        const cSpring = new THREE.Color(0x2dd4bf);
         const tmp = new THREE.Color();
 
         for (let i = 0; i < pos.count; i++) {
@@ -1793,9 +2168,29 @@
           const south = tmp.copy(cRiver).lerp(cThunder, wx).clone();
           const base = north.lerp(south, wz);
 
-          if (y > 3.6) base.lerp(cPeak, THREE.MathUtils.clamp((y - 3.6) / 4.8, 0, 0.72));
+          if (isFrozen) {
+            base.lerp(cPeak, THREE.MathUtils.clamp((y - 1.2) / 3.8, 0.18, 0.88));
+            const dSpring = Math.hypot(x - 32, z - 32);
+            if (dSpring < 7.5) base.lerp(cSpring, (1 - dSpring / 7.5) * 0.55);
+          } else if (y > 3.2) {
+            base.lerp(cPeak, THREE.MathUtils.clamp((y - 3.2) / 4.4, 0, 0.76));
+          }
+
           const dCenter = Math.hypot(x, z);
-          if (dCenter < 14) base.lerp(cSand, 1 - dCenter / 14);
+          if (dCenter < 14.5) base.lerp(cSand, (1 - dCenter / 14.5) * (pm === "lake_territories" ? 0.55 : 0.9));
+          if (pm === "lake_territories" && dCenter >= 45.5 && dCenter < 52) {
+            base.lerp(cSand, (1 - (dCenter - 45.5) / 6.5) * 0.65);
+          }
+          if (isGorge) {
+            const dG = Math.min(Math.abs(x - gorgeCenterX(z)), Math.abs(z - gorgeCenterZ(x)));
+            if (dG < 16 && dCenter > 14.5) base.lerp(cPeak, (1 - dG / 16) * 0.68);
+          }
+          if (isTwoleg && z > MOONPOOL_POS.z + 18) {
+            const dRoad = Math.abs(x + 17);
+            if (dRoad < 3.7) base.copy(cRoad);
+            else if (dRoad < 5.2) base.lerp(cVerge, 1 - (dRoad - 3.7) / 1.5);
+          }
+
           const dMoon = Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z);
           if (dMoon < 22) base.lerp(cSacred, (1 - dMoon / 22) * 0.85);
           for (const clan of Object.values(CLANS)) {
@@ -1804,7 +2199,7 @@
           }
           if (isWaterAt(x, z) && !isBridgeAt(x, z)) base.copy(cRiverBed);
 
-          const n = (Math.sin(x * 0.43) * Math.cos(z * 0.39) + 1) * 0.03;
+          const n = (Math.sin(x * 0.43) * Math.cos(z * 0.39) + 1) * 0.028;
           colors[i * 3] = THREE.MathUtils.clamp(base.r + n, 0, 1);
           colors[i * 3 + 1] = THREE.MathUtils.clamp(base.g + n, 0, 1);
           colors[i * 3 + 2] = THREE.MathUtils.clamp(base.b + n, 0, 1);
@@ -1815,7 +2210,7 @@
 
         const mat = new THREE.MeshStandardMaterial({
           vertexColors: true,
-          roughness: 0.92,
+          roughness: isFrozen ? 0.78 : 0.92,
           metalness: 0.02,
         });
         const mesh = new THREE.Mesh(geo, mat);
@@ -1823,17 +2218,17 @@
         groundMeshRef = mesh;
         worldGroup.add(mesh);
 
-        // Water plane sitting at y = -0.1
+        // Water plane sitting at y = -0.11
         const waterGeo = new THREE.PlaneGeometry(size, size);
         waterGeo.rotateX(-Math.PI / 2);
         const waterMat = new THREE.MeshStandardMaterial({
-          color: 0x1d84b5,
-          emissive: 0x082f49,
-          emissiveIntensity: 0.45,
-          roughness: 0.18,
-          metalness: 0.15,
+          color: isFrozen ? 0x38bdf8 : pm === "lake_territories" ? 0x0ea5e9 : 0x1d84b5,
+          emissive: isFrozen ? 0x0c4a6e : 0x082f49,
+          emissiveIntensity: isFrozen ? 0.58 : 0.45,
+          roughness: isFrozen ? 0.12 : 0.18,
+          metalness: 0.18,
           transparent: true,
-          opacity: 0.84,
+          opacity: isFrozen ? 0.88 : 0.84,
         });
         const waterMesh = new THREE.Mesh(waterGeo, waterMat);
         waterMesh.position.y = -0.11;
@@ -1843,92 +2238,425 @@
 
       let waterSurface = buildTerrain();
 
-      // Stepping-stone / log bridges
-      function buildBridges() {
-        const stoneMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
-        const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.88 });
+      function addBridgeLanternPost(parent, x, y, z) {
+        const post = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.darkTimber);
+        post.scale.set(0.11, 1.25, 0.11);
+        post.position.set(x, y + 0.62, z);
+        post.castShadow = true;
+        parent.add(post);
 
-        const cCoord = MAP_SIZE_PRESETS[mapConfig.size].campCoord;
-        const bridgeDefs = [
-          { x: riverCenterX(-4), z: -4, axis: "x", label: "Fourtrees Ford" },
-          { x: riverCenterX(cCoord), z: cCoord, axis: "x", label: "River Crossing" },
-          { x: -cCoord, z: riverCenterZ(-cCoord), axis: "z", label: "Stepping Stones" },
-        ];
+        const cap = new THREE.Mesh(SHARED_GEO.cone5, SHARED_MAT.slate);
+        cap.scale.set(0.24, 0.18, 0.24);
+        cap.position.set(x, y + 1.44, z);
+        parent.add(cap);
 
-        for (const b of bridgeDefs) {
-          const grp = new THREE.Group();
-          grp.position.set(b.x, 0.02, b.z);
-          for (let i = -2; i <= 2; i++) {
-            const stone = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 0.34, 8), stoneMat);
-            if (b.axis === "x") stone.position.set(i * 2.1, 0, (i % 2) * 0.35);
-            else stone.position.set((i % 2) * 0.35, 0, i * 2.1);
-            stone.castShadow = true;
-            stone.receiveShadow = true;
-            grp.add(stone);
+        const lantern = new THREE.Mesh(SHARED_GEO.octa0, SHARED_MAT.lanternGlow);
+        lantern.scale.set(0.15, 0.2, 0.15);
+        lantern.position.set(x, y + 1.26, z);
+        parent.add(lantern);
+      }
+
+      function buildDetailedPlankBridge(bx, bz, axis, spanLen = 11.4, width = 3.8) {
+        const grp = new THREE.Group();
+        grp.position.set(bx, 0, bz);
+        if (axis === "z") grp.rotation.y = Math.PI / 2;
+
+        // Support pilings into riverbed
+        for (const px of [-spanLen * 0.36, 0, spanLen * 0.36]) {
+          for (const pz of [-width * 0.38, width * 0.38]) {
+            const pile = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.darkTimber);
+            pile.scale.set(0.18, 0.95, 0.18);
+            pile.position.set(px, -0.22, pz);
+            grp.add(pile);
           }
-          // Side log rail
-          const plank = new THREE.Mesh(new THREE.BoxGeometry(b.axis === "x" ? 10.4 : 3.6, 0.16, b.axis === "x" ? 3.6 : 10.4), woodMat);
-          plank.position.y = 0.12;
-          plank.receiveShadow = true;
-          grp.add(plank);
-          worldGroup.add(grp);
         }
+        // Longitudinal stringers
+        for (const pz of [-width * 0.34, width * 0.34]) {
+          const beam = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.darkTimber);
+          beam.scale.set(spanLen, 0.14, 0.22);
+          beam.position.set(0, 0.06, pz);
+          grp.add(beam);
+        }
+        // Individual cross-planks
+        const plankCount = Math.max(8, Math.round(spanLen / 0.85));
+        for (let i = 0; i < plankCount; i++) {
+          const t = (i / (plankCount - 1) - 0.5) * (spanLen - 0.55);
+          const pl = new THREE.Mesh(SHARED_GEO.unitBox, i % 3 === 0 ? SHARED_MAT.darkTimber : SHARED_MAT.timber);
+          pl.scale.set(0.68, 0.1, width);
+          pl.position.set(t, 0.14 + (i % 2) * 0.012, 0);
+          pl.rotation.y = ((i % 3) - 1) * 0.025;
+          pl.castShadow = true;
+          pl.receiveShadow = true;
+          grp.add(pl);
+        }
+        // Side posts & twin rails
+        for (const side of [-1, 1]) {
+          const rz = side * (width * 0.46);
+          for (const px of [-spanLen * 0.44, -spanLen * 0.15, spanLen * 0.15, spanLen * 0.44]) {
+            const post = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.darkTimber);
+            post.scale.set(0.1, 0.72, 0.1);
+            post.position.set(px, 0.48, rz);
+            grp.add(post);
+          }
+          for (const ry of [0.42, 0.72]) {
+            const rail = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.timber);
+            rail.scale.set(0.065, spanLen * 0.92, 0.065);
+            rail.rotation.z = Math.PI / 2;
+            rail.position.set(0, ry, rz);
+            grp.add(rail);
+          }
+        }
+        // Mossy bank boulders & 4 glowing corner lanterns
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            const rock = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.stone);
+            rock.scale.set(0.72, 0.46, 0.65);
+            rock.position.set(sx * (spanLen * 0.48), 0.16, sz * (width * 0.55));
+            grp.add(rock);
+            const mossCap = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.moss);
+            mossCap.scale.set(0.52, 0.2, 0.48);
+            mossCap.position.set(sx * (spanLen * 0.48), 0.36, sz * (width * 0.55));
+            grp.add(mossCap);
+            addBridgeLanternPost(grp, sx * (spanLen * 0.44), 0.15, sz * (width * 0.46));
+          }
+        }
+        worldGroup.add(grp);
+      }
+
+      // Detailed Bridges tailored to each Premade Map
+      function buildBridges() {
+        const cCoord = getCampCoord();
+        const pm = mapConfig.premadeMap || "fourtrees_classic";
+
+        if (pm === "lake_territories") {
+          // 1. East Giant Fallen Tree-Bridge (x: 13..49, z: 3)
+          const logGrp = new THREE.Group();
+          logGrp.position.set(31, 0.08, 3);
+          const trunk = new THREE.Mesh(SHARED_GEO.cyl12, SHARED_MAT.oakTrunk);
+          trunk.scale.set(1.85, 37.2, 1.35);
+          trunk.rotation.z = Math.PI / 2;
+          trunk.position.y = -0.18;
+          trunk.castShadow = true;
+          trunk.receiveShadow = true;
+          logGrp.add(trunk);
+          const mossWalk = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.moss);
+          mossWalk.scale.set(35.8, 0.14, 2.3);
+          mossWalk.position.y = 0.16;
+          mossWalk.receiveShadow = true;
+          logGrp.add(mossWalk);
+          // Flared root ball on island end (-18) & forked branches on shore (+18)
+          for (let r = 0; r < 5; r++) {
+            const ra = (r / 5) * Math.PI * 2;
+            const rootSpur = new THREE.Mesh(SHARED_GEO.taperCyl7, SHARED_MAT.darkTrunk);
+            rootSpur.scale.set(0.35, 2.6, 0.35);
+            rootSpur.position.set(-17.8, 0.4 + Math.sin(ra) * 0.5, Math.cos(ra) * 1.35);
+            rootSpur.rotation.z = 0.75;
+            rootSpur.rotation.x = Math.cos(ra) * 0.6;
+            logGrp.add(rootSpur);
+          }
+          for (const side of [-1, 1]) {
+            const stub = new THREE.Mesh(SHARED_GEO.taperCyl7, SHARED_MAT.oakTrunk);
+            stub.scale.set(0.28, 3.2, 0.28);
+            stub.position.set(16.8, 0.8, side * 1.55);
+            stub.rotation.x = side * 0.72;
+            stub.rotation.z = -0.45;
+            logGrp.add(stub);
+            const crown = new THREE.Mesh(SHARED_GEO.dodec1, SHARED_MAT.oakLeaf);
+            crown.scale.setScalar(1.05);
+            crown.position.set(17.4, 1.55, side * 2.35);
+            logGrp.add(crown);
+          }
+          // Shelf mushrooms & fern tufts along the fallen giant
+          for (let k = -14; k <= 14; k += 4) {
+            const side = k % 8 === 0 ? 1 : -1;
+            const sh = new THREE.Mesh(SHARED_GEO.halfDisc8, SHARED_MAT.fungus);
+            sh.scale.set(0.46, 1, 0.36);
+            sh.position.set(k, 0.22, side * 1.55);
+            sh.rotation.y = side > 0 ? 0 : Math.PI;
+            logGrp.add(sh);
+          }
+          addBridgeLanternPost(logGrp, -16.8, 0.16, -1.35);
+          addBridgeLanternPost(logGrp, 16.8, 0.16, 1.35);
+          worldGroup.add(logGrp);
+          addLandmarkLabel("🪵 Giant Fallen Tree-Bridge", 31, 2.5, 3, "landmark");
+
+          // 2. Western Stepping-Stone Causeway (x: -49..-13, z: -3)
+          const cGrp = new THREE.Group();
+          cGrp.position.set(-31, 0, -3);
+          for (let i = -8; i <= 8; i++) {
+            const slab = new THREE.Mesh(SHARED_GEO.cyl8, i % 2 === 0 ? SHARED_MAT.stone : SHARED_MAT.copingStone);
+            slab.scale.set(1.45, 0.42, 1.75);
+            slab.position.set(i * 2.15, 0.02, (i % 2) * 0.28);
+            slab.receiveShadow = true;
+            slab.castShadow = true;
+            cGrp.add(slab);
+            if (i % 3 === 0) {
+              const kerb = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.moss);
+              kerb.scale.set(0.45, 0.22, 0.42);
+              kerb.position.set(i * 2.15, 0.24, (i % 2 === 0 ? 1 : -1) * 1.45);
+              cGrp.add(kerb);
+            }
+          }
+          addBridgeLanternPost(cGrp, -17.2, 0.15, -1.5);
+          addBridgeLanternPost(cGrp, 17.2, 0.15, 1.5);
+          addBridgeLanternPost(cGrp, 0, 0.15, -1.6);
+          worldGroup.add(cGrp);
+          addLandmarkLabel("🪨 Moonlake Stone Causeway", -31, 2.3, -3, "landmark");
+
+          // N/S feeder stream bridges
+          const nsZ = cCoord * 0.72;
+          buildDetailedPlankBridge(lakeStreamX(nsZ), nsZ, "x", 11.6, 3.8);
+          buildDetailedPlankBridge(lakeStreamX(-nsZ), -nsZ, "x", 11.6, 3.8);
+          return;
+        }
+
+        if (pm === "gorge_canyon") {
+          const archOff = Math.round(cCoord * 0.58);
+          const arches = [
+            { x: gorgeCenterX(-archOff), z: -archOff, axis: "x", label: "North Twin Stone Arch" },
+            { x: gorgeCenterX(archOff), z: archOff, axis: "x", label: "South Twin Stone Arch" },
+            { x: -archOff, z: gorgeCenterZ(-archOff), axis: "z", label: "West Canyon Arch" },
+            { x: archOff, z: gorgeCenterZ(archOff), axis: "z", label: "East Canyon Arch" },
+          ];
+          for (const a of arches) {
+            const ag = new THREE.Group();
+            ag.position.set(a.x, 0, a.z);
+            if (a.axis === "z") ag.rotation.y = Math.PI / 2;
+            // Twin natural stone arch ribs curving across the gorge
+            for (const sz of [-1.55, 1.55]) {
+              for (let seg = -5; seg <= 5; seg++) {
+                const t = seg / 5;
+                const sx = t * 5.8;
+                const sy = 0.15 + Math.cos(t * Math.PI * 0.5) * 1.18;
+                const rib = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.canyonRock);
+                rib.scale.set(0.88, 0.55, 0.58);
+                rib.position.set(sx, sy - 0.24, sz);
+                rib.rotation.z = -t * 0.42;
+                rib.castShadow = true;
+                ag.add(rib);
+              }
+            }
+            // Walkable flagstone deck matching getBridgeDeckHeight
+            for (let seg = -6; seg <= 6; seg++) {
+              const t = seg / 6;
+              const sx = t * 6.0;
+              const sy = 0.25 + Math.cos(Math.abs(t) * Math.PI * 0.5) * 1.15;
+              const deck = new THREE.Mesh(SHARED_GEO.unitBox, seg % 2 === 0 ? SHARED_MAT.canyonRock : SHARED_MAT.stone);
+              deck.scale.set(1.15, 0.24, 3.6);
+              deck.position.set(sx, sy - 0.1, 0);
+              deck.rotation.z = -Math.sin(t * Math.PI * 0.5) * 0.18;
+              deck.receiveShadow = true;
+              ag.add(deck);
+            }
+            addBridgeLanternPost(ag, -5.8, 0.28, -1.65);
+            addBridgeLanternPost(ag, 5.8, 0.28, 1.65);
+            worldGroup.add(ag);
+            addLandmarkLabel(`⛰️ ${a.label}`, a.x, 3.2, a.z, "");
+          }
+          return;
+        }
+
+        if (pm === "frozen_peaks") {
+          const floeDefs = [
+            { x: riverCenterX(-4), z: -4, axis: "x" },
+            { x: riverCenterX(-Math.round(cCoord * 0.58)), z: -Math.round(cCoord * 0.58), axis: "x" },
+            { x: riverCenterX(42), z: 42, axis: "x" },
+            { x: riverCenterX(Math.round(cCoord * 0.82)), z: Math.round(cCoord * 0.82), axis: "x" },
+            { x: -Math.round(cCoord * 0.72), z: riverCenterZ(-Math.round(cCoord * 0.72)), axis: "z" },
+          ];
+          for (const f of floeDefs) {
+            const fg = new THREE.Group();
+            fg.position.set(f.x, 0, f.z);
+            if (f.axis === "z") fg.rotation.y = Math.PI / 2;
+            for (let i = -2; i <= 2; i++) {
+              const slab = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.iceFloe);
+              slab.scale.set(1.85, 0.34, 2.35);
+              slab.position.set(i * 2.55, 0.02, (i % 2) * 0.32);
+              slab.rotation.y = i * 0.4;
+              slab.receiveShadow = true;
+              fg.add(slab);
+              const snowRim = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.snowCap);
+              snowRim.scale.set(0.75, 0.18, 0.55);
+              snowRim.position.set(i * 2.55, 0.18, (i % 2 === 0 ? 1 : -1) * 1.85);
+              fg.add(snowRim);
+            }
+            for (const sx of [-1, 1]) {
+              const beacon = new THREE.Mesh(SHARED_GEO.octa0, SHARED_MAT.iceCrystal);
+              beacon.scale.set(0.32, 0.75, 0.32);
+              beacon.position.set(sx * 5.8, 0.58, sx * 1.9);
+              fg.add(beacon);
+            }
+            worldGroup.add(fg);
+          }
+          return;
+        }
+
+        if (pm === "twoleg_fringe") {
+          buildDetailedPlankBridge(twolegCreekX(-6), -6, "x", 10.2, 3.8);
+          buildDetailedPlankBridge(twolegCreekX(cCoord * 0.76), cCoord * 0.76, "x", 10.2, 3.8);
+          buildDetailedPlankBridge(-cCoord * 0.84, riverCenterZ(-cCoord * 0.84), "z", 10.2, 3.8);
+          return;
+        }
+
+        // fourtrees_classic
+        buildDetailedPlankBridge(riverCenterX(-4), -4, "x", 11.8, 3.8);
+        buildDetailedPlankBridge(riverCenterX(cCoord), cCoord, "x", 11.8, 3.8);
+        buildDetailedPlankBridge(-cCoord, riverCenterZ(-cCoord), "z", 11.8, 3.8);
       }
       buildBridges();
 
-      function addClimbableStylizedTree(x, z, s, trunkMat, leafMat, isConifer = false, branchAngle = null) {
+      function addClimbableStylizedTree(x, z, s, trunkMat, leafMat, isConifer = false, branchAngle = null, variant = "oak") {
         const baseY = terrainHeight(x, z);
         const g = new THREE.Group();
         g.position.set(x, baseY, z);
+        const isFrozen = mapConfig.premadeMap === "frozen_peaks";
 
-        for (let r = 0; r < 3; r++) {
-          const ra = (r / 3) * Math.PI * 2 + x * 0.27;
-          const rt = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * s, 0.2 * s, 0.85 * s, 6), trunkMat);
-          rt.position.set(Math.cos(ra) * 0.34 * s, 0.28 * s, Math.sin(ra) * 0.34 * s);
-          rt.rotation.z = -Math.cos(ra) * 0.55;
-          rt.rotation.x = Math.sin(ra) * 0.55;
+        // 1. Flared buttress roots gripping the earth
+        for (let r = 0; r < 4; r++) {
+          const ra = (r / 4) * Math.PI * 2 + x * 0.27;
+          const rt = new THREE.Mesh(SHARED_GEO.taperCyl7, trunkMat);
+          rt.scale.set(0.22 * s, 0.98 * s, 0.22 * s);
+          rt.position.set(Math.cos(ra) * 0.36 * s, 0.32 * s, Math.sin(ra) * 0.36 * s);
+          rt.rotation.z = -Math.cos(ra) * 0.58;
+          rt.rotation.x = Math.sin(ra) * 0.58;
           g.add(rt);
         }
 
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * s, 0.44 * s, 3.1 * s, 8), trunkMat);
-        trunk.position.y = 1.55 * s;
+        // 2. Sculpted trunk + bark knot / hollow hole + polypore shelf mushrooms
+        const trunk = new THREE.Mesh(SHARED_GEO.taperCyl9, trunkMat);
+        trunk.scale.set(0.46 * s, 3.25 * s, 0.46 * s);
+        trunk.position.y = 1.6 * s;
         trunk.castShadow = true;
         g.add(trunk);
 
+        const knotAng = (x * 1.13 + z * 0.71) % (Math.PI * 2);
+        const knotRim = new THREE.Mesh(SHARED_GEO.ringHalo, trunkMat);
+        knotRim.scale.setScalar(0.32 * s);
+        knotRim.position.set(Math.cos(knotAng) * 0.31 * s, 1.32 * s, Math.sin(knotAng) * 0.31 * s);
+        knotRim.rotation.y = -knotAng + Math.PI / 2;
+        g.add(knotRim);
+        const knotHole = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.cavityDark);
+        knotHole.scale.set(0.16 * s, 0.08 * s, 0.16 * s);
+        knotHole.position.copy(knotRim.position);
+        knotHole.rotation.z = Math.cos(knotAng) * (Math.PI / 2);
+        knotHole.rotation.x = Math.sin(knotAng) * (Math.PI / 2);
+        g.add(knotHole);
+
+        // Polypore bracket fungi shelves
+        for (let m = 0; m < 2; m++) {
+          const ma = knotAng + 1.9 + m * 0.65;
+          const shelf = new THREE.Mesh(SHARED_GEO.halfDisc8, m === 0 ? SHARED_MAT.fungus : SHARED_MAT.fungusCream);
+          shelf.scale.set((0.24 - m * 0.05) * s, 0.8 * s, (0.2 - m * 0.04) * s);
+          shelf.position.set(Math.cos(ma) * 0.34 * s, (0.85 + m * 0.22) * s, Math.sin(ma) * 0.34 * s);
+          shelf.rotation.y = -ma + Math.PI / 2;
+          g.add(shelf);
+        }
+
+        // 3. Primary climbable bough + secondary forked branches
         const bAng = branchAngle !== null ? branchAngle : Math.abs(Math.sin(x * 1.7 + z * 2.3)) * Math.PI * 2;
-        const bDist = 1.3 * s;
+        const bDist = 1.32 * s;
         const bHeight = 2.35 * s;
-        const bough = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * s, 0.18 * s, 1.8 * s, 7), trunkMat);
+        const bough = new THREE.Mesh(SHARED_GEO.taperCyl7, trunkMat);
+        bough.scale.set(0.19 * s, 1.85 * s, 0.19 * s);
         bough.position.set(Math.cos(bAng) * bDist * 0.55, bHeight - 0.18 * s, Math.sin(bAng) * bDist * 0.55);
         bough.rotation.z = -Math.cos(bAng) * 1.18;
         bough.rotation.x = Math.sin(bAng) * 1.18;
         bough.castShadow = true;
         g.add(bough);
 
-        const perchPad = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.55 * s, 0.44 * s, 0.15 * s, 8),
-          new THREE.MeshStandardMaterial({ color: 0x437835, roughness: 0.88 })
-        );
-        perchPad.position.set(Math.cos(bAng) * bDist, bHeight, Math.sin(bAng) * bDist);
+        const forkAng = bAng + Math.PI * 0.82;
+        const secBranch = new THREE.Mesh(SHARED_GEO.taperCyl7, trunkMat);
+        secBranch.scale.set(0.13 * s, 1.25 * s, 0.13 * s);
+        secBranch.position.set(Math.cos(forkAng) * 0.52 * s, 2.65 * s, Math.sin(forkAng) * 0.52 * s);
+        secBranch.rotation.z = -Math.cos(forkAng) * 0.92;
+        secBranch.rotation.x = Math.sin(forkAng) * 0.92;
+        g.add(secBranch);
+
+        // 4. Detailed mossy perch pad with bark rim & fern tuft
+        const px = Math.cos(bAng) * bDist;
+        const pz = Math.sin(bAng) * bDist;
+        const perchBark = new THREE.Mesh(SHARED_GEO.cyl8, trunkMat);
+        perchBark.scale.set(0.58 * s, 0.11 * s, 0.58 * s);
+        perchBark.position.set(px, bHeight - 0.05 * s, pz);
+        g.add(perchBark);
+
+        const perchPad = new THREE.Mesh(SHARED_GEO.cyl8, isFrozen ? SHARED_MAT.snowCap : SHARED_MAT.moss);
+        perchPad.scale.set(0.54 * s, 0.13 * s, 0.54 * s);
+        perchPad.position.set(px, bHeight + 0.02 * s, pz);
         g.add(perchPad);
 
+        const perchFern = new THREE.Mesh(SHARED_GEO.cone5, SHARED_MAT.fern);
+        perchFern.scale.set(0.18 * s, 0.28 * s, 0.18 * s);
+        perchFern.position.set(px + Math.cos(bAng) * 0.34 * s, bHeight + 0.14 * s, pz + Math.sin(bAng) * 0.34 * s);
+        g.add(perchFern);
+
+        // 5. Layered foliage crowns & seasonal/species accents
         if (isConifer) {
-          for (let tier = 0; tier < 3; tier++) {
-            const cone = new THREE.Mesh(new THREE.ConeGeometry((1.65 - tier * 0.34) * s, 2.0 * s, 7), leafMat);
-            cone.position.y = (2.5 + tier * 1.1) * s;
+          for (let tier = 0; tier < 4; tier++) {
+            const rad = (1.72 - tier * 0.32) * s;
+            const cone = new THREE.Mesh(SHARED_GEO.cone7, isFrozen ? SHARED_MAT.frostPine : leafMat);
+            cone.scale.set(rad, 1.85 * s, rad);
+            cone.position.y = (2.35 + tier * 0.95) * s;
             cone.castShadow = true;
             g.add(cone);
+            if (isFrozen) {
+              const snow = new THREE.Mesh(SHARED_GEO.cone7, SHARED_MAT.snowCap);
+              snow.scale.set(rad * 0.92, 0.55 * s, rad * 0.92);
+              snow.position.y = (2.78 + tier * 0.95) * s;
+              g.add(snow);
+            } else if (tier < 2) {
+              // Hanging pinecones
+              for (let c = 0; c < 2; c++) {
+                const ca = tier * 2.1 + c * Math.PI + x;
+                const pc = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.pinecone);
+                pc.scale.set(0.11 * s, 0.18 * s, 0.11 * s);
+                pc.position.set(Math.cos(ca) * rad * 0.72, (1.72 + tier * 0.95) * s, Math.sin(ca) * rad * 0.72);
+                g.add(pc);
+              }
+            }
           }
         } else {
-          for (const [bx, by, bz, r] of [
-            [0, 3.45, 0, 1.65],
-            [0.85, 3.0, 0.45, 1.15],
-            [-0.85, 3.05, -0.45, 1.18],
-          ]) {
-            const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(r * s, 1), leafMat);
+          const crownLobes = [
+            [0, 3.65, 0, 1.62, false],
+            [0.88, 3.08, 0.46, 1.16, false],
+            [-0.86, 3.12, -0.48, 1.18, false],
+            [Math.cos(forkAng) * 0.95, 3.15, Math.sin(forkAng) * 0.95, 0.95, true],
+            [0.18, 4.35, -0.15, 1.05, true],
+          ];
+          for (const [bx, by, bz, r, isTop] of crownLobes) {
+            const mat = isFrozen
+              ? isTop
+                ? SHARED_MAT.snowCap
+                : SHARED_MAT.frostPine
+              : variant === "orchard" && isTop
+                ? SHARED_MAT.blossomPink
+                : isTop && leafMat === SHARED_MAT.oakLeaf
+                  ? SHARED_MAT.oakLeafLight
+                  : leafMat;
+            const crown = new THREE.Mesh(SHARED_GEO.dodec1, mat);
+            crown.scale.setScalar(r * s);
             crown.position.set(bx * s, by * s, bz * s);
             crown.castShadow = true;
             g.add(crown);
+          }
+          if (variant === "willow") {
+            // Hanging willow fronds
+            for (let w = 0; w < 6; w++) {
+              const wa = (w / 6) * Math.PI * 2 + z * 0.3;
+              const frond = new THREE.Mesh(SHARED_GEO.cyl6, leafMat);
+              frond.scale.set(0.055 * s, 1.65 * s, 0.055 * s);
+              frond.position.set(Math.cos(wa) * 1.38 * s, 2.15 * s, Math.sin(wa) * 1.38 * s);
+              g.add(frond);
+            }
+          } else if (variant === "orchard") {
+            // Hanging ripe red apples
+            for (let ap = 0; ap < 5; ap++) {
+              const aa = (ap / 5) * Math.PI * 2 + 0.4;
+              const apple = new THREE.Mesh(SHARED_GEO.sphere8, SHARED_MAT.appleRed);
+              apple.scale.setScalar(0.14 * s);
+              apple.position.set(Math.cos(aa) * 1.18 * s, (2.45 + (ap % 2) * 0.45) * s, Math.sin(aa) * 1.18 * s);
+              g.add(apple);
+            }
           }
         }
         worldGroup.add(g);
@@ -1942,54 +2670,58 @@
           z,
           baseY,
           trunkR,
-          perchX: x + Math.cos(bAng) * bDist,
-          perchZ: z + Math.sin(bAng) * bDist,
-          perchY: baseY + bHeight + 0.08 * s,
+          perchX: x + px,
+          perchZ: z + pz,
+          perchY: baseY + bHeight + 0.09 * s,
           scale: s,
         });
+        return g;
       }
 
-      // Build Sacred Moonpool & Fourtrees Great Rock
+      // Build Sacred Moonpool, Fourtrees Great Rock & Bespoke Premade Map Landmarks!
       let moonpoolCrystal = null;
       function buildSacredLandmarks() {
-        const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+        const pm = mapConfig.premadeMap || "fourtrees_classic";
+        const rockMat = pm === "gorge_canyon" ? SHARED_MAT.canyonRock : SHARED_MAT.stone;
+
+        // 1. Central Gathering Rock / Island Oak
         const grY = terrainHeight(0, 0);
-        const greatRock = new THREE.Mesh(new THREE.DodecahedronGeometry(3.3, 1), rockMat);
+        const greatRock = new THREE.Mesh(SHARED_GEO.dodec1, rockMat);
         greatRock.position.set(0, grY + 1.5, 0);
-        greatRock.scale.set(1.25, 0.85, 1.1);
+        greatRock.scale.set(3.3 * 1.25, 3.3 * 0.85, 3.3 * 1.1);
         greatRock.castShadow = true;
         greatRock.receiveShadow = true;
         worldGroup.add(greatRock);
         worldObstacles.push({ kind: "circle", x: 0, z: 0, r: 3.5, topY: 2.35, jumpTop: true });
-        addLandmarkLabel("🌕 Fourtrees (Great Rock · Jump Up!)", 0, grY + 4.3, 0, "landmark");
+        addKeepout(0, 0, 16.5);
+        addLandmarkLabel(
+          pm === "lake_territories" ? "🌕 Gathering Island (Great Rock · Jump Up!)" : "🌕 Fourtrees (Great Rock · Jump Up!)",
+          0,
+          grY + 4.3,
+          0,
+          "landmark"
+        );
 
         const oakOffsets = [
-          { x: 10.2, z: 10.2, col: 0x3f8233, ang: Math.PI * 1.25 },
-          { x: -10.2, z: -10.2, col: 0x3b2f54, ang: Math.PI * 0.25 },
-          { x: 10.2, z: -10.2, col: 0x7a8f38, ang: Math.PI * 0.75 },
-          { x: -10.2, z: 10.2, col: 0x297873, ang: Math.PI * 1.75 },
+          { x: 9.8, z: 9.8, col: 0x3f8233, ang: Math.PI * 1.25 },
+          { x: -9.8, z: -9.8, col: 0x3b2f54, ang: Math.PI * 0.25 },
+          { x: 9.8, z: -9.8, col: 0x7a8f38, ang: Math.PI * 0.75 },
+          { x: -9.8, z: 9.8, col: 0x297873, ang: Math.PI * 1.75 },
         ];
-        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a321f, roughness: 0.9 });
         for (const o of oakOffsets) {
-          addClimbableStylizedTree(o.x, o.z, 1.45, trunkMat, new THREE.MeshStandardMaterial({ color: o.col, roughness: 0.8 }), false, o.ang);
+          addClimbableStylizedTree(
+            o.x,
+            o.z,
+            1.42,
+            SHARED_MAT.darkTrunk,
+            new THREE.MeshStandardMaterial({ color: o.col, roughness: 0.8 }),
+            pm === "frozen_peaks",
+            o.ang
+          );
         }
 
-        // Sunningrocks Bluff (-30, 36)
-        const sunY = terrainHeight(-30, 36);
-        for (const [sx, sy, sz, sr] of [
-          [0, 0.7, 0, 2.2],
-          [-2.2, 0.45, 1.3, 1.45],
-          [2.0, 0.4, -1.2, 1.4],
-        ]) {
-          const slab = new THREE.Mesh(new THREE.DodecahedronGeometry(sr, 0), rockMat);
-          slab.position.set(-30 + sx, sunY + sy, 36 + sz);
-          slab.scale.set(1.25, 0.58, 1.15);
-          slab.castShadow = true;
-          worldGroup.add(slab);
-          worldObstacles.push({ kind: "circle", x: -30 + sx, z: 36 + sz, r: sr * 1.0, topY: sy + sr * 0.6, jumpTop: true });
-        }
-        addLandmarkLabel("☀️ Sunningrocks Bluff", -30, sunY + 2.8, 36, "landmark");
-
+        // 2. Sacred Moonpool Basin (North)
+        addKeepout(MOONPOOL_POS.x, MOONPOOL_POS.z, 16.5);
         const mpGroup = new THREE.Group();
         mpGroup.position.set(MOONPOOL_POS.x, 0, MOONPOOL_POS.z);
 
@@ -2018,16 +2750,16 @@
           const rr = 1.1 + (i % 3) * 0.3;
           const rx = Math.cos(a) * 5.6;
           const rz = Math.sin(a) * 5.6;
-          const pillar = new THREE.Mesh(new THREE.DodecahedronGeometry(rr, 0), stoneRingMat);
+          const pillar = new THREE.Mesh(SHARED_GEO.dodec0, stoneRingMat);
+          pillar.scale.set(rr, rr * 1.6, rr);
           pillar.position.set(rx, terrainHeight(MOONPOOL_POS.x + rx, MOONPOOL_POS.z + rz) + 0.8 + (i % 2) * 0.4, rz);
-          pillar.scale.y = 1.6;
           pillar.castShadow = true;
           mpGroup.add(pillar);
           worldObstacles.push({ kind: "circle", x: MOONPOOL_POS.x + rx, z: MOONPOOL_POS.z + rz, r: rr * 0.88, topY: 2.5 });
         }
 
         moonpoolCrystal = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.75, 0),
+          SHARED_GEO.octa0,
           new THREE.MeshStandardMaterial({
             color: 0xe0f2fe,
             emissive: 0xa855f7,
@@ -2035,6 +2767,7 @@
             roughness: 0.15,
           })
         );
+        moonpoolCrystal.scale.setScalar(0.75);
         moonpoolCrystal.position.set(0, 2.5, -5.6);
         mpGroup.add(moonpoolCrystal);
 
@@ -2044,6 +2777,497 @@
 
         worldGroup.add(mpGroup);
         addLandmarkLabel("✨ Sacred Moonpool (9 Lives)", MOONPOOL_POS.x, 4.2, MOONPOOL_POS.z, "landmark");
+
+        // 3. Bespoke Landmarks for the Active Premade Map
+        if (pm === "fourtrees_classic") {
+          // Sunningrocks Bluff (-30, 36)
+          addKeepout(-30, 36, 9);
+          const sunY = terrainHeight(-30, 36);
+          for (const [sx, sy, sz, sr] of [
+            [0, 0.7, 0, 2.2],
+            [-2.2, 0.45, 1.3, 1.45],
+            [2.0, 0.4, -1.2, 1.4],
+          ]) {
+            const slab = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.stone);
+            slab.position.set(-30 + sx, sunY + sy, 36 + sz);
+            slab.scale.set(sr * 1.25, sr * 0.58, sr * 1.15);
+            slab.castShadow = true;
+            worldGroup.add(slab);
+            worldObstacles.push({ kind: "circle", x: -30 + sx, z: 36 + sz, r: sr, topY: sy + sr * 0.6, jumpTop: true });
+          }
+          addLandmarkLabel("☀️ Sunningrocks Bluff", -30, sunY + 2.8, 36, "landmark");
+
+          // Ancient Owl Tree (34, 28)
+          addKeepout(34, 28, 8.5);
+          const owlGrp = addClimbableStylizedTree(34, 28, 2.2, SHARED_MAT.darkTrunk, SHARED_MAT.oakLeaf, false, Math.PI * 1.15);
+          const owlHollow = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.cavityDark);
+          owlHollow.scale.set(0.55, 0.25, 0.55);
+          owlHollow.rotation.x = Math.PI / 2;
+          owlHollow.position.set(0, 3.35, 0.75);
+          owlGrp.add(owlHollow);
+          for (const side of [-1, 1]) {
+            const owlEye = new THREE.Mesh(SHARED_GEO.sphere8, SHARED_MAT.lanternGlow);
+            owlEye.scale.setScalar(0.08);
+            owlEye.position.set(side * 0.16, 3.42, 0.88);
+            owlGrp.add(owlEye);
+          }
+          addLandmarkLabel("🦉 Ancient Owl Tree (Climb [E]!)", 34, terrainHeight(34, 28) + 8.5, 28, "landmark");
+
+          // Carrionplace Stone Ruins (-46, -36)
+          addKeepout(-46, -36, 11);
+          const ry = terrainHeight(-46, -36);
+          const ruinGrp = new THREE.Group();
+          ruinGrp.position.set(-46, ry, -36);
+          const wallDefs = [
+            { x: 0, z: -4.2, hx: 4.4, hz: 0.45, h: 1.55 },
+            { x: -4.2, z: 0.4, hx: 0.45, hz: 3.8, h: 1.3 },
+            { x: 4.2, z: -0.8, hx: 0.45, hz: 2.8, h: 1.15 },
+          ];
+          for (const w of wallDefs) {
+            const wm = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.brick);
+            wm.scale.set(w.hx * 2, w.h, w.hz * 2);
+            wm.position.set(w.x, w.h * 0.5, w.z);
+            wm.castShadow = true;
+            ruinGrp.add(wm);
+            const cap = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.copingStone);
+            cap.scale.set(w.hx * 2 + 0.12, 0.14, w.hz * 2 + 0.12);
+            cap.position.set(w.x, w.h + 0.05, w.z);
+            ruinGrp.add(cap);
+            worldObstacles.push({ kind: "obb", x: -46 + w.x, z: -36 + w.z, cos: 1, sin: 0, hx: w.hx, hz: w.hz, topY: w.h + 0.12, jumpTop: true });
+          }
+          for (let b = 0; b < 5; b++) {
+            const bone = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.boneWhite);
+            bone.scale.set(0.06, 0.65, 0.06);
+            bone.rotation.set(Math.PI / 2, b * 1.1, 0.3);
+            bone.position.set((b - 2) * 1.1, 0.1, (b % 2) * 1.2);
+            ruinGrp.add(bone);
+          }
+          worldGroup.add(ruinGrp);
+          addLandmarkLabel("🏚️ Carrionplace Ruins", -46, ry + 2.8, -36, "landmark");
+        } else if (pm === "lake_territories") {
+          // Twoleg Wooden Boat Pier & Rowboat (-24, 52) extending out into Moonlake
+          addKeepout(-24, 52, 11);
+          const pierYaw = Math.atan2(24, -52); // points toward lake center (0,0)
+          const py = terrainHeight(-24, 52);
+          const pierGrp = new THREE.Group();
+          pierGrp.position.set(-24, 0, 52);
+          pierGrp.rotation.y = pierYaw;
+          const deckY = Math.max(0.55, py + 0.12);
+          for (let i = 0; i < 16; i++) {
+            const lz = i * 0.85;
+            const pl = new THREE.Mesh(SHARED_GEO.unitBox, i % 2 === 0 ? SHARED_MAT.timber : SHARED_MAT.darkTimber);
+            pl.scale.set(3.2, 0.12, 0.72);
+            pl.position.set(0, deckY, lz);
+            pl.castShadow = true;
+            pl.receiveShadow = true;
+            pierGrp.add(pl);
+            if (i % 3 === 0) {
+              for (const sx of [-1.35, 1.35]) {
+                const post = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.darkTimber);
+                post.scale.set(0.16, deckY + 0.9, 0.16);
+                post.position.set(sx, (deckY - 0.5) * 0.5, lz);
+                pierGrp.add(post);
+              }
+            }
+          }
+          addBridgeLanternPost(pierGrp, 1.38, deckY, 12.6);
+          addBridgeLanternPost(pierGrp, -1.38, deckY, 1.2);
+          // Moored Wooden Rowboat bobbing beside the pier head!
+          const boat = new THREE.Group();
+          boat.position.set(3.1, -0.02, 11.2);
+          boat.rotation.y = 0.28;
+          const hull = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.timber);
+          hull.scale.set(0.95, 3.4, 0.48);
+          hull.rotation.x = Math.PI / 2;
+          hull.position.y = 0.18;
+          boat.add(hull);
+          const boatInside = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.darkTimber);
+          boatInside.scale.set(1.25, 0.14, 2.5);
+          boatInside.position.y = 0.28;
+          boat.add(boatInside);
+          for (const tz of [-0.65, 0.15, 0.85]) {
+            const seat = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.heartwood);
+            seat.scale.set(1.45, 0.08, 0.32);
+            seat.position.set(0, 0.38, tz);
+            boat.add(seat);
+          }
+          for (const side of [-1, 1]) {
+            const oar = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.heartwood);
+            oar.scale.set(0.045, 2.4, 0.045);
+            oar.rotation.x = Math.PI / 2 + 0.15;
+            oar.rotation.z = side * 0.25;
+            oar.position.set(side * 0.78, 0.44, 0.1);
+            boat.add(oar);
+          }
+          pierGrp.add(boat);
+          worldGroup.add(pierGrp);
+          const midDist = 6.4;
+          const midX = -24 + Math.sin(pierYaw) * midDist;
+          const midZ = 52 + Math.cos(pierYaw) * midDist;
+          worldObstacles.push({
+            kind: "obb",
+            x: midX,
+            z: midZ,
+            cos: Math.cos(pierYaw),
+            sin: Math.sin(pierYaw),
+            hx: 1.65,
+            hz: 6.8,
+            topY: Math.max(0.4, deckY - terrainHeight(midX, midZ) + 0.1),
+            jumpTop: true,
+          });
+          addLandmarkLabel("🛶 Twoleg Boat Pier & Rowboat", midX, deckY + 2.4, midZ, "landmark");
+
+          // Horseplace Barn Ruins & Haybales (56, -44)
+          addKeepout(56, -44, 13);
+          buildStylizedBarnAndHaybales(56, -44, true, "🐴 Horseplace Barn Ruins & Haybales");
+        } else if (pm === "gorge_canyon") {
+          // High Eagle Crag (38, -36) — stair-stepped parkour spire!
+          addKeepout(38, -36, 11);
+          const cy = terrainHeight(38, -36);
+          const cragTiers = [
+            { dx: -2.4, dz: 2.2, r: 2.4, h: 1.15 },
+            { dx: 0.4, dz: 1.6, r: 2.5, h: 2.25 },
+            { dx: 0.0, dz: -0.6, r: 2.8, h: 3.35 },
+          ];
+          for (const t of cragTiers) {
+            const rock = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.canyonRock);
+            rock.scale.set(t.r * 1.15, t.h * 0.65, t.r * 1.1);
+            rock.position.set(38 + t.dx, cy + t.h * 0.52, -36 + t.dz);
+            rock.castShadow = true;
+            rock.receiveShadow = true;
+            worldGroup.add(rock);
+            worldObstacles.push({ kind: "circle", x: 38 + t.dx, z: -36 + t.dz, r: t.r * 0.98, topY: t.h, jumpTop: true });
+          }
+          const eyrie = new THREE.Mesh(SHARED_GEO.archRib, SHARED_MAT.darkTimber);
+          eyrie.scale.set(1.1, 1.1, 1.4);
+          eyrie.rotation.x = Math.PI / 2;
+          eyrie.position.set(38, cy + 3.45, -36.6);
+          worldGroup.add(eyrie);
+          addLandmarkLabel("🦅 High Eagle Crag (Jump Up!)", 38, cy + 5.2, -36, "landmark");
+
+          // Whispering Gorge Cave (-36, 34)
+          addKeepout(-36, 34, 11);
+          const vy = terrainHeight(-36, 34);
+          const caveGrp = new THREE.Group();
+          caveGrp.position.set(-36, vy, 34);
+          caveGrp.rotation.y = Math.PI * 0.25;
+          const shell = new THREE.Mesh(SHARED_GEO.dome10, SHARED_MAT.canyonRock);
+          shell.scale.set(4.6, 3.4, 4.4);
+          shell.castShadow = true;
+          caveGrp.add(shell);
+          const mouth = new THREE.Mesh(SHARED_GEO.cyl12, SHARED_MAT.cavityDark);
+          mouth.scale.set(1.85, 0.7, 1.85);
+          mouth.rotation.x = Math.PI / 2;
+          mouth.position.set(0, 1.15, 3.75);
+          caveGrp.add(mouth);
+          for (let s = -2; s <= 2; s++) {
+            const stal = new THREE.Mesh(SHARED_GEO.cone5, s % 2 === 0 ? SHARED_MAT.iceCrystal : SHARED_MAT.canyonRock);
+            stal.scale.set(0.18, 0.72, 0.18);
+            stal.rotation.x = Math.PI;
+            stal.position.set(s * 0.58, 2.05 - Math.abs(s) * 0.15, 3.85);
+            caveGrp.add(stal);
+          }
+          worldGroup.add(caveGrp);
+          worldObstacles.push({ kind: "circle", x: -36, z: 34, r: 4.1, topY: 3.25, jumpTop: true });
+          addLandmarkLabel("🔮 Whispering Gorge Cave", -36, vy + 4.5, 34, "landmark");
+        } else if (pm === "frozen_peaks") {
+          // 1. Glacier Ice-Arch over northern river
+          const archX = riverCenterX(-26);
+          const archGrp = new THREE.Group();
+          archGrp.position.set(archX, 0, -26);
+          for (let seg = -6; seg <= 6; seg++) {
+            const t = seg / 6;
+            const shard = new THREE.Mesh(SHARED_GEO.octa0, seg % 2 === 0 ? SHARED_MAT.iceFloe : SHARED_MAT.iceCrystal);
+            shard.scale.set(0.95, 1.35, 0.85);
+            shard.position.set(t * 7.2, Math.cos(t * Math.PI * 0.5) * 5.2 + 0.4, (seg % 2) * 0.25);
+            shard.rotation.z = -t * 0.85;
+            archGrp.add(shard);
+          }
+          worldGroup.add(archGrp);
+          addLandmarkLabel("❄️ Glacier Ice-Arch", archX, 6.8, -26, "landmark");
+
+          // 2. Frozen Crystal Waterfall (-34, -46)
+          addKeepout(-34, -46, 11);
+          const fy = terrainHeight(-34, -46);
+          const wfGrp = new THREE.Group();
+          wfGrp.position.set(-34, fy, -46);
+          const cliff = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.slate);
+          cliff.scale.set(4.5, 4.8, 3.2);
+          cliff.position.set(0, 2.2, -1.8);
+          cliff.castShadow = true;
+          wfGrp.add(cliff);
+          const snowTop = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.snowCap);
+          snowTop.scale.set(4.1, 1.1, 2.8);
+          snowTop.position.set(0, 4.6, -1.8);
+          wfGrp.add(snowTop);
+          for (let c = -2; c <= 2; c++) {
+            const sheet = new THREE.Mesh(SHARED_GEO.cyl8, c % 2 === 0 ? SHARED_MAT.iceFloe : SHARED_MAT.iceCrystal);
+            sheet.scale.set(0.58, 4.5, 0.42);
+            sheet.position.set(c * 0.82, 2.25, 0.35 + (c % 2) * 0.18);
+            sheet.rotation.x = 0.16;
+            wfGrp.add(sheet);
+            const icicle = new THREE.Mesh(SHARED_GEO.cone5, SHARED_MAT.iceCrystal);
+            icicle.scale.set(0.28, 1.35, 0.28);
+            icicle.rotation.x = Math.PI;
+            icicle.position.set(c * 0.85, 3.8, 0.85);
+            wfGrp.add(icicle);
+          }
+          worldGroup.add(wfGrp);
+          worldObstacles.push({ kind: "circle", x: -34, z: -47.6, r: 3.9, topY: 4.8, jumpTop: true });
+          addLandmarkLabel("🧊 Frozen Crystal Waterfall", -34, fy + 5.8, -46, "landmark");
+
+          // 3. Frost Monoliths (42, -38)
+          addKeepout(42, -38, 9);
+          const my = terrainHeight(42, -38);
+          for (let m = 0; m < 6; m++) {
+            const ma = (m / 6) * Math.PI * 2;
+            const mx = 42 + Math.cos(ma) * 4.8;
+            const mz = -38 + Math.sin(ma) * 4.8;
+            const mono = new THREE.Mesh(SHARED_GEO.octa0, m % 2 === 0 ? SHARED_MAT.iceCrystal : SHARED_MAT.slate);
+            const mh = 1.9 + (m % 3) * 0.55;
+            mono.scale.set(0.75, mh, 0.65);
+            mono.position.set(mx, terrainHeight(mx, mz) + mh * 0.62, mz);
+            mono.castShadow = true;
+            worldGroup.add(mono);
+            worldObstacles.push({ kind: "circle", x: mx, z: mz, r: 0.78, topY: mh * 1.1 });
+          }
+          addLandmarkLabel("💠 Frost Monoliths", 42, my + 4.0, -38, "landmark");
+
+          // 4. Steaming Hot-Spring Hollow (32, 32)
+          addKeepout(32, 32, 10.5);
+          const sy = terrainHeight(32, 32);
+          const hsGrp = new THREE.Group();
+          hsGrp.position.set(32, sy, 32);
+          const thermalPool = new THREE.Mesh(
+            SHARED_GEO.cyl12,
+            new THREE.MeshStandardMaterial({
+              color: 0x2dd4bf,
+              emissive: 0x0d9488,
+              emissiveIntensity: 0.75,
+              roughness: 0.14,
+            })
+          );
+          thermalPool.scale.set(4.6, 0.08, 4.6);
+          thermalPool.position.y = 0.05;
+          hsGrp.add(thermalPool);
+          for (let r = 0; r < 11; r++) {
+            const ra = (r / 11) * Math.PI * 2;
+            if (Math.abs(ra - Math.PI * 1.25) < 0.45) continue;
+            const bx = Math.cos(ra) * 5.0;
+            const bz = Math.sin(ra) * 5.0;
+            const bld = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.stone);
+            const br = 0.95 + (r % 2) * 0.35;
+            bld.scale.set(br * 1.15, br * 0.75, br);
+            bld.position.set(bx, br * 0.45, bz);
+            hsGrp.add(bld);
+            worldObstacles.push({ kind: "circle", x: 32 + bx, z: 32 + bz, r: br * 0.95, topY: br * 0.85, jumpTop: true });
+          }
+          worldGroup.add(hsGrp);
+          addLandmarkLabel("♨️ Steaming Hot-Spring Hollow", 32, sy + 2.8, 32, "landmark");
+        } else if (pm === "twoleg_fringe") {
+          // 1. Cracked Thunderpath Dashes & Stone Culvert (-17, 26)
+          const dashMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.8 });
+          for (let dz = MOONPOOL_POS.z + 26; dz < WORLD_HALF - 10; dz += 9) {
+            const dMesh = new THREE.Mesh(SHARED_GEO.unitBox, dashMat);
+            dMesh.scale.set(0.24, 0.03, 3.2);
+            dMesh.position.set(-17, terrainHeight(-17, dz) + 0.02, dz);
+            worldGroup.add(dMesh);
+          }
+          addKeepout(-17, 26, 9.5);
+          const culY = terrainHeight(-17, 26);
+          const culGrp = new THREE.Group();
+          culGrp.position.set(-17, culY, 26);
+          for (const side of [-1, 1]) {
+            const wall = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.stone);
+            wall.scale.set(1.1, 1.35, 5.4);
+            wall.position.set(side * 4.5, 0.55, 0);
+            wall.castShadow = true;
+            culGrp.add(wall);
+            const cap = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.copingStone);
+            cap.scale.set(1.3, 0.16, 5.6);
+            cap.position.set(side * 4.5, 1.26, 0);
+            culGrp.add(cap);
+            const pipe = new THREE.Mesh(SHARED_GEO.cyl12, SHARED_MAT.cavityDark);
+            pipe.scale.set(0.85, 0.3, 0.85);
+            pipe.rotation.z = Math.PI / 2;
+            pipe.position.set(side * 5.0, 0.35, 0);
+            culGrp.add(pipe);
+            worldObstacles.push({ kind: "obb", x: -17 + side * 4.5, z: 26, cos: 1, sin: 0, hx: 0.62, hz: 2.75, topY: 1.35, jumpTop: true });
+          }
+          worldGroup.add(culGrp);
+          addLandmarkLabel("🛣️ Thunderpath Stone Culvert", -17, culY + 2.6, 26, "landmark");
+
+          // 2. Old Red Wooden Barn & Jumpable Haybale Stack (46, -36)
+          addKeepout(46, -36, 15);
+          buildStylizedBarnAndHaybales(46, -36, false, "🏚️ Old Red Barn & Haybales (Jump Up!)");
+
+          // 3. Brick Garden Wall Maze & Catmint Planter Beds (38, 38)
+          addKeepout(38, 38, 14.5);
+          const gy = terrainHeight(38, 38);
+          const gGrp = new THREE.Group();
+          gGrp.position.set(38, gy, 38);
+          const brickWalls = [
+            { x: 0, z: -7.2, hx: 6.8, hz: 0.44, h: 1.42 },
+            { x: -6.8, z: -0.4, hx: 0.44, hz: 6.4, h: 1.42 },
+            { x: 6.8, z: 0.6, hx: 0.44, hz: 5.8, h: 1.42 },
+            { x: -1.8, z: 1.4, hx: 3.2, hz: 0.42, h: 1.25 },
+            { x: 2.6, z: 6.6, hx: 4.2, hz: 0.44, h: 1.35 },
+          ];
+          for (const w of brickWalls) {
+            const bm = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.brick);
+            bm.scale.set(w.hx * 2, w.h, w.hz * 2);
+            bm.position.set(w.x, w.h * 0.5, w.z);
+            bm.castShadow = true;
+            bm.receiveShadow = true;
+            gGrp.add(bm);
+            const cap = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.copingStone);
+            cap.scale.set(w.hx * 2 + 0.16, 0.14, w.hz * 2 + 0.16);
+            cap.position.set(w.x, w.h + 0.06, w.z);
+            gGrp.add(cap);
+            worldObstacles.push({ kind: "obb", x: 38 + w.x, z: 38 + w.z, cos: 1, sin: 0, hx: w.hx, hz: w.hz, topY: w.h + 0.13, jumpTop: true });
+          }
+          // Catmint Planter Beds
+          for (const [px, pz] of [
+            [-3.2, -3.4],
+            [3.2, -3.4],
+            [3.0, 3.2],
+          ]) {
+            const bed = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.darkTimber);
+            bed.scale.set(3.2, 0.46, 2.0);
+            bed.position.set(px, 0.23, pz);
+            gGrp.add(bed);
+            for (let c = -1; c <= 1; c++) {
+              const bush = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.catmint);
+              bush.scale.set(0.52, 0.62, 0.52);
+              bush.position.set(px + c * 0.85, 0.68, pz + (c % 2) * 0.25);
+              gGrp.add(bush);
+            }
+            worldObstacles.push({ kind: "obb", x: 38 + px, z: 38 + pz, cos: 1, sin: 0, hx: 1.6, hz: 1.0, topY: 0.52, jumpTop: true });
+          }
+          worldGroup.add(gGrp);
+          addLandmarkLabel("🌿 Brick Garden & Catmint Planters", 38, gy + 3.0, 38, "landmark");
+
+          // 4. Apple Orchard (22, 54)
+          addKeepout(22, 54, 13);
+          for (const [ox, oz] of [
+            [16, 49],
+            [28, 49],
+            [16, 59],
+            [28, 59],
+          ]) {
+            addClimbableStylizedTree(ox, oz, 1.08, SHARED_MAT.oakTrunk, SHARED_MAT.blossomLeaf, false, null, "orchard");
+          }
+          const crateY = terrainHeight(22, 54);
+          const crate = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.timber);
+          crate.scale.set(1.6, 0.95, 1.3);
+          crate.position.set(22, crateY + 0.48, 54);
+          crate.castShadow = true;
+          worldGroup.add(crate);
+          for (let a = 0; a < 5; a++) {
+            const ap = new THREE.Mesh(SHARED_GEO.sphere8, SHARED_MAT.appleRed);
+            ap.scale.setScalar(0.16);
+            ap.position.set(21.6 + a * 0.2, crateY + 1.02, 53.8 + (a % 2) * 0.35);
+            worldGroup.add(ap);
+          }
+          worldObstacles.push({ kind: "obb", x: 22, z: 54, cos: 1, sin: 0, hx: 0.82, hz: 0.68, topY: 0.98, jumpTop: true });
+          addLandmarkLabel("🍎 Twoleg Apple Orchard", 22, crateY + 3.4, 54, "landmark");
+        }
+      }
+
+      function buildStylizedBarnAndHaybales(bx, bz, isRuined, labelText) {
+        const by = terrainHeight(bx, bz);
+        const bg = new THREE.Group();
+        bg.position.set(bx, by, bz);
+
+        // Golden straw barn floor
+        const strawFloor = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.straw);
+        strawFloor.scale.set(8.6, 0.08, 10.6);
+        strawFloor.position.y = 0.04;
+        strawFloor.receiveShadow = true;
+        bg.add(strawFloor);
+
+        const wallH = isRuined ? 2.5 : 3.6;
+        // Left, Right & Back Red Wooden Barn Walls (leaving +Z doorway wide open for cats!)
+        const walls = [
+          { x: -4.4, z: 0, hx: 0.35, hz: 5.5, h: wallH },
+          { x: 4.4, z: 0, hx: 0.35, hz: 5.5, h: wallH },
+          { x: 0, z: -5.3, hx: 4.7, hz: 0.35, h: wallH },
+          { x: -3.0, z: 5.3, hx: 1.65, hz: 0.35, h: wallH },
+          { x: 3.0, z: 5.3, hx: 1.65, hz: 0.35, h: wallH },
+        ];
+        for (const w of walls) {
+          const wm = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.barnRed);
+          wm.scale.set(w.hx * 2, w.h, w.hz * 2);
+          wm.position.set(w.x, w.h * 0.5, w.z);
+          wm.castShadow = true;
+          wm.receiveShadow = true;
+          bg.add(wm);
+          const trim = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.barnTrim);
+          trim.scale.set(w.hx * 2 + 0.08, 0.16, w.hz * 2 + 0.08);
+          trim.position.set(w.x, w.h, w.z);
+          bg.add(trim);
+          worldObstacles.push({ kind: "obb", x: bx + w.x, z: bz + w.z, cos: 1, sin: 0, hx: w.hx, hz: w.hz, topY: w.h + 0.1, jumpTop: isRuined });
+        }
+
+        if (!isRuined) {
+          // White X-braced trim on barn flanks + pitched dark slate gambrel roof
+          for (const sx of [-1, 1]) {
+            for (const tilt of [-0.62, 0.62]) {
+              const brace = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.barnTrim);
+              brace.scale.set(0.1, 3.8, 0.22);
+              brace.position.set(sx * 4.78, 1.85, 0);
+              brace.rotation.x = tilt;
+              bg.add(brace);
+            }
+            const roofSlope = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.slate);
+            roofSlope.scale.set(5.8, 0.22, 11.6);
+            roofSlope.position.set(sx * 2.45, 4.75, 0);
+            roofSlope.rotation.z = -sx * 0.52;
+            roofSlope.castShadow = true;
+            bg.add(roofSlope);
+          }
+          // Hayloft beam & glowing lantern over barn gate
+          const lintel = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.barnRed);
+          lintel.scale.set(3.2, 1.1, 0.6);
+          lintel.position.set(0, 3.1, 5.3);
+          bg.add(lintel);
+          addBridgeLanternPost(bg, 1.45, 2.4, 5.65);
+        } else {
+          // Exposed weathered rafters on Horseplace ruins
+          for (let r = -3; r <= 3; r += 2) {
+            const beam = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.darkTimber);
+            beam.scale.set(9.2, 0.22, 0.24);
+            beam.position.set(0, wallH + 0.15, r * 1.4);
+            bg.add(beam);
+          }
+        }
+
+        // Stair-stepped Jumpable Golden Haybales (inside & beside barn!)
+        const bales = [
+          { x: 6.4, z: 2.6, hx: 1.25, hz: 0.95, h: 1.0 },
+          { x: 6.4, z: 0.3, hx: 1.35, hz: 1.1, h: 1.9 },
+          { x: 6.2, z: -2.1, hx: 1.35, hz: 1.15, h: 2.75 },
+          { x: -2.4, z: -3.2, hx: 1.2, hz: 0.9, h: 1.05 },
+        ];
+        for (const b of bales) {
+          const bale = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.haybale);
+          bale.scale.set(b.hx * 2, b.h, b.hz * 2);
+          bale.position.set(b.x, b.h * 0.5, b.z);
+          bale.castShadow = true;
+          bale.receiveShadow = true;
+          bg.add(bale);
+          // Twine bindings
+          for (const tx of [-b.hx * 0.55, b.hx * 0.55]) {
+            const twine = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.darkTimber);
+            twine.scale.set(0.08, b.h + 0.04, b.hz * 2 + 0.04);
+            twine.position.set(b.x + tx, b.h * 0.5, b.z);
+            bg.add(twine);
+          }
+          worldObstacles.push({ kind: "obb", x: bx + b.x, z: bz + b.z, cos: 1, sin: 0, hx: b.hx, hz: b.hz, topY: b.h, jumpTop: true });
+        }
+
+        worldGroup.add(bg);
+        addLandmarkLabel(labelText, bx, by + (isRuined ? 3.8 : 6.2), bz, "landmark");
       }
       buildSacredLandmarks();
 
@@ -2055,26 +3279,48 @@
           return (seed - 1) / 2147483646;
         };
 
-        const oakTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3d24, roughness: 0.9 });
-        const oakLeafMat = new THREE.MeshStandardMaterial({ color: 0x3b7a2e, roughness: 0.82 });
-        const pineTrunkMat = new THREE.MeshStandardMaterial({ color: 0x2c1e16, roughness: 0.92 });
-        const pineLeafMat = new THREE.MeshStandardMaterial({ color: 0x173328, roughness: 0.88 });
-        const heatherMat = new THREE.MeshStandardMaterial({ color: 0x9d4edd, roughness: 0.85 });
-        const moorRockMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 });
-        const willowLeafMat = new THREE.MeshStandardMaterial({ color: 0x348c78, roughness: 0.8 });
-        const reedMat = new THREE.MeshStandardMaterial({ color: 0x527946, roughness: 0.85 });
+        const pm = mapConfig.premadeMap || "fourtrees_classic";
+        const isFrozen = pm === "frozen_peaks";
+        const isGorge = pm === "gorge_canyon";
+        const isTwoleg = pm === "twoleg_fringe";
+        const heatherMat = new THREE.MeshStandardMaterial({ color: isFrozen ? 0xcbd5e1 : 0x9d4edd, roughness: 0.85 });
+        const reedMat = new THREE.MeshStandardMaterial({ color: isFrozen ? 0x94a3b8 : 0x527946, roughness: 0.85 });
         const cattailMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+        const rockMat = isGorge ? SHARED_MAT.canyonRock : isFrozen ? SHARED_MAT.slate : SHARED_MAT.moorRock;
 
         function isClearSpot(x, z) {
           if (Math.hypot(x, z) < 16.5) return false;
-          if (Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 16) return false;
-          if (Math.hypot(x - -30, z - 36) < 8) return false;
+          if (Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 16.5) return false;
+          if (isInsideKeepout(x, z, 2.0)) return false;
+          if (isTwoleg && Math.abs(x + 17) < 6.4) return false;
           for (const c of Object.values(CLANS)) {
-            if (Math.hypot(x - c.camp.x, z - c.camp.z) < 18) return false;
+            if (Math.hypot(x - c.camp.x, z - c.camp.z) < 18.5) return false;
           }
           if (isWaterAt(x, z) || isBridgeAt(x, z)) return false;
           return true;
         }
+
+        const addDetailedBoulder = (x, z, rr) => {
+          const y = terrainHeight(x, z);
+          const rg = new THREE.Group();
+          rg.position.set(x, y, z);
+          const main = new THREE.Mesh(SHARED_GEO.dodec0, rockMat);
+          main.scale.set(rr * 1.25, rr * 0.72, rr * 1.05);
+          main.position.y = rr * 0.42;
+          main.castShadow = true;
+          main.receiveShadow = true;
+          rg.add(main);
+          const sub = new THREE.Mesh(SHARED_GEO.dodec0, rockMat);
+          sub.scale.set(rr * 0.65, rr * 0.42, rr * 0.58);
+          sub.position.set(rr * 0.68, rr * 0.22, rr * 0.35);
+          rg.add(sub);
+          const cap = new THREE.Mesh(SHARED_GEO.dodec0, isFrozen ? SHARED_MAT.snowCap : SHARED_MAT.moss);
+          cap.scale.set(rr * 0.82, rr * 0.2, rr * 0.72);
+          cap.position.set(0, rr * 0.74, 0);
+          rg.add(cap);
+          worldGroup.add(rg);
+          worldObstacles.push({ kind: "circle", x, z, r: rr * 1.0, topY: rr * 0.92, jumpTop: true });
+        };
 
         const span = WORLD_HALF - 16;
         const folMult = (mapConfig.foliage === "light" ? 0.58 : mapConfig.foliage === "lush" ? 1.55 : 1.0) * (mapConfig.mapRule === "builders_frontier" ? 1.25 : 1.0);
@@ -2085,16 +3331,20 @@
           const x = 10 + rand() * span;
           const z = 10 + rand() * span;
           if (!isClearSpot(x, z)) continue;
-          if (rand() < 0.85) {
-            addClimbableStylizedTree(x, z, 0.85 + rand() * 0.5, oakTrunkMat, oakLeafMat, false);
+          if (rand() < (isGorge ? 0.65 : 0.85)) {
+            const isApple = isTwoleg && rand() < 0.32;
+            addClimbableStylizedTree(
+              x,
+              z,
+              0.85 + rand() * 0.5,
+              SHARED_MAT.oakTrunk,
+              isApple ? SHARED_MAT.blossomLeaf : SHARED_MAT.oakLeaf,
+              isFrozen && rand() < 0.6,
+              null,
+              isApple ? "orchard" : "oak"
+            );
           } else {
-            const rr = 1.15 + rand() * 0.65;
-            const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rr, 0), moorRockMat);
-            rock.position.set(x, terrainHeight(x, z) + rr * 0.4, z);
-            rock.scale.set(1.2, 0.7, 1.05);
-            rock.castShadow = true;
-            worldGroup.add(rock);
-            worldObstacles.push({ kind: "circle", x, z, r: rr * 0.95, topY: rr * 0.9, jumpTop: true });
+            addDetailedBoulder(x, z, 1.15 + rand() * 0.65);
           }
         }
 
@@ -2103,7 +3353,8 @@
           const x = -(10 + rand() * span);
           const z = -(10 + rand() * span);
           if (!isClearSpot(x, z)) continue;
-          addClimbableStylizedTree(x, z, 0.88 + rand() * 0.55, pineTrunkMat, pineLeafMat, true);
+          if (isGorge && rand() < 0.24) addDetailedBoulder(x, z, 1.3 + rand() * 0.7);
+          else addClimbableStylizedTree(x, z, 0.88 + rand() * 0.55, SHARED_MAT.darkTrunk, SHARED_MAT.pineLeaf, true);
         }
 
         // WindClan (NE)
@@ -2113,30 +3364,25 @@
           if (!isClearSpot(x, z)) continue;
           const y = terrainHeight(x, z);
           const roll = rand();
-          if (roll < 0.58) {
-            const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65 + rand() * 0.45, 0), heatherMat);
+          if (roll < 0.54) {
+            const bush = new THREE.Mesh(SHARED_GEO.dodec0, heatherMat);
+            const br = 0.65 + rand() * 0.45;
+            bush.scale.set(br, br * 0.65, br);
             bush.position.set(x, y + 0.3, z);
-            bush.scale.y = 0.65;
             bush.castShadow = true;
             worldGroup.add(bush);
           } else if (roll < 0.85) {
-            const rr = 1.3 + rand() * 0.75;
-            const tor = new THREE.Mesh(new THREE.DodecahedronGeometry(rr, 0), moorRockMat);
-            tor.position.set(x, y + rr * 0.42, z);
-            tor.scale.set(1.3, 0.75, 1.0);
-            tor.castShadow = true;
-            tor.receiveShadow = true;
-            worldGroup.add(tor);
-            worldObstacles.push({ kind: "circle", x, z, r: rr * 1.02, topY: rr * 0.95, jumpTop: true });
+            addDetailedBoulder(x, z, 1.3 + rand() * 0.75);
           } else {
-            addClimbableStylizedTree(x, z, 0.78 + rand() * 0.3, oakTrunkMat, oakLeafMat, false);
+            addClimbableStylizedTree(x, z, 0.78 + rand() * 0.3, SHARED_MAT.oakTrunk, SHARED_MAT.oakLeaf, isFrozen);
           }
         }
 
         // Twoleg Split-Rail Wooden Fence Ruins
-        for (let f = 0; f < 6; f++) {
+        const fenceCount = isTwoleg ? 11 : 6;
+        for (let f = 0; f < fenceCount; f++) {
           const fx = (f % 2 === 0 ? 1 : -1) * (28 + rand() * (span * 0.65));
-          const fz = (f < 3 ? -1 : 1) * (24 + rand() * (span * 0.65));
+          const fz = (f < fenceCount / 2 ? -1 : 1) * (24 + rand() * (span * 0.65));
           if (!isClearSpot(fx, fz)) continue;
           const fy = terrainHeight(fx, fz);
           const yaw = rand() * Math.PI;
@@ -2144,19 +3390,21 @@
           fg.position.set(fx, fy, fz);
           fg.rotation.y = yaw;
           for (const px of [-2.2, 0, 2.2]) {
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 1.3, 6), oakTrunkMat);
+            const post = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.oakTrunk);
+            post.scale.set(0.15, 1.3, 0.15);
             post.position.set(px, 0.62, 0);
             post.castShadow = true;
             fg.add(post);
           }
           for (const ry of [0.45, 0.92]) {
-            const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 4.8, 6), oakTrunkMat);
+            const rail = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.timber);
+            rail.scale.set(0.085, 4.8, 0.085);
             rail.rotation.z = Math.PI / 2;
             rail.position.set(0, ry, 0);
             fg.add(rail);
           }
           worldGroup.add(fg);
-          worldObstacles.push({ kind: "obb", x: fx, z: fz, cos: Math.cos(yaw), sin: Math.sin(yaw), hx: 2.45, hz: 0.28, topY: 1.18 });
+          worldObstacles.push({ kind: "obb", x: fx, z: fz, cos: Math.cos(yaw), sin: Math.sin(yaw), hx: 2.45, hz: 0.28, topY: 1.18, jumpTop: true });
         }
 
         // RiverClan (SW)
@@ -2167,33 +3415,29 @@
           const y = terrainHeight(x, z);
           const roll = rand();
           if (roll < 0.5) {
-            addClimbableStylizedTree(x, z, 0.82 + rand() * 0.4, oakTrunkMat, willowLeafMat, false);
+            addClimbableStylizedTree(x, z, 0.82 + rand() * 0.4, SHARED_MAT.oakTrunk, SHARED_MAT.willowLeaf, isFrozen, null, "willow");
           } else if (roll < 0.86) {
             const reeds = new THREE.Group();
             reeds.position.set(x, y, z);
             for (let r = 0; r < 4; r++) {
-              const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.25, 5), reedMat);
+              const stalk = new THREE.Mesh(SHARED_GEO.cyl6, reedMat);
+              stalk.scale.set(0.045, 1.25, 0.045);
               stalk.position.set((r - 1.5) * 0.22, 0.6, (r % 2) * 0.2);
               reeds.add(stalk);
-              const top = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.28, 5), cattailMat);
+              const top = new THREE.Mesh(SHARED_GEO.cyl6, cattailMat);
+              top.scale.set(0.08, 0.28, 0.08);
               top.position.set((r - 1.5) * 0.22, 1.1, (r % 2) * 0.2);
               reeds.add(top);
             }
             worldGroup.add(reeds);
           } else {
-            const rr = 1.1 + rand() * 0.55;
-            const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rr, 0), moorRockMat);
-            rock.position.set(x, y + rr * 0.35, z);
-            rock.scale.set(1.3, 0.6, 1.1);
-            rock.castShadow = true;
-            worldGroup.add(rock);
-            worldObstacles.push({ kind: "circle", x, z, r: rr * 0.95, topY: rr * 0.8, jumpTop: true });
+            addDetailedBoulder(x, z, 1.1 + rand() * 0.55);
           }
         }
       }
       buildTerritoryScenery();
 
-      // Rich Terrain Micro-Details (Grass Tufts, Wildflowers, Lily Pads, Pebbles) & Ambient Small Creatures
+      // Rich Terrain Micro-Details (Grass Tufts, Wildflowers, Lily Pads, Steam) & Ambient Small Creatures
       const ambientCritters = [];
       function buildTerrainDetailsAndCritters() {
         let seed = 7711;
@@ -2201,12 +3445,15 @@
           seed = (seed * 16807) % 2147483647;
           return (seed - 1) / 2147483646;
         };
+        const pm = mapConfig.premadeMap || "fourtrees_classic";
+        const isFrozen = pm === "frozen_peaks";
+        const isTwoleg = pm === "twoleg_fringe";
 
-        // 1. 2,200 Instanced 3D Grass Tufts across all 4 territories
+        // 1. Instanced 3D Grass Tufts across all 4 territories
         const bladeGeo = new THREE.ConeGeometry(0.09, 0.56, 3);
         bladeGeo.translate(0, 0.26, 0);
         const bladeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
-        const grassCount = Math.round((mapConfig.foliage === "light" ? 1400 : mapConfig.foliage === "lush" ? 4200 : 2800));
+        const grassCount = Math.round(mapConfig.foliage === "light" ? 1400 : mapConfig.foliage === "lush" ? 4200 : 2800);
         const grassInst = new THREE.InstancedMesh(bladeGeo, bladeMat, grassCount);
         const dummy = new THREE.Object3D();
         const col = new THREE.Color();
@@ -2215,7 +3462,8 @@
         for (let tries = 0; tries < grassCount * 2.5 && placed < grassCount; tries++) {
           const x = (rand() - 0.5) * spread;
           const z = (rand() - 0.5) * spread;
-          if (isWaterAt(x, z) || Math.hypot(x, z) < 12 || Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 11) continue;
+          if (isWaterAt(x, z) || isBridgeAt(x, z) || Math.hypot(x, z) < 12 || Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 11) continue;
+          if (isTwoleg && Math.abs(x + 17) < 4.6) continue;
           let inCamp = false;
           for (const c of Object.values(CLANS)) if (Math.hypot(x - c.camp.x, z - c.camp.z) < 12.5) inCamp = true;
           if (inCamp) continue;
@@ -2225,13 +3473,15 @@
           dummy.scale.set(s, s * (0.75 + rand() * 0.75), s);
           dummy.updateMatrix();
           grassInst.setMatrixAt(placed, dummy.matrix);
-          if (x < 0 && z < 0) col.setHex(rand() < 0.5 ? 0x264030 : 0x32523d);
+          if (isFrozen) col.setHex(rand() < 0.55 ? 0xdbeafe : 0x64828a);
+          else if (x < 0 && z < 0) col.setHex(rand() < 0.5 ? 0x264030 : 0x32523d);
           else if (x >= 0 && z < 0) col.setHex(rand() < 0.5 ? 0x7e8f3e : 0x99a346);
           else if (x < 0 && z >= 0) col.setHex(rand() < 0.5 ? 0x2f7a6c : 0x3c917d);
           else col.setHex(rand() < 0.5 ? 0x3f7a2e : 0x56963c);
           grassInst.setColorAt(placed, col);
           placed++;
         }
+        grassInst.count = placed;
         grassInst.instanceMatrix.needsUpdate = true;
         if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
         worldGroup.add(grassInst);
@@ -2243,37 +3493,40 @@
         for (let tries = 0; tries < 900 && fp < 260; tries++) {
           const x = (rand() - 0.5) * 168;
           const z = (rand() - 0.5) * 168;
-          if (isWaterAt(x, z) || Math.hypot(x, z) < 13) continue;
+          if (isWaterAt(x, z) || isBridgeAt(x, z) || Math.hypot(x, z) < 13) continue;
+          if (isTwoleg && Math.abs(x + 17) < 4.8) continue;
           dummy.position.set(x, terrainHeight(x, z) + 0.14, z);
           dummy.rotation.set(0, rand() * 6, 0);
           dummy.scale.setScalar(0.75 + rand() * 0.65);
           dummy.updateMatrix();
           flInst.setMatrixAt(fp, dummy.matrix);
-          if (x < 0 && z < 0) col.setHex(0xc084fc); // marsh violet
-          else if (x >= 0 && z < 0) col.setHex(rand() < 0.5 ? 0xe879f9 : 0xfde047); // heather & gorse
-          else if (x < 0 && z >= 0) col.setHex(0x93c5fd); // riverside iris
-          else col.setHex(rand() < 0.5 ? 0xfef08a : 0xfb7185); // woodland buttercup/blossom
+          if (isFrozen) col.setHex(rand() < 0.5 ? 0xbae6fd : 0xe2e8f0);
+          else if (x < 0 && z < 0) col.setHex(0xc084fc);
+          else if (x >= 0 && z < 0) col.setHex(rand() < 0.5 ? 0xe879f9 : 0xfde047);
+          else if (x < 0 && z >= 0) col.setHex(0x93c5fd);
+          else col.setHex(rand() < 0.5 ? 0xfef08a : 0xfb7185);
           flInst.setColorAt(fp, col);
           fp++;
         }
+        flInst.count = fp;
         flInst.instanceMatrix.needsUpdate = true;
         if (flInst.instanceColor) flInst.instanceColor.needsUpdate = true;
         worldGroup.add(flInst);
 
-        // 3. Floating River Lily Pads
-        const padMat = new THREE.MeshStandardMaterial({ color: 0x2f7d4e, roughness: 0.7 });
-        for (let i = 0; i < 36; i++) {
-          const onBranch = i % 2 === 0;
-          const x = onBranch ? -(18 + rand() * 68) : riverCenterX(-58 + rand() * 140) + (rand() - 0.5) * 4.5;
-          const z = onBranch ? riverCenterZ(x) + (rand() - 0.5) * 4.2 : -58 + rand() * 140;
-          if (!isWaterAt(x, z) || isBridgeAt(x, z)) continue;
-          const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.42 + rand() * 0.25, 0.42, 0.04, 10, 1, false, 0, Math.PI * 1.85), padMat);
-          pad.position.set(x, -0.08, z);
+        // 3. Floating Water Lily Pads / Ice Crystals
+        const padMat = isFrozen ? SHARED_MAT.iceFloe : new THREE.MeshStandardMaterial({ color: 0x2f7d4e, roughness: 0.7 });
+        const padGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.04, 9, 1, false, 0, Math.PI * 1.85);
+        for (let i = 0; i < 32; i++) {
+          const ws = pickRandomWaterSpot();
+          if (!isWaterAt(ws.x, ws.z) || isBridgeAt(ws.x, ws.z)) continue;
+          const pad = new THREE.Mesh(padGeo, padMat);
+          pad.position.set(ws.x, -0.08, ws.z);
           pad.rotation.y = rand() * Math.PI * 2;
+          pad.scale.setScalar(0.8 + rand() * 0.65);
           worldGroup.add(pad);
         }
 
-        // 4. Ambient Small Creatures: Butterflies, Dragonflies, Songbirds, Fireflies, Beetles & Turtles
+        // 4. Ambient Small Creatures (+ Hot-Spring Steam Wisps on frozen_peaks!)
         const wingGeo = new THREE.PlaneGeometry(0.24, 0.16);
         const makeWinged = (type, x, z, yBase, colorHex, speed) => {
           const g = new THREE.Group();
@@ -2288,34 +3541,51 @@
           ambientCritters.push({ type, g, wL, wR, homeX: x, homeZ: z, yBase, phase: rand() * 20, speed, radius: 3 + rand() * 5 });
         };
 
-        // 16 Butterflies in ThunderClan & WindClan
-        const bfCols = [0xfde047, 0xfb923c, 0x7dd3fc, 0xf472b6];
+        const bfCols = isFrozen ? [0xe0f2fe, 0xbae6fd, 0xf8fafc] : [0xfde047, 0xfb923c, 0x7dd3fc, 0xf472b6];
         for (let i = 0; i < 16; i++) {
           const x = 10 + rand() * 72;
           const z = (i < 8 ? 1 : -1) * (10 + rand() * 72);
           makeWinged("butterfly", x, z, terrainHeight(x, z) + 0.9 + rand() * 1.2, bfCols[i % bfCols.length], 0.9 + rand() * 0.6);
         }
 
-        // 10 Dragonflies hovering over RiverClan waterways
         for (let i = 0; i < 10; i++) {
-          const z = 8 + rand() * 72;
-          const x = riverCenterX(z) + (rand() - 0.5) * 6;
-          makeWinged("dragonfly", x, z, 0.55 + rand() * 0.7, 0x38bdf8, 1.8 + rand() * 0.9);
+          const ws = pickRandomWaterSpot();
+          makeWinged("dragonfly", ws.x, ws.z, 0.55 + rand() * 0.7, 0x38bdf8, 1.8 + rand() * 0.9);
         }
 
-        // 12 Glowing Fireflies in ShadowClan & around the Moonpool
-        const ffMat = new THREE.MeshBasicMaterial({ color: 0xd9f99d });
+        const ffMat = new THREE.MeshBasicMaterial({ color: isFrozen ? 0x7dd3fc : 0xd9f99d });
         for (let i = 0; i < 12; i++) {
           const atMoon = i < 4;
           const x = atMoon ? MOONPOOL_POS.x + (rand() - 0.5) * 14 : -(12 + rand() * 68);
           const z = atMoon ? MOONPOOL_POS.z + (rand() - 0.5) * 14 : -(12 + rand() * 68);
-          const g = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), ffMat);
+          const g = new THREE.Mesh(SHARED_GEO.sphere8, ffMat);
+          g.scale.setScalar(0.08);
           g.position.set(x, 1.0, z);
           worldGroup.add(g);
           ambientCritters.push({ type: "firefly", g, homeX: x, homeZ: z, yBase: 0.9 + rand() * 1.1, phase: rand() * 20, speed: 0.7 + rand() * 0.5, radius: 2.5 + rand() * 3 });
         }
 
-        // 8 Songbirds hopping & fluttering in clearings
+        if (isFrozen) {
+          // Rising steam wisps above Steaming Hot-Spring Hollow (32, 32)
+          const steamMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.36 });
+          for (let s = 0; s < 10; s++) {
+            const wisp = new THREE.Mesh(SHARED_GEO.dodec0, steamMat);
+            wisp.scale.setScalar(0.45);
+            wisp.position.set(32, 1.0, 32);
+            worldGroup.add(wisp);
+            ambientCritters.push({
+              type: "firefly",
+              g: wisp,
+              homeX: 32,
+              homeZ: 32,
+              yBase: 0.8 + (s % 4) * 0.55,
+              phase: s * 1.9,
+              speed: 0.65,
+              radius: 1.5 + (s % 3) * 0.8,
+            });
+          }
+        }
+
         const birdCols = [0xef4444, 0x38bdf8, 0xf59e0b, 0x94a3b8];
         for (let i = 0; i < 8; i++) {
           const x = (rand() - 0.5) * 140;
@@ -2323,12 +3593,14 @@
           if (isWaterAt(x, z)) continue;
           const g = new THREE.Group();
           const bMat = new THREE.MeshStandardMaterial({ color: birdCols[i % birdCols.length], roughness: 0.7 });
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 7, 6), bMat);
-          body.scale.set(0.85, 0.9, 1.3);
+          const body = new THREE.Mesh(SHARED_GEO.sphere8, bMat);
+          body.scale.set(0.12, 0.125, 0.18);
           g.add(body);
-          const wL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.14), bMat);
+          const wL = new THREE.Mesh(SHARED_GEO.unitBox, bMat);
+          wL.scale.set(0.24, 0.03, 0.14);
           wL.position.x = -0.14;
-          const wR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.14), bMat);
+          const wR = new THREE.Mesh(SHARED_GEO.unitBox, bMat);
+          wR.scale.set(0.24, 0.03, 0.14);
           wR.position.x = 0.14;
           g.add(wL, wR);
           g.position.set(x, terrainHeight(x, z) + 0.2, z);
@@ -2336,14 +3608,13 @@
           ambientCritters.push({ type: "bird", g, wL, wR, homeX: x, homeZ: z, yBase: terrainHeight(x, z) + 0.2, phase: rand() * 20, speed: 1.1 + rand() * 0.5, radius: 5 + rand() * 6 });
         }
 
-        // 10 Scuttling Forest Beetles / Ladybugs
         const bugMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
         for (let i = 0; i < 10; i++) {
           const x = (rand() - 0.5) * 145;
           const z = (rand() - 0.5) * 145;
           if (isWaterAt(x, z)) continue;
-          const g = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), bugMat);
-          g.scale.set(0.9, 0.65, 1.25);
+          const g = new THREE.Mesh(SHARED_GEO.sphere8, bugMat);
+          g.scale.set(0.08, 0.06, 0.11);
           g.position.set(x, terrainHeight(x, z) + 0.06, z);
           worldGroup.add(g);
           ambientCritters.push({ type: "beetle", g, homeX: x, homeZ: z, yBase: 0.06, phase: rand() * 20, speed: 0.55 + rand() * 0.35, radius: 2 + rand() * 2.5 });
@@ -2373,7 +3644,8 @@
             c.g.position.set(nx, terrainHeight(nx, nz) + 0.16 + hop * 1.9, nz);
           } else if (c.type === "firefly") {
             c.g.position.set(nx, terrainHeight(nx, nz) + c.yBase + Math.sin(c.phase * 3.1) * 0.4, nz);
-            c.g.scale.setScalar(0.7 + Math.sin(game.time * 5 + c.phase) * 0.35);
+            const baseS = c.homeX === 32 && c.homeZ === 32 ? 0.42 : 0.08;
+            c.g.scale.setScalar(baseS * (0.75 + Math.sin(game.time * 4 + c.phase) * 0.3));
           } else {
             c.g.position.set(nx, terrainHeight(nx, nz) + 0.06, nz);
           }
@@ -2381,30 +3653,79 @@
       }
 
       /* =====================================================================
-         4. BUILD ALL 4 CLAN CAMPS (FRESH-KILL PILE + 3 DENS EACH)
+         4. BUILD ALL 4 CLAN CAMPS (ARCHWAY GATE, 5 DETAILED DENS, PLINTH)
       ===================================================================== */
-      const campObjects = {}; // clanId -> { pilePos, apprenticeDenPos, warriorsDenPos, leaderDenPos, pileVisualGroup, pileLabel }
+      const campObjects = {};
 
       function buildClanCamps() {
         const brambleMat = new THREE.MeshStandardMaterial({ color: 0x3b2d1f, roughness: 0.92 });
-        const mossMat = new THREE.MeshStandardMaterial({ color: 0x3f7036, roughness: 0.9 });
-        const rockDenMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.84 });
-        const preyMeatMat = new THREE.MeshStandardMaterial({ color: 0xa16247, roughness: 0.8 });
-        const timberMat = new THREE.MeshStandardMaterial({ color: 0x573822, roughness: 0.88 });
+        const medLeafMat = new THREE.MeshStandardMaterial({ color: 0x1e6b4f, roughness: 0.85 });
+        const nursThornMat = new THREE.MeshStandardMaterial({ color: 0x6e4726, roughness: 0.9 });
 
-        const decorateDenDoor = (parent, lx, lz, r) => {
+        const decorateDetailedDen = (parent, lx, lz, r, domeMat, beddingMat, extraThorn = false) => {
+          const den = new THREE.Group();
+          den.position.set(lx, 0, lz);
           const faceA = Math.atan2(-lx, -lz);
+
+          // Main woven dome
+          const dome = new THREE.Mesh(SHARED_GEO.dome10, domeMat);
+          dome.scale.setScalar(r);
+          dome.castShadow = true;
+          dome.receiveShadow = true;
+          den.add(dome);
+
+          // Interwoven branch/bramble ribs arching over the dome
+          const ribCount = extraThorn ? 5 : 3;
+          for (let rb = 0; rb < ribCount; rb++) {
+            const rib = new THREE.Mesh(SHARED_GEO.archRib, rb % 2 === 0 ? SHARED_MAT.darkTimber : SHARED_MAT.timber);
+            rib.scale.setScalar(r * 1.02);
+            rib.rotation.y = faceA + (rb / ribCount) * Math.PI;
+            den.add(rib);
+          }
+
+          // Mossy roof thatch cap & base anchor stones
+          const roofCap = new THREE.Mesh(SHARED_GEO.dodec0, mapConfig.premadeMap === "frozen_peaks" ? SHARED_MAT.snowCap : SHARED_MAT.moss);
+          roofCap.scale.set(r * 0.62, r * 0.18, r * 0.62);
+          roofCap.position.y = r * 0.96;
+          den.add(roofCap);
+
+          for (const side of [-1, 1]) {
+            const baseStone = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.stone);
+            baseStone.scale.set(0.45, 0.28, 0.42);
+            const sa = faceA + side * 0.82;
+            baseStone.position.set(Math.sin(sa) * (r * 0.96), 0.16, Math.cos(sa) * (r * 0.96));
+            den.add(baseStone);
+          }
+
+          // Framed doorway arch, stone threshold step & warm interior moss/straw bedding
           const arch = new THREE.Group();
-          arch.position.set(lx + Math.sin(faceA) * (r * 0.78), 0, lz + Math.cos(faceA) * (r * 0.78));
+          arch.position.set(Math.sin(faceA) * (r * 0.78), 0, Math.cos(faceA) * (r * 0.78));
           arch.rotation.y = faceA;
-          const doorway = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.75, 0.35, 10), new THREE.MeshBasicMaterial({ color: 0x0b0f17 }));
+
+          const doorway = new THREE.Mesh(SHARED_GEO.cyl12, SHARED_MAT.cavityDark);
+          doorway.scale.set(0.68, 0.36, 0.76);
           doorway.rotation.x = Math.PI / 2;
-          doorway.position.y = 0.58;
+          doorway.position.y = 0.56;
           arch.add(doorway);
-          const frame = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.15, 7, 12, Math.PI), timberMat);
-          frame.position.set(0, 0.52, 0.08);
+
+          const frame = new THREE.Mesh(SHARED_GEO.doorArch, SHARED_MAT.timber);
+          frame.position.set(0, 0.5, 0.09);
           arch.add(frame);
-          parent.add(arch);
+
+          const stepStone = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.copingStone);
+          stepStone.scale.set(0.76, 0.1, 0.45);
+          stepStone.position.set(0, 0.05, 0.34);
+          arch.add(stepStone);
+
+          for (const bx of [-0.22, 0.22]) {
+            const bed = new THREE.Mesh(SHARED_GEO.dodec0, beddingMat);
+            bed.scale.set(0.34, 0.12, 0.38);
+            bed.position.set(bx, 0.11, -0.14);
+            arch.add(bed);
+          }
+          den.add(arch);
+          parent.add(den);
+          return den;
         };
 
         for (const clan of Object.values(CLANS)) {
@@ -2415,117 +3736,276 @@
           campGrp.position.set(cx, cy, cz);
 
           const entranceAngle = Math.atan2(-cz, -cx);
+          const clanCrystalMat = new THREE.MeshStandardMaterial({
+            color: clan.hex,
+            emissive: clan.hex,
+            emissiveIntensity: 0.75,
+            roughness: 0.22,
+          });
 
+          // 1. Thick Brambled Camp Perimeter Wall
           const wallCount = 26;
           const radius = 13.6;
           for (let i = 0; i < wallCount; i++) {
             const a = (i / wallCount) * Math.PI * 2;
-            let diff = Math.atan2(Math.sin(a - entranceAngle), Math.cos(a - entranceAngle));
+            const diff = Math.atan2(Math.sin(a - entranceAngle), Math.cos(a - entranceAngle));
             if (Math.abs(diff) < 0.44) continue;
             const bx = Math.cos(a) * radius;
             const bz = Math.sin(a) * radius;
-            const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45 + (i % 2) * 0.3, 0), brambleMat);
+            const br = 1.45 + (i % 2) * 0.3;
+            const bush = new THREE.Mesh(SHARED_GEO.dodec0, brambleMat);
+            bush.scale.set(br, br * 0.85, br);
             bush.position.set(bx, 0.95, bz);
-            bush.scale.y = 0.85;
             bush.castShadow = true;
             campGrp.add(bush);
+            if (i % 3 === 0) {
+              const stake = new THREE.Mesh(SHARED_GEO.cone5, SHARED_MAT.darkTimber);
+              stake.scale.set(0.16, 2.1, 0.16);
+              stake.position.set(bx * 0.97, 1.1, bz * 0.97);
+              stake.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.18;
+              campGrp.add(stake);
+            }
             worldObstacles.push({ kind: "circle", x: cx + bx, z: cz + bz, r: 1.32, topY: 1.85 });
           }
 
-          const totem = new THREE.Mesh(
-            new THREE.OctahedronGeometry(0.65, 0),
-            new THREE.MeshStandardMaterial({
-              color: clan.hex,
-              emissive: clan.hex,
-              emissiveIntensity: 0.45,
-              roughness: 0.3,
-            })
-          );
-          totem.position.set(Math.cos(entranceAngle + 0.44) * radius, 2.2, Math.sin(entranceAngle + 0.44) * radius);
-          campGrp.add(totem);
+          // 2. Clan Totem Entrance Archway framing the camp gate
+          const gateX = Math.cos(entranceAngle) * radius;
+          const gateZ = Math.sin(entranceAngle) * radius;
+          const gateGrp = new THREE.Group();
+          gateGrp.position.set(gateX, 0, gateZ);
+          gateGrp.rotation.y = Math.atan2(gateX, gateZ);
+          for (const side of [-1, 1]) {
+            const px = side * 3.85;
+            const plinth = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.stone);
+            plinth.scale.set(0.62, 0.72, 0.62);
+            plinth.position.set(px, 0.36, 0);
+            gateGrp.add(plinth);
+            const post = new THREE.Mesh(SHARED_GEO.taperCyl7, SHARED_MAT.darkTimber);
+            post.scale.set(0.32, 3.6, 0.32);
+            post.position.set(px, 2.0, 0);
+            post.castShadow = true;
+            gateGrp.add(post);
+            // Solid collision on the two gateposts while keeping the 7.7u gate span wide open
+            const worldPostX = cx + gateX + Math.cos(gateGrp.rotation.y) * px;
+            const worldPostZ = cz + gateZ - Math.sin(gateGrp.rotation.y) * px;
+            worldObstacles.push({ kind: "circle", x: worldPostX, z: worldPostZ, r: 0.62, topY: 3.7 });
+          }
+          const crossbeam = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.timber);
+          crossbeam.scale.set(9.1, 0.36, 0.42);
+          crossbeam.position.set(0, 3.72, 0);
+          crossbeam.castShadow = true;
+          gateGrp.add(crossbeam);
 
+          const crestStone = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.stone);
+          crestStone.scale.set(0.68, 0.42, 0.55);
+          crestStone.position.set(0, 4.02, 0);
+          gateGrp.add(crestStone);
+
+          const totemCrystal = new THREE.Mesh(SHARED_GEO.octa0, clanCrystalMat);
+          totemCrystal.scale.set(0.55, 0.85, 0.55);
+          totemCrystal.position.set(0, 4.65, 0);
+          gateGrp.add(totemCrystal);
+
+          // Hanging charms beneath the crossbeam
+          for (const cxOff of [-1.9, 0, 1.9]) {
+            const cord = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.darkTimber);
+            cord.scale.set(0.025, 0.48, 0.025);
+            cord.position.set(cxOff, 3.35, 0);
+            gateGrp.add(cord);
+            const charm = new THREE.Mesh(SHARED_GEO.octa0, cxOff === 0 ? clanCrystalMat : SHARED_MAT.boneWhite);
+            charm.scale.set(0.14, 0.24, 0.14);
+            charm.position.set(cxOff, 3.05, 0);
+            gateGrp.add(charm);
+          }
+          campGrp.add(gateGrp);
+
+          // 3. Fern-Lined Fresh-Kill Plinth & Detailed Prey Props + Sharing-Tongues Clearing Stones
           const pileLocal = { x: 2.2, z: 1.8 };
-          const pileBase = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.95, 0.14, 14), mossMat);
-          pileBase.position.set(pileLocal.x, 0.07, pileLocal.z);
-          pileBase.receiveShadow = true;
-          campGrp.add(pileBase);
+          const trayGrp = new THREE.Group();
+          trayGrp.position.set(pileLocal.x, 0, pileLocal.z);
+          const traySlab = new THREE.Mesh(SHARED_GEO.cyl12, SHARED_MAT.stone);
+          traySlab.scale.set(1.98, 0.12, 1.98);
+          traySlab.position.y = 0.06;
+          traySlab.receiveShadow = true;
+          trayGrp.add(traySlab);
+          for (let b = 0; b < 8; b++) {
+            const ba = (b / 8) * Math.PI * 2;
+            const logRim = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.timber);
+            logRim.scale.set(0.13, 1.45, 0.13);
+            logRim.rotation.z = Math.PI / 2;
+            logRim.rotation.y = -ba;
+            logRim.position.set(Math.cos(ba) * 1.82, 0.16, Math.sin(ba) * 1.82);
+            trayGrp.add(logRim);
+            const fern = new THREE.Mesh(SHARED_GEO.cone5, SHARED_MAT.fern);
+            fern.scale.set(0.32, 0.55, 0.14);
+            fern.rotation.x = 1.15;
+            fern.rotation.y = ba;
+            fern.position.set(Math.cos(ba) * 1.38, 0.15, Math.sin(ba) * 1.38);
+            trayGrp.add(fern);
+          }
+          campGrp.add(trayGrp);
 
           const pileItemsGrp = new THREE.Group();
-          pileItemsGrp.position.set(pileLocal.x, 0.16, pileLocal.z);
-          for (let k = 0; k < 10; k++) {
-            const item = new THREE.Mesh(new THREE.SphereGeometry(0.28, 7, 6), preyMeatMat);
-            const ang = k * 1.9;
-            const rad = (k % 4) * 0.34;
-            item.position.set(Math.cos(ang) * rad, Math.floor(k / 4) * 0.22 + 0.1, Math.sin(ang) * rad);
-            item.scale.set(1.3, 0.75, 0.85);
-            pileItemsGrp.add(item);
+          pileItemsGrp.position.set(pileLocal.x, 0.18, pileLocal.z);
+          for (let k = 0; k < 12; k++) {
+            const ang = k * 1.85;
+            const rad = (k % 4) * 0.36;
+            const prop = new THREE.Group();
+            prop.position.set(Math.cos(ang) * rad, Math.floor(k / 4) * 0.2 + 0.08, Math.sin(ang) * rad);
+            prop.rotation.y = ang * 1.3;
+            if (k % 3 === 0) {
+              // Silver fish prop with tail fin
+              const fishBody = new THREE.Mesh(SHARED_GEO.sphere8, SHARED_MAT.fishSilver);
+              fishBody.scale.set(0.14, 0.1, 0.34);
+              prop.add(fishBody);
+              const tail = new THREE.Mesh(SHARED_GEO.cone5, SHARED_MAT.fishSilver);
+              tail.scale.set(0.13, 0.18, 0.05);
+              tail.rotation.x = -Math.PI / 2;
+              tail.position.z = -0.36;
+              prop.add(tail);
+            } else {
+              // Plump woodland prey haunch with bone tip
+              const haunch = new THREE.Mesh(SHARED_GEO.sphere8, SHARED_MAT.preyMeat);
+              haunch.scale.set(0.26, 0.18, 0.22);
+              prop.add(haunch);
+              const bone = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.boneWhite);
+              bone.scale.set(0.04, 0.28, 0.04);
+              bone.rotation.x = Math.PI / 2;
+              bone.position.z = 0.22;
+              prop.add(bone);
+            }
+            pileItemsGrp.add(prop);
           }
           campGrp.add(pileItemsGrp);
 
+          // Sharing-Tongues Clearing Stones
+          for (const [sx, sz, sr] of [
+            [-1.8, 0.6, 0.68],
+            [-0.9, 2.3, 0.54],
+            [-2.5, 1.9, 0.48],
+          ]) {
+            const st = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.copingStone);
+            st.scale.set(sr, 0.14, sr * 0.85);
+            st.position.set(sx, 0.07, sz);
+            campGrp.add(st);
+          }
+
+          // 4. Apprentice Den (-6.2, 5.2) & Warriors Den (6.2, -5.0)
           const appLocal = { x: -6.2, z: 5.2 };
-          const appDen = new THREE.Group();
-          appDen.position.set(appLocal.x, 0, appLocal.z);
-          const appDome = new THREE.Mesh(new THREE.SphereGeometry(2.3, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), mossMat);
-          appDome.castShadow = true;
-          appDen.add(appDome);
-          campGrp.add(appDen);
-          decorateDenDoor(campGrp, appLocal.x, appLocal.z, 2.3);
-          worldObstacles.push({ kind: "circle", x: cx + appLocal.x, z: cz + appLocal.z, r: 1.95, topY: 2.2, jumpTop: true });
+          decorateDetailedDen(campGrp, appLocal.x, appLocal.z, 2.3, SHARED_MAT.moss, SHARED_MAT.moss, false);
+          worldObstacles.push({ kind: "circle", x: cx + appLocal.x, z: cz + appLocal.z, r: 1.95, topY: 2.25, jumpTop: true });
 
           const warLocal = { x: 6.2, z: -5.0 };
-          const warDen = new THREE.Group();
-          warDen.position.set(warLocal.x, 0, warLocal.z);
-          const warDome = new THREE.Mesh(new THREE.SphereGeometry(2.8, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), brambleMat);
-          warDome.castShadow = true;
-          warDen.add(warDome);
-          campGrp.add(warDen);
-          decorateDenDoor(campGrp, warLocal.x, warLocal.z, 2.8);
-          worldObstacles.push({ kind: "circle", x: cx + warLocal.x, z: cz + warLocal.z, r: 2.4, topY: 2.5, jumpTop: true });
+          decorateDetailedDen(campGrp, warLocal.x, warLocal.z, 2.8, brambleMat, SHARED_MAT.moss, false);
+          worldObstacles.push({ kind: "circle", x: cx + warLocal.x, z: cz + warLocal.z, r: 2.4, topY: 2.6, jumpTop: true });
 
+          // 5. Leader's Multi-Tier Highrock with Protruding Calling Ledge (-5.8, -5.8)
           const leadLocal = { x: -5.8, z: -5.8 };
           const leadDen = new THREE.Group();
           leadDen.position.set(leadLocal.x, 0, leadLocal.z);
-          const highrock = new THREE.Mesh(new THREE.DodecahedronGeometry(2.9, 0), rockDenMat);
-          highrock.position.y = 1.3;
-          highrock.scale.set(1.15, 0.95, 1.1);
-          highrock.castShadow = true;
-          highrock.receiveShadow = true;
-          leadDen.add(highrock);
+          const faceLead = Math.atan2(-leadLocal.x, -leadLocal.z);
+
+          const baseMassif = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.stone);
+          baseMassif.scale.set(3.2, 1.85, 3.0);
+          baseMassif.position.y = 1.15;
+          baseMassif.castShadow = true;
+          baseMassif.receiveShadow = true;
+          leadDen.add(baseMassif);
+
+          const upperSpire = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.slate);
+          upperSpire.scale.set(1.9, 1.55, 1.75);
+          upperSpire.position.set(-0.55, 2.45, -0.55);
+          upperSpire.castShadow = true;
+          leadDen.add(upperSpire);
+
+          // Protruding Calling Ledge facing camp clearing + stone step boulder
+          const ledgeX = Math.sin(faceLead) * 1.45;
+          const ledgeZ = Math.cos(faceLead) * 1.45;
+          const callingLedge = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.copingStone);
+          callingLedge.scale.set(1.45, 0.34, 1.25);
+          callingLedge.position.set(ledgeX, 2.45, ledgeZ);
+          callingLedge.castShadow = true;
+          callingLedge.receiveShadow = true;
+          leadDen.add(callingLedge);
+
+          const highrockCrest = new THREE.Mesh(SHARED_GEO.octa0, clanCrystalMat);
+          highrockCrest.scale.set(0.28, 0.48, 0.28);
+          highrockCrest.position.set(-0.55, 3.55, -0.55);
+          leadDen.add(highrockCrest);
+
+          // Cave den entrance under the calling ledge
+          const caveArch = new THREE.Group();
+          caveArch.position.set(Math.sin(faceLead) * 2.15, 0, Math.cos(faceLead) * 2.15);
+          caveArch.rotation.y = faceLead;
+          const lDoor = new THREE.Mesh(SHARED_GEO.cyl12, SHARED_MAT.cavityDark);
+          lDoor.scale.set(0.7, 0.35, 0.78);
+          lDoor.rotation.x = Math.PI / 2;
+          lDoor.position.y = 0.58;
+          caveArch.add(lDoor);
+          const lBed = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.moss);
+          lBed.scale.set(0.45, 0.14, 0.42);
+          lBed.position.set(0, 0.12, -0.1);
+          caveArch.add(lBed);
+          leadDen.add(caveArch);
+
           campGrp.add(leadDen);
-          decorateDenDoor(campGrp, leadLocal.x, leadLocal.z, 2.7);
-          worldObstacles.push({ kind: "circle", x: cx + leadLocal.x, z: cz + leadLocal.z, r: 2.45, topY: 2.6, jumpTop: true });
+          worldObstacles.push({ kind: "circle", x: cx + leadLocal.x, z: cz + leadLocal.z, r: 2.55, topY: 2.75, jumpTop: true });
+          worldObstacles.push({ kind: "circle", x: cx + leadLocal.x + ledgeX, z: cz + leadLocal.z + ledgeZ, r: 1.35, topY: 2.65, jumpTop: true });
 
+          // 6. Medicine Den (6.4, 5.4) with Outdoor Herb-Drying Rack & Stone Mortar
           const medLocal = { x: 6.4, z: 5.4 };
-          const medDen = new THREE.Group();
-          medDen.position.set(medLocal.x, 0, medLocal.z);
-          const medDome = new THREE.Mesh(
-            new THREE.SphereGeometry(2.2, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
-            new THREE.MeshStandardMaterial({ color: 0x1e6b4f, roughness: 0.85 })
-          );
-          medDome.castShadow = true;
-          medDen.add(medDome);
-          const herbBundle = new THREE.Mesh(
-            new THREE.DodecahedronGeometry(0.45, 0),
-            new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 0.5 })
-          );
-          herbBundle.position.set(-1.6, 0.35, 1.4);
-          medDen.add(herbBundle);
-          campGrp.add(medDen);
-          decorateDenDoor(campGrp, medLocal.x, medLocal.z, 2.2);
-          worldObstacles.push({ kind: "circle", x: cx + medLocal.x, z: cz + medLocal.z, r: 1.9, topY: 2.1, jumpTop: true });
+          const medDen = decorateDetailedDen(campGrp, medLocal.x, medLocal.z, 2.2, medLeafMat, SHARED_MAT.fern, false);
+          // Outdoor Herb-Drying Rack
+          const rack = new THREE.Group();
+          rack.position.set(-2.35, 0, 1.35);
+          rack.rotation.y = 0.55;
+          for (const rx of [-0.75, 0.75]) {
+            const leg1 = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.timber);
+            leg1.scale.set(0.06, 1.35, 0.06);
+            leg1.position.set(rx, 0.64, 0.22);
+            leg1.rotation.x = -0.22;
+            rack.add(leg1);
+            const leg2 = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.timber);
+            leg2.scale.set(0.06, 1.35, 0.06);
+            leg2.position.set(rx, 0.64, -0.22);
+            leg2.rotation.x = 0.22;
+            rack.add(leg2);
+          }
+          const bar = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.darkTimber);
+          bar.scale.set(0.055, 1.85, 0.055);
+          bar.rotation.z = Math.PI / 2;
+          bar.position.y = 1.22;
+          rack.add(bar);
+          const herbMats = [SHARED_MAT.herbPurple, SHARED_MAT.herbGold, SHARED_MAT.herbEmerald, SHARED_MAT.herbCrimson];
+          for (let h = 0; h < 4; h++) {
+            const hx = -0.54 + h * 0.36;
+            const bundle = new THREE.Mesh(SHARED_GEO.cone5, herbMats[h]);
+            bundle.scale.set(0.15, 0.42, 0.15);
+            bundle.rotation.x = Math.PI;
+            bundle.position.set(hx, 0.96, 0);
+            rack.add(bundle);
+          }
+          // Stone Mortar & Pestle with green poultice
+          const mortar = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.stone);
+          mortar.scale.set(0.34, 0.24, 0.34);
+          mortar.position.set(0.85, 0.12, 0.45);
+          rack.add(mortar);
+          const poultice = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.herbEmerald);
+          poultice.scale.set(0.24, 0.08, 0.24);
+          poultice.position.set(0.85, 0.24, 0.45);
+          rack.add(poultice);
+          const pestle = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.copingStone);
+          pestle.scale.set(0.055, 0.38, 0.055);
+          pestle.rotation.z = 0.48;
+          pestle.position.set(0.92, 0.35, 0.45);
+          rack.add(pestle);
+          medDen.add(rack);
+          worldObstacles.push({ kind: "circle", x: cx + medLocal.x, z: cz + medLocal.z, r: 1.9, topY: 2.15, jumpTop: true });
 
+          // 7. Nursery (0.2, -7.2) — Thick Thorn-Woven Dome with Golden Straw Bedding
           const nursLocal = { x: 0.2, z: -7.2 };
-          const nursDen = new THREE.Group();
-          nursDen.position.set(nursLocal.x, 0, nursLocal.z);
-          const nursDome = new THREE.Mesh(
-            new THREE.SphereGeometry(2.45, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
-            new THREE.MeshStandardMaterial({ color: 0x7c5533, roughness: 0.9 })
-          );
-          nursDome.castShadow = true;
-          nursDen.add(nursDome);
-          campGrp.add(nursDen);
-          decorateDenDoor(campGrp, nursLocal.x, nursLocal.z, 2.45);
-          worldObstacles.push({ kind: "circle", x: cx + nursLocal.x, z: cz + nursLocal.z, r: 2.05, topY: 2.3, jumpTop: true });
+          decorateDetailedDen(campGrp, nursLocal.x, nursLocal.z, 2.45, nursThornMat, SHARED_MAT.straw, true);
+          worldObstacles.push({ kind: "circle", x: cx + nursLocal.x, z: cz + nursLocal.z, r: 2.05, topY: 2.35, jumpTop: true });
 
           worldGroup.add(campGrp);
 
@@ -2536,11 +4016,11 @@
           const medWorld = { x: cx + medLocal.x, z: cz + medLocal.z };
           const nursWorld = { x: cx + nursLocal.x, z: cz + nursLocal.z };
 
-          addLandmarkLabel(`${clan.name} Camp`, cx, cy + 3.8, cz, "landmark");
+          addLandmarkLabel(`${clan.name} Camp`, cx, cy + 4.4, cz, "landmark");
           const pileLabel = addLandmarkLabel("Fresh-Kill Pile", pileWorld.x, cy + 1.5, pileWorld.z, "");
           addLandmarkLabel("Apprentice Den", appWorld.x, cy + 2.6, appWorld.z, "");
           addLandmarkLabel("Warriors Den", warWorld.x, cy + 3.0, warWorld.z, "");
-          addLandmarkLabel("Leader's Den", leadWorld.x, cy + 3.4, leadWorld.z, "");
+          addLandmarkLabel("Leader's Highrock", leadWorld.x, cy + 3.8, leadWorld.z, "");
           const medLabel = addLandmarkLabel("🌿 Medicine Cat Den", medWorld.x, cy + 2.8, medWorld.z, "");
           addLandmarkLabel("🐾 Nursery", nursWorld.x, cy + 2.9, nursWorld.z, "");
 
@@ -2564,21 +4044,23 @@
           seed = (seed * 16807) % 2147483647;
           return (seed - 1) / 2147483646;
         };
-        const stoneMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.82 });
-        const barkMat = new THREE.MeshStandardMaterial({ color: 0x52341e, roughness: 0.88 });
+        const isTwoleg = mapConfig.premadeMap === "twoleg_fringe";
 
         const pickSpot = (sx, sz) => {
-          for (let t = 0; t < 24; t++) {
+          for (let t = 0; t < 32; t++) {
             const x = sx * (22 + rand() * (WORLD_HALF - 38));
             const z = sz * (22 + rand() * (WORLD_HALF - 38));
             if (isWaterAt(x, z) || isBridgeAt(x, z) || Math.hypot(x, z) < 18) continue;
+            if (isInsideKeepout(x, z, 2.5)) continue;
+            if (isTwoleg && Math.abs(x + 17) < 6.4) continue;
             let nearCamp = false;
             for (const c of Object.values(CLANS)) if (Math.hypot(x - c.camp.x, z - c.camp.z) < 20) nearCamp = true;
             if (!nearCamp) return { x, z };
           }
-          return { x: sx * 34, z: sz * 34 };
+          return { x: sx * 52, z: sz * 52 };
         };
 
+        // 1. Richly Detailed Power-Up Shrines (Stepped plinth + 4 corner mini-obelisks + multi-layer floating relic)
         if (mapConfig.powerups !== "none") {
           const perType = mapConfig.powerups === "abundant" ? 4 : 2;
           const types = [
@@ -2587,9 +4069,20 @@
             { kind: "oakshield", label: "🛡️ Oakheart Amber", color: 0xf59e0b, glow: 0xfde047 },
             { kind: "mooncrystal", label: "💎 StarClan Crystal", color: 0x38bdf8, glow: 0x7dd3fc },
           ];
-          const quads = [[1, 1], [-1, -1], [1, -1], [-1, 1]];
+          const quads = [
+            [1, 1],
+            [-1, -1],
+            [1, -1],
+            [-1, 1],
+          ];
           let qIdx = 0;
           for (const td of types) {
+            const relicMat = new THREE.MeshStandardMaterial({
+              color: td.color,
+              emissive: td.glow,
+              emissiveIntensity: 0.72,
+              roughness: 0.2,
+            });
             for (let k = 0; k < perType; k++) {
               const [sx, sz] = quads[qIdx % 4];
               qIdx++;
@@ -2597,21 +4090,69 @@
               const y = terrainHeight(sp.x, sp.z);
               const grp = new THREE.Group();
               grp.position.set(sp.x, y, sp.z);
-              const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 0.22, 8), stoneMat);
-              ped.position.y = 0.11;
-              grp.add(ped);
+
+              // Stepped 2-tier stone plinth
+              const step1 = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.slate);
+              step1.scale.set(1.25, 0.16, 1.25);
+              step1.position.y = 0.08;
+              grp.add(step1);
+              const step2 = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.copingStone);
+              step2.scale.set(0.88, 0.2, 0.88);
+              step2.position.y = 0.24;
+              grp.add(step2);
+
+              // 4 Corner Mini-Obelisks with glowing tips
+              for (let c = 0; c < 4; c++) {
+                const ca = (c / 4) * Math.PI * 2 + Math.PI * 0.25;
+                const ox = Math.cos(ca) * 0.98;
+                const oz = Math.sin(ca) * 0.98;
+                const ob = new THREE.Mesh(SHARED_GEO.taperCyl7, SHARED_MAT.stone);
+                ob.scale.set(0.16, 0.75, 0.16);
+                ob.position.set(ox, 0.48, oz);
+                grp.add(ob);
+                const tip = new THREE.Mesh(SHARED_GEO.octa0, relicMat);
+                tip.scale.set(0.11, 0.16, 0.11);
+                tip.position.set(ox, 0.92, oz);
+                grp.add(tip);
+              }
+
+              // Multi-layered floating relic
               const boonGrp = new THREE.Group();
-              boonGrp.position.y = 0.65;
-              const mat = new THREE.MeshStandardMaterial({ color: td.color, emissive: td.glow, emissiveIntensity: 0.6, roughness: 0.25 });
-              boonGrp.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), mat));
+              boonGrp.position.y = 0.86;
+              const core = new THREE.Mesh(SHARED_GEO.octa0, relicMat);
+              core.scale.set(0.42, 0.56, 0.42);
+              boonGrp.add(core);
+              const halo = new THREE.Mesh(SHARED_GEO.ringHalo, relicMat);
+              halo.rotation.x = 0.95;
+              halo.rotation.y = 0.4;
+              boonGrp.add(halo);
+              for (const side of [-1, 1]) {
+                const shard = new THREE.Mesh(SHARED_GEO.octa0, relicMat);
+                shard.scale.set(0.13, 0.22, 0.13);
+                shard.position.set(side * 0.66, side * 0.12, 0);
+                boonGrp.add(shard);
+              }
               grp.add(boonGrp);
               worldGroup.add(grp);
-              const lm = addLandmarkLabel(td.label, sp.x, y + 1.85, sp.z, "");
-              worldInteractables.push({ id: `pu_${worldInteractables.length}`, isPowerup: true, kind: td.kind, label: td.label, colorHex: td.glow, x: sp.x, z: sp.z, y, cooldown: 0, boonGrp, lm });
+              const lm = addLandmarkLabel(td.label, sp.x, y + 2.1, sp.z, "");
+              worldInteractables.push({
+                id: `pu_${worldInteractables.length}`,
+                isPowerup: true,
+                kind: td.kind,
+                label: td.label,
+                colorHex: td.glow,
+                x: sp.x,
+                z: sp.z,
+                y,
+                cooldown: 0,
+                boonGrp,
+                lm,
+              });
             }
           }
         }
 
+        // 2. Detailed Hollow Logs & Stacked Slate Rune Cairns
         for (let i = 0; i < 8; i++) {
           const sx = i % 2 === 0 ? 1 : -1;
           const sz = i < 4 ? 1 : -1;
@@ -2622,30 +4163,84 @@
           grp.position.set(sp.x, y, sp.z);
           grp.rotation.y = yaw;
           if (i < 5) {
-            const log = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.56, 3.8, 10), barkMat);
+            // Outer bark cylinder + heartwood splintered end-rings + dark interior cavity
+            const log = new THREE.Mesh(SHARED_GEO.cyl12, SHARED_MAT.oakTrunk);
+            log.scale.set(0.55, 3.85, 0.55);
             log.rotation.x = Math.PI / 2;
-            log.position.y = 0.46;
+            log.position.y = 0.48;
             log.castShadow = true;
             grp.add(log);
-            const cav = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 3.86, 8), new THREE.MeshBasicMaterial({ color: 0x0f0a06 }));
+            for (const ez of [-1.93, 1.93]) {
+              const endRing = new THREE.Mesh(SHARED_GEO.cyl12, SHARED_MAT.heartwood);
+              endRing.scale.set(0.5, 0.06, 0.5);
+              endRing.rotation.x = Math.PI / 2;
+              endRing.position.set(0, 0.48, ez);
+              grp.add(endRing);
+              const splinter = new THREE.Mesh(SHARED_GEO.cone5, SHARED_MAT.heartwood);
+              splinter.scale.set(0.1, 0.45, 0.08);
+              splinter.rotation.x = ez > 0 ? Math.PI / 2 : -Math.PI / 2;
+              splinter.position.set(0.32, 0.72, ez + (ez > 0 ? 0.16 : -0.16));
+              grp.add(splinter);
+            }
+            const cav = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.cavityDark);
+            cav.scale.set(0.36, 3.96, 0.36);
             cav.rotation.x = Math.PI / 2;
-            cav.position.y = 0.46;
+            cav.position.y = 0.48;
             grp.add(cav);
+
+            // Bracket fungi & top fern fronds + moss strip
+            const mossTop = new THREE.Mesh(SHARED_GEO.unitBox, SHARED_MAT.moss);
+            mossTop.scale.set(0.42, 0.08, 2.5);
+            mossTop.position.set(0, 1.02, 0);
+            grp.add(mossTop);
+            for (const fz of [-0.9, 0.2, 1.1]) {
+              const fern = new THREE.Mesh(SHARED_GEO.cone5, SHARED_MAT.fern);
+              fern.scale.set(0.22, 0.42, 0.22);
+              fern.position.set((fz * 0.2) % 0.15, 1.18, fz);
+              grp.add(fern);
+              const sh = new THREE.Mesh(SHARED_GEO.halfDisc8, SHARED_MAT.fungus);
+              sh.scale.set(0.24, 0.9, 0.18);
+              sh.position.set(0.54, 0.52, fz * 0.8);
+              grp.add(sh);
+            }
+
             worldGroup.add(grp);
-            worldObstacles.push({ kind: "obb", x: sp.x, z: sp.z, cos: Math.cos(yaw), sin: Math.sin(yaw), hx: 0.58, hz: 1.95, topY: 1.0, jumpTop: true });
-            const lm = addLandmarkLabel("🪵 Hollow Log [E]", sp.x, y + 1.55, sp.z, "");
+            worldObstacles.push({ kind: "obb", x: sp.x, z: sp.z, cos: Math.cos(yaw), sin: Math.sin(yaw), hx: 0.58, hz: 1.98, topY: 1.05, jumpTop: true });
+            const lm = addLandmarkLabel("🪵 Hollow Log [E]", sp.x, y + 1.65, sp.z, "");
             worldInteractables.push({ id: `log_${i}`, isPowerup: false, kind: "hollow_log", label: "🪵 Hollow Log", x: sp.x, z: sp.z, y, cooldown: 0, lm });
           } else {
-            for (let s = 0; s < 4; s++) {
-              const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68 - s * 0.13, 0), stoneMat);
-              st.position.y = 0.32 + s * 0.45;
-              st.scale.y = 0.68;
-              st.castShadow = true;
-              grp.add(st);
+            // Multi-tier stacked slate cairn with glowing clan rune bands
+            const runeColors = [0x38bdf8, 0xf59e0b, 0xa855f7];
+            const runeMat = new THREE.MeshStandardMaterial({
+              color: runeColors[i % runeColors.length],
+              emissive: runeColors[i % runeColors.length],
+              emissiveIntensity: 0.9,
+              roughness: 0.25,
+            });
+            for (let s = 0; s < 6; s++) {
+              const rad = 0.86 - s * 0.12;
+              const slab = new THREE.Mesh(SHARED_GEO.cyl8, s % 2 === 0 ? SHARED_MAT.slate : SHARED_MAT.stone);
+              slab.scale.set(rad, 0.26, rad * 0.86);
+              slab.position.y = 0.15 + s * 0.32;
+              slab.rotation.y = s * 0.72;
+              slab.castShadow = true;
+              grp.add(slab);
+              if (s === 1 || s === 3) {
+                const band = new THREE.Mesh(SHARED_GEO.cyl12, runeMat);
+                band.scale.set(rad * 1.03, 0.055, rad * 0.89);
+                band.position.y = 0.29 + s * 0.32;
+                band.rotation.y = s * 0.72;
+                grp.add(band);
+              }
             }
+            const apex = new THREE.Mesh(SHARED_GEO.octa0, runeMat);
+            apex.scale.set(0.18, 0.34, 0.18);
+            apex.position.y = 2.18;
+            grp.add(apex);
+
             worldGroup.add(grp);
-            worldObstacles.push({ kind: "circle", x: sp.x, z: sp.z, r: 0.78, topY: 1.9 });
-            const lm = addLandmarkLabel("🪨 Ancient Cairn [E]", sp.x, y + 2.35, sp.z, "");
+            worldObstacles.push({ kind: "circle", x: sp.x, z: sp.z, r: 0.86, topY: 2.2 });
+            const lm = addLandmarkLabel("🪨 Ancient Cairn [E]", sp.x, y + 2.6, sp.z, "");
             worldInteractables.push({ id: `cairn_${i}`, isPowerup: false, kind: "cairn", label: "🪨 Ancient Cairn", x: sp.x, z: sp.z, y, cooldown: 0, lm });
           }
         }
@@ -2653,6 +4248,21 @@
 
       buildClanCamps();
       buildWorldInteractables();
+
+      function disposeWorldGroup() {
+        worldGroup.traverse((obj) => {
+          if (obj.geometry && !obj.geometry.userData.shared) {
+            obj.geometry.dispose();
+          }
+          if (obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (const m of mats) {
+              if (m && !m.userData.shared) m.dispose();
+            }
+          }
+        });
+        while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+      }
 
       function rebuildWorld() {
         const preset = MAP_SIZE_PRESETS[mapConfig.size] || MAP_SIZE_PRESETS.medium;
@@ -2662,7 +4272,7 @@
           c.camp.x = c.quad.sx * preset.campCoord;
           c.camp.z = c.quad.sz * preset.campCoord;
         }
-        while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+        disposeWorldGroup();
         for (const lm of landmarkLabels) lm.el.remove();
         landmarkLabels.length = 0;
         ambientCritters.length = 0;
@@ -2670,6 +4280,7 @@
         climbableTrees.length = 0;
         worldInteractables.length = 0;
         terrainMods.length = 0;
+        landmarkKeepouts.length = 0;
 
         const sd = Math.min(260, WORLD_HALF + 8);
         sunLight.shadow.camera.left = -sd;
@@ -2677,6 +4288,11 @@
         sunLight.shadow.camera.top = sd;
         sunLight.shadow.camera.bottom = -sd;
         sunLight.shadow.camera.updateProjectionMatrix();
+
+        const capEl = document.getElementById("minimapCaption");
+        if (capEl && PREMADE_MAPS[mapConfig.premadeMap]) {
+          capEl.textContent = `${PREMADE_MAPS[mapConfig.premadeMap].name.replace(/^[^\s]+\s/, "")} · Moonpool (N)`;
+        }
 
         waterSurface = buildTerrain();
         buildBridges();
@@ -2940,6 +4556,7 @@
         eyes: EYE_PALETTE[0],
         clanId: "thunder",
         specialty: "hunter",
+        premadeMap: "fourtrees_classic",
       };
 
       const previewStage = new THREE.Group();
@@ -3086,6 +4703,42 @@
           });
           specGrid.appendChild(card);
           specCards.push(card);
+        }
+
+        // Premade Map cards (live 3D preview on Start Screen!)
+        const premadeGrid = document.getElementById("premadeMapGrid");
+        const premadeCards = [];
+        for (const pm of Object.values(PREMADE_MAPS)) {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "clan-card" + (pm.id === mapConfig.premadeMap ? " active" : "");
+          card.style.setProperty("--clan-color", pm.color);
+          card.innerHTML = `
+            <div class="clan-card-title">
+              <span class="clan-dot" style="background:${pm.color}"></span>
+              <span>${pm.name}</span>
+            </div>
+            <div class="clan-perk">${pm.desc}</div>
+            <div class="clan-biome">${pm.biomeTag}</div>
+          `;
+          card.addEventListener("click", () => {
+            creationState.premadeMap = pm.id;
+            mapConfig.premadeMap = pm.id;
+            premadeCards.forEach((c) => c.classList.toggle("active", c === card));
+            rebuildWorld();
+            // Position preview stage at a scenic dry vantage for the chosen map
+            if (pm.id === "lake_territories") previewStage.position.set(52, terrainHeight(52, 16), 16);
+            else if (pm.id === "gorge_canyon") previewStage.position.set(32, terrainHeight(32, -26), -26);
+            else if (pm.id === "frozen_peaks") previewStage.position.set(24, terrainHeight(24, 24), 24);
+            else if (pm.id === "twoleg_fringe") previewStage.position.set(36, terrainHeight(36, -24), -24);
+            else {
+              const clan = CLANS[creationState.clanId];
+              previewStage.position.set(clan.camp.x * 0.72, terrainHeight(clan.camp.x * 0.72, clan.camp.z * 0.72), clan.camp.z * 0.72);
+            }
+            previewStage.position.y = terrainHeight(previewStage.position.x, previewStage.position.z);
+          });
+          premadeGrid.appendChild(card);
+          premadeCards.push(card);
         }
 
         document.getElementById("randomCatBtn").addEventListener("click", () => {
@@ -3650,8 +5303,8 @@
           spawnWildMob("deer", ds.x + 3.2, ds.z - 2.4, dpid);
         }
         for (let o = 0; o < 2 * wildBoost; o++) {
-          const oz = 14 + o * 38;
-          spawnWildMob("otter", riverCenterX(oz), oz, null);
+          const ws = pickRandomWaterSpot();
+          spawnWildMob("otter", ws.x, ws.z, null);
         }
         for (let hg = 0; hg < 3 * wildBoost; hg++) {
           const hs2 = pickSafeSpot(hg % 2 === 0 ? 1 : -1, hg < 2 ? 1 : -1);
@@ -3691,40 +5344,106 @@
         grp.position.set(x, baseY, z);
         grp.rotation.y = yaw;
         const dirtMat = new THREE.MeshStandardMaterial({ color: 0x5c4028, roughness: 0.92 });
-        const woodMat = new THREE.MeshStandardMaterial({ color: 0x4f331e, roughness: 0.88 });
         const thornMat = new THREE.MeshStandardMaterial({ color: 0x3b4d26, roughness: 0.85 });
 
         if (type === "burrow") {
+          // Earth & pebble mound + green moss lining + timber-shored burrow hood
           const rim = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.34, 7, 16), dirtMat);
           rim.rotation.x = Math.PI / 2;
           rim.position.y = 0.22;
           grp.add(rim);
-          const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 0.25, 14), new THREE.MeshBasicMaterial({ color: 0x090705 }));
+          const mossLip = new THREE.Mesh(SHARED_GEO.ringHalo, SHARED_MAT.moss);
+          mossLip.scale.set(1.48, 1.48, 2.2);
+          mossLip.rotation.x = Math.PI / 2;
+          mossLip.position.y = 0.38;
+          grp.add(mossLip);
+          const hole = new THREE.Mesh(SHARED_GEO.cyl12, SHARED_MAT.cavityDark);
+          hole.scale.set(0.88, 0.26, 0.88);
           hole.position.y = 0.14;
           grp.add(hole);
+          for (let pb = 0; pb < 7; pb++) {
+            const pa = (pb / 7) * Math.PI * 2;
+            const peb = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.stone);
+            peb.scale.set(0.22, 0.14, 0.19);
+            peb.position.set(Math.cos(pa) * 1.28, 0.28, Math.sin(pa) * 1.28);
+            grp.add(peb);
+          }
+          // Timber-shored entrance hood
+          for (const sx of [-0.72, 0.72]) {
+            const post = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.darkTimber);
+            post.scale.set(0.1, 0.78, 0.1);
+            post.position.set(sx, 0.48, 0.65);
+            grp.add(post);
+          }
+          const lintel = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.timber);
+          lintel.scale.set(0.11, 1.72, 0.11);
+          lintel.rotation.z = Math.PI / 2;
+          lintel.position.set(0, 0.86, 0.65);
+          grp.add(lintel);
+          const hood = new THREE.Mesh(SHARED_GEO.dome10, SHARED_MAT.moss);
+          hood.scale.set(0.95, 0.55, 0.88);
+          hood.position.set(0, 0.42, -0.25);
+          grp.add(hood);
         } else if (type === "fence") {
+          // Upright stakes + X-braced crossbars + thorny berry vines
           for (let pIdx = -3; pIdx <= 3; pIdx++) {
-            const stake = new THREE.Mesh(new THREE.ConeGeometry(0.15, 1.48, 6), woodMat);
-            stake.position.set(pIdx * 0.56, 0.72, 0);
+            const stake = new THREE.Mesh(SHARED_GEO.cone5, SHARED_MAT.darkTimber);
+            stake.scale.set(0.15, 1.52, 0.15);
+            stake.position.set(pIdx * 0.56, 0.74, 0);
             stake.castShadow = true;
             grp.add(stake);
           }
-          for (const ry of [0.4, 0.8, 1.1]) {
-            const weave = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 3.9, 7), thornMat);
+          for (const bx of [-1.1, 0, 1.1]) {
+            for (const tilt of [-0.72, 0.72]) {
+              const xBrace = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.timber);
+              xBrace.scale.set(0.06, 1.48, 0.06);
+              xBrace.position.set(bx, 0.68, 0.08);
+              xBrace.rotation.z = tilt;
+              grp.add(xBrace);
+            }
+          }
+          for (const ry of [0.38, 0.78, 1.12]) {
+            const weave = new THREE.Mesh(SHARED_GEO.cyl6, thornMat);
+            weave.scale.set(0.11, 3.95, 0.11);
             weave.rotation.z = Math.PI / 2;
             weave.position.y = ry;
             grp.add(weave);
           }
+          for (let b = 0; b < 9; b++) {
+            const berry = new THREE.Mesh(SHARED_GEO.sphere8, b % 2 === 0 ? SHARED_MAT.herbCrimson : SHARED_MAT.herbPurple);
+            berry.scale.setScalar(0.09);
+            berry.position.set(-1.6 + b * 0.4, 0.44 + (b % 3) * 0.3, (b % 2 === 0 ? 1 : -1) * 0.15);
+            grp.add(berry);
+          }
         } else {
-          const leafCover = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.25, 0.08, 12), thornMat);
-          leafCover.position.y = 0.08;
+          // Woven twig-and-fern Thorn Trap lattice armed with inward bone teeth
+          const leafCover = new THREE.Mesh(SHARED_GEO.cyl12, thornMat);
+          leafCover.scale.set(1.2, 0.07, 1.2);
+          leafCover.position.y = 0.06;
           grp.add(leafCover);
-          const spikeMat = new THREE.MeshStandardMaterial({ color: 0xd6c4a8, roughness: 0.5 });
-          for (let sp = 0; sp < 8; sp++) {
-            const a = (sp / 8) * Math.PI * 2;
-            const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.36, 5), spikeMat);
-            spike.position.set(Math.cos(a) * 0.55, 0.2, Math.sin(a) * 0.55);
-            grp.add(spike);
+          for (let tw = 0; tw < 5; tw++) {
+            const ta = (tw / 5) * Math.PI;
+            const twig = new THREE.Mesh(SHARED_GEO.cyl6, SHARED_MAT.darkTimber);
+            twig.scale.set(0.04, 2.25, 0.04);
+            twig.rotation.z = Math.PI / 2;
+            twig.rotation.y = ta;
+            twig.position.y = 0.11;
+            grp.add(twig);
+          }
+          for (let sp = 0; sp < 10; sp++) {
+            const a = (sp / 10) * Math.PI * 2;
+            const fern = new THREE.Mesh(SHARED_GEO.cone5, SHARED_MAT.fern);
+            fern.scale.set(0.22, 0.46, 0.1);
+            fern.rotation.x = 1.22;
+            fern.rotation.y = a;
+            fern.position.set(Math.cos(a) * 0.95, 0.13, Math.sin(a) * 0.95);
+            grp.add(fern);
+            const tooth = new THREE.Mesh(SHARED_GEO.cone5, SHARED_MAT.boneWhite);
+            tooth.scale.set(0.055, 0.38, 0.055);
+            tooth.position.set(Math.cos(a) * 0.58, 0.22, Math.sin(a) * 0.58);
+            tooth.rotation.z = Math.cos(a) * 0.38;
+            tooth.rotation.x = -Math.sin(a) * 0.38;
+            grp.add(tooth);
           }
         }
 
@@ -3787,14 +5506,9 @@
         let x = 0;
         let z = 0;
         if (typeDef.aquatic) {
-          // Spawn Silver Trout right in the rivers!
-          if (Math.random() < 0.55) {
-            z = 6 + Math.random() * 78;
-            x = riverCenterX(z) + (Math.random() - 0.5) * 4.5;
-          } else {
-            x = -(18 + Math.random() * 68);
-            z = riverCenterZ(x) + (Math.random() - 0.5) * 4.5;
-          }
+          const ws = pickRandomWaterSpot();
+          x = ws.x;
+          z = ws.z;
         } else {
           for (let tries = 0; tries < 15; tries++) {
             x = clan.quad.sx * (14 + Math.random() * (WORLD_HALF - 22));
@@ -3843,6 +5557,7 @@
       function startNewGame() {
         refreshStartPreview();
         clearDynamicWorld();
+        mapConfig.premadeMap = creationState.premadeMap || mapConfig.premadeMap || "fourtrees_classic";
         mapConfig.size = document.getElementById("mapSizeSelect").value;
         mapConfig.mapRule = document.getElementById("mapRuleSelect").value;
         mapConfig.relief = document.getElementById("terrainReliefSelect").value;
@@ -5417,7 +7132,7 @@
           } else if (it.isPowerup) {
             if (it.boonGrp) {
               it.boonGrp.rotation.y += dt * 1.6;
-              it.boonGrp.position.y = 0.65 + Math.sin(game.time * 2.8 + it.x) * 0.14;
+              it.boonGrp.position.y = 0.86 + Math.sin(game.time * 2.8 + it.x) * 0.14;
             }
             if (!p.perchedTree && !p.inBurrow && Math.hypot(it.x - p.x, it.z - p.z) < 2.2) {
               collectWorldInteractable(it);
@@ -5439,8 +7154,15 @@
           let supportH = 0;
           for (let i = 0; i < worldObstacles.length; i++) {
             const o = worldObstacles[i];
-            if (o.jumpTop && o.kind === "circle" && Math.hypot(p.x - o.x, p.z - o.z) < o.r * 0.92) {
-              supportH = Math.max(supportH, o.topY);
+            if (!o.jumpTop) continue;
+            if (o.kind === "circle") {
+              if (Math.hypot(p.x - o.x, p.z - o.z) < o.r * 0.94) supportH = Math.max(supportH, o.topY);
+            } else if (o.kind === "obb") {
+              const dx = p.x - o.x;
+              const dz = p.z - o.z;
+              const lx = dx * o.cos - dz * o.sin;
+              const lz = dx * o.sin + dz * o.cos;
+              if (Math.abs(lx) < o.hx + 0.16 && Math.abs(lz) < o.hz + 0.16) supportH = Math.max(supportH, o.topY);
             }
           }
           if (p.jumpY > 1.0 && p.vy < 4.5) {
@@ -6123,9 +7845,9 @@
             if (npc.stateTimer <= 0) {
               npc.stateTimer = 3.5 + Math.random() * 4.5;
               if (npc.swimmerMob) {
-                const rz = -40 + Math.random() * (WORLD_HALF + 20);
-                npc.targetX = riverCenterX(rz) + (Math.random() - 0.5) * 8;
-                npc.targetZ = rz;
+                const ws = pickRandomWaterSpot();
+                npc.targetX = ws.x;
+                npc.targetZ = ws.z;
               } else if (clan) {
                 npc.targetX = clan.quad.sx * (18 + Math.random() * (WORLD_HALF - 34));
                 npc.targetZ = clan.quad.sz * (18 + Math.random() * (WORLD_HALF - 34));
@@ -6492,42 +8214,165 @@
         const H = minimapCanvas.height;
         const toX = (wx) => ((wx + WORLD_HALF) / (WORLD_HALF * 2)) * W;
         const toY = (wz) => ((wz + WORLD_HALF) / (WORLD_HALF * 2)) * H;
+        const toR = (wr) => (wr / (WORLD_HALF * 2)) * W;
+        const pm = mapConfig.premadeMap || "fourtrees_classic";
+        const isFrozen = pm === "frozen_peaks";
+        const isGorge = pm === "gorge_canyon";
 
-        // 4 territory quadrants
-        mctx.fillStyle = "#22332a";
+        // 4 territory quadrants tinted per premade map palette
+        mctx.fillStyle = isFrozen ? "#5f7488" : isGorge ? "#35373e" : "#22332a";
         mctx.fillRect(0, 0, W / 2, H / 2); // Shadow NW
-        mctx.fillStyle = "#4d592a";
+        mctx.fillStyle = isFrozen ? "#8396a8" : isGorge ? "#6a5536" : "#4d592a";
         mctx.fillRect(W / 2, 0, W / 2, H / 2); // Wind NE
-        mctx.fillStyle = "#1b4944";
+        mctx.fillStyle = isFrozen ? "#658697" : isGorge ? "#2a4e4c" : "#1b4944";
         mctx.fillRect(0, H / 2, W / 2, H / 2); // River SW
-        mctx.fillStyle = "#254d23";
+        mctx.fillStyle = isFrozen ? "#738998" : isGorge ? "#3e572e" : "#254d23";
         mctx.fillRect(W / 2, H / 2, W / 2, H / 2); // Thunder SE
 
-        // Rivers (scaled dynamically to WORLD_HALF)
-        mctx.strokeStyle = "#1d84b5";
-        mctx.lineWidth = 4;
-        mctx.beginPath();
-        for (let z = MOONPOOL_POS.z + 14; z <= WORLD_HALF; z += 6) {
-          const px = toX(riverCenterX(z));
-          const py = toY(z);
-          if (z === MOONPOOL_POS.z + 14) mctx.moveTo(px, py);
-          else mctx.lineTo(px, py);
-        }
-        mctx.stroke();
+        // Map-specific waterways, lakes, gorges & roads
+        if (pm === "lake_territories") {
+          // Feeder N/S streams
+          mctx.strokeStyle = "#0ea5e9";
+          mctx.lineWidth = 3.2;
+          mctx.beginPath();
+          for (let z = MOONPOOL_POS.z + 15; z <= -44; z += 6) {
+            const px = toX(lakeStreamX(z));
+            const py = toY(z);
+            if (z === MOONPOOL_POS.z + 15) mctx.moveTo(px, py);
+            else mctx.lineTo(px, py);
+          }
+          mctx.stroke();
+          mctx.beginPath();
+          for (let z = 44; z <= WORLD_HALF; z += 6) {
+            const px = toX(lakeStreamX(z));
+            const py = toY(z);
+            if (z === 44) mctx.moveTo(px, py);
+            else mctx.lineTo(px, py);
+          }
+          mctx.stroke();
 
-        mctx.beginPath();
-        for (let x = -WORLD_HALF; x <= -14; x += 6) {
-          const px = toX(x);
-          const py = toY(riverCenterZ(x));
-          if (x === -WORLD_HALF) mctx.moveTo(px, py);
-          else mctx.lineTo(px, py);
-        }
-        mctx.stroke();
+          // Central Blue Crystal Moonlake
+          mctx.fillStyle = "#0ea5e9";
+          mctx.beginPath();
+          mctx.arc(toX(0), toY(0), Math.max(10, toR(46)), 0, Math.PI * 2);
+          mctx.fill();
 
-        // Fourtrees & Moonpool
+          // East Fallen Tree-Bridge & West Stone Causeway
+          mctx.strokeStyle = "#854d0e";
+          mctx.lineWidth = 3;
+          mctx.beginPath();
+          mctx.moveTo(toX(13), toY(3));
+          mctx.lineTo(toX(49), toY(3));
+          mctx.stroke();
+
+          mctx.strokeStyle = "#cbd5e1";
+          mctx.beginPath();
+          mctx.moveTo(toX(-49), toY(-3));
+          mctx.lineTo(toX(-13), toY(-3));
+          mctx.stroke();
+
+          // Green Gathering Island in center
+          mctx.fillStyle = "#3f7a2e";
+          mctx.beginPath();
+          mctx.arc(toX(0), toY(0), Math.max(4, toR(14.5)), 0, Math.PI * 2);
+          mctx.fill();
+        } else if (pm === "gorge_canyon") {
+          // Cliff rim shoulders + cross N-S and E-W gorge rivers
+          for (const [col, lw] of [
+            ["#8b6248", 8],
+            ["#1d84b5", 3.8],
+          ]) {
+            mctx.strokeStyle = col;
+            mctx.lineWidth = lw;
+            mctx.beginPath();
+            for (let z = MOONPOOL_POS.z + 15; z <= WORLD_HALF; z += 6) {
+              const px = toX(gorgeCenterX(z));
+              const py = toY(z);
+              if (z === MOONPOOL_POS.z + 15) mctx.moveTo(px, py);
+              else mctx.lineTo(px, py);
+            }
+            mctx.stroke();
+            mctx.beginPath();
+            for (let x = -WORLD_HALF; x <= WORLD_HALF; x += 6) {
+              const px = toX(x);
+              const py = toY(gorgeCenterZ(x));
+              if (x === -WORLD_HALF) mctx.moveTo(px, py);
+              else mctx.lineTo(px, py);
+            }
+            mctx.stroke();
+          }
+          // Dry Fourtrees Spur
+          mctx.fillStyle = "#7c653e";
+          mctx.beginPath();
+          mctx.arc(toX(0), toY(0), Math.max(4.5, toR(14.5)), 0, Math.PI * 2);
+          mctx.fill();
+        } else if (pm === "twoleg_fringe") {
+          // Western creek
+          mctx.strokeStyle = "#1d84b5";
+          mctx.lineWidth = 3.2;
+          mctx.beginPath();
+          for (let z = MOONPOOL_POS.z + 16; z <= WORLD_HALF; z += 6) {
+            const px = toX(twolegCreekX(z));
+            const py = toY(z);
+            if (z === MOONPOOL_POS.z + 16) mctx.moveTo(px, py);
+            else mctx.lineTo(px, py);
+          }
+          mctx.stroke();
+          mctx.beginPath();
+          for (let x = -WORLD_HALF; x <= -41; x += 6) {
+            const px = toX(x);
+            const py = toY(riverCenterZ(x));
+            if (x === -WORLD_HALF) mctx.moveTo(px, py);
+            else mctx.lineTo(px, py);
+          }
+          mctx.stroke();
+          // N-S Cracked Thunderpath Strip (x = -17)
+          mctx.strokeStyle = "#262c36";
+          mctx.lineWidth = 4.2;
+          mctx.beginPath();
+          mctx.moveTo(toX(-17), toY(MOONPOOL_POS.z + 18));
+          mctx.lineTo(toX(-17), toY(WORLD_HALF));
+          mctx.stroke();
+          // Red Barn & Brick Garden icons
+          mctx.fillStyle = "#dc2626";
+          mctx.fillRect(toX(46) - 3, toY(-36) - 3, 6, 6);
+          mctx.fillStyle = "#a855f7";
+          mctx.fillRect(toX(38) - 3, toY(38) - 3, 6, 6);
+        } else {
+          // fourtrees_classic & frozen_peaks twin rivers
+          mctx.strokeStyle = isFrozen ? "#38bdf8" : "#1d84b5";
+          mctx.lineWidth = 4;
+          mctx.beginPath();
+          for (let z = MOONPOOL_POS.z + 14; z <= WORLD_HALF; z += 6) {
+            const px = toX(riverCenterX(z));
+            const py = toY(z);
+            if (z === MOONPOOL_POS.z + 14) mctx.moveTo(px, py);
+            else mctx.lineTo(px, py);
+          }
+          mctx.stroke();
+
+          mctx.beginPath();
+          for (let x = -WORLD_HALF; x <= -14; x += 6) {
+            const px = toX(x);
+            const py = toY(riverCenterZ(x));
+            if (x === -WORLD_HALF) mctx.moveTo(px, py);
+            else mctx.lineTo(px, py);
+          }
+          mctx.stroke();
+
+          if (isFrozen) {
+            // Hot-Spring Hollow turquoise dot
+            mctx.fillStyle = "#2dd4bf";
+            mctx.beginPath();
+            mctx.arc(toX(32), toY(32), 3.4, 0, Math.PI * 2);
+            mctx.fill();
+          }
+        }
+
+        // Fourtrees / Gathering Island Great Rock & Moonpool
         mctx.fillStyle = "#fde68a";
         mctx.beginPath();
-        mctx.arc(toX(0), toY(0), 5, 0, Math.PI * 2);
+        mctx.arc(toX(0), toY(0), 4.2, 0, Math.PI * 2);
         mctx.fill();
 
         mctx.fillStyle = "#7dd3fc";
@@ -6672,9 +8517,18 @@
       });
 
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-10 09:30";
+        const CURRENT_VERSION = "2026-12-10 10:22";
         const STORAGE_KEY = "yamper:warrior-clans:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-10 10:22",
+            title: "5 Selectable Premade Maps & Richly Detailed 3D World Objects",
+            items: [
+              "5 Premade Maps with live 3D Start Screen preview & accurate minimaps: Forest of Fourtrees (Ancient Owl Tree & Carrionplace), Lake Territories (central Crystal Moonlake, Gathering Island, Giant Fallen Tree-Bridge, Boat Pier + Rowboat & Horseplace Barn), Sky Gorge & Stone Arches (cliff-rimmed gorges, 4 Twin Stone Arch bridges, High Eagle Crag & Whispering Cave), Leaf-bare Frozen Peaks (snowy alpine turf, 5 Glacier Ice-Floe crossings, Frozen Waterfall, Frost Monoliths & Steaming Hot-Spring Hollow), and Twolegplace Fringe & Barn (Old Red Barn + jumpable Haybales, Brick Garden Maze + Catmint Planters, Cracked Thunderpath + Stone Culvert & Apple Orchard).",
+              "Upgraded 3D Clan Camps: Clan Totem Entrance Archway with hanging charms, interwoven-rib mossy/bramble Dens with stone thresholds & warm interior bedding, Leader's Multi-Tier Highrock with protruding calling ledge, Medicine Den outdoor herb-drying rack & stone mortar, Nursery golden straw dome, and fern-lined Fresh-Kill Plinth with fish & prey props.",
+              "Multi-part 3D World Craftsmanship: buttress-rooted climbable trees with bark hollows, polypore shelf mushrooms & species foliage (willow fronds, pinecones, orchard apples & frost caps); lantern-lit plank bridges; stepped Power-Up Shrines with corner mini-obelisks & halo relics; splintered Hollow Logs, glowing rune Cairns, and timber-shored Burrows, X-braced Bramble Fences & bone-tooth Thorn Traps.",
+            ],
+          },
           {
             version: "2026-12-10 09:30",
             title: "Timestamp Versions & Smart Release Notes",
