@@ -558,16 +558,25 @@
         margin-top: 0.16rem;
       }
 
-      .ability-bar {
+      .bottom-center-dock {
         position: fixed;
         bottom: 0.7rem;
         left: 50%;
         transform: translateX(-50%);
+        z-index: 26;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.35rem;
+        max-width: calc(100vw - 23rem);
+        pointer-events: none;
+      }
+
+      .ability-bar {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
         gap: 0.34rem;
-        max-width: calc(100vw - 18rem);
         pointer-events: auto;
       }
 
@@ -667,20 +676,64 @@
       }
 
       .prompt-banner {
-        position: fixed;
-        bottom: 4.2rem;
-        left: 50%;
-        transform: translateX(-50%);
         padding: 0.5rem 1.05rem;
         border-radius: 999px;
-        background: rgba(10, 16, 26, 0.9);
+        background: rgba(10, 16, 26, 0.92);
         border: 1px solid rgba(252, 211, 77, 0.5);
         color: #fef3c7;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         font-weight: 600;
         pointer-events: auto;
         cursor: pointer;
         backdrop-filter: blur(12px);
+        white-space: nowrap;
+        max-width: 90vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .fieldcraft-bar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.32rem;
+        pointer-events: auto;
+      }
+
+      .fc-btn {
+        appearance: none;
+        background: rgba(13, 21, 34, 0.88);
+        border: 1px solid rgba(148, 163, 184, 0.38);
+        color: #e2e8f0;
+        border-radius: 999px;
+        padding: 0.24rem 0.62rem;
+        font: inherit;
+        font-size: 0.66rem;
+        font-weight: 700;
+        cursor: pointer;
+        backdrop-filter: blur(10px);
+        transition: border-color 140ms, background 140ms;
+      }
+
+      .fc-btn:hover {
+        border-color: var(--gold);
+        background: rgba(30, 41, 59, 0.94);
+      }
+
+      .fc-btn.cd {
+        opacity: 0.58;
+      }
+
+      .buff-pill {
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.64rem;
+        font-weight: 700;
+        background: rgba(16, 185, 129, 0.24);
+        border: 1px solid rgba(74, 222, 128, 0.65);
+        color: #bbf7d0;
+        backdrop-filter: blur(8px);
       }
 
       .prompt-banner.hidden {
@@ -829,7 +882,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v7 2026-12-09 20:42</div>
+    <div class="build-badge" aria-hidden="true">v8 2026-12-10 09:19</div>
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
       <button type="button" id="skyLightingBtn" class="sky-btn" title="Change natural sky lighting">
@@ -900,14 +953,41 @@
         </div>
 
         <div class="field-group">
-          <div class="field-label"><span>Map Size &amp; World Parameters</span></div>
+          <div class="field-label"><span>Map Size, Terrain &amp; Game Rules</span></div>
           <div class="param-grid">
             <label class="param-item">
               <span>Map Size</span>
               <select id="mapSizeSelect">
-                <option value="small">Small (Standard · 192u)</option>
-                <option value="medium" selected>Medium (Vast · 310u)</option>
-                <option value="large">Large (Epic · 430u)</option>
+                <option value="small">Small (270u)</option>
+                <option value="medium" selected>Medium (Vast · 430u)</option>
+                <option value="large">Large (Grand · 600u)</option>
+                <option value="epic">Epic Wilderness (760u)</option>
+              </select>
+            </label>
+            <label class="param-item">
+              <span>Map Rule (Mode)</span>
+              <select id="mapRuleSelect">
+                <option value="standard" selected>Classic Warrior Code</option>
+                <option value="turf_war">Territory War (Rival Builders + 1.5× XP)</option>
+                <option value="wild_survival">Untamed Beasts (2× Creatures)</option>
+                <option value="builders_frontier">Frontier Builders (Fast Build · 2× HP)</option>
+                <option value="peaceful_explore">Peaceful Sanctuary (Passive Foes)</option>
+              </select>
+            </label>
+            <label class="param-item">
+              <span>3D Terrain Relief</span>
+              <select id="terrainReliefSelect">
+                <option value="rolling">Rolling Hills &amp; Valleys</option>
+                <option value="highlands" selected>Dramatic Highlands &amp; Gorges</option>
+                <option value="rugged">Alpine Crags &amp; High Plateaus</option>
+              </select>
+            </label>
+            <label class="param-item">
+              <span>Power-Ups &amp; Shrines</span>
+              <select id="powerupsSelect">
+                <option value="abundant">Abundant Shrines (2×)</option>
+                <option value="normal" selected>Normal Shrines</option>
+                <option value="none">Hardcore (No Power-Ups)</option>
               </select>
             </label>
             <label class="param-item">
@@ -919,19 +999,19 @@
               </select>
             </label>
             <label class="param-item">
-              <span>Danger / Rogues</span>
+              <span>Danger / Predators</span>
               <select id="dangerSelect">
-                <option value="peaceful">Peaceful (Few Rogues)</option>
-                <option value="normal" selected>Normal (Balanced)</option>
-                <option value="fierce">Fierce (Rogue Packs)</option>
+                <option value="peaceful">Low Danger</option>
+                <option value="normal" selected>Balanced</option>
+                <option value="fierce">Fierce Packs</option>
               </select>
             </label>
-            <label class="param-item">
-              <span>Foliage &amp; Grass</span>
+            <label class="param-item" style="grid-column: 1 / -1">
+              <span>Forest &amp; Grass Density</span>
               <select id="foliageSelect">
-                <option value="light">Light (Open)</option>
+                <option value="light">Light (Open Sightlines)</option>
                 <option value="standard" selected>Standard</option>
-                <option value="lush">Lush (3,600+ Grass)</option>
+                <option value="lush">Lush Old-Growth (5,200+ Grass &amp; Climbable Trees)</option>
               </select>
             </label>
           </div>
@@ -1019,54 +1099,64 @@
         </div>
       </div>
 
-      <div id="promptBanner" class="prompt-banner hidden"></div>
-
       <div class="hud-card minimap-wrap" title="Drag bottom-right corner to resize minimap">
         <canvas id="minimap" width="144" height="144"></canvas>
         <div class="minimap-caption">Four Territories &amp; Moonpool (N)</div>
       </div>
 
-      <div class="ability-bar" id="abilityBar">
-        <button type="button" class="ability-slot" id="btnNormalAtk">
-          <div class="ability-cd-fill" id="cdNormalFill"></div>
-          <div class="ability-top"><span>⚔ Claw</span><span id="cdNormalTxt">Click/1</span></div>
-          <div class="ability-sub" id="subNormalTxt">Air: Jump-Kick</div>
-        </button>
-        <button type="button" class="ability-slot" id="btnJump">
-          <div class="ability-cd-fill" id="cdJumpFill"></div>
-          <div class="ability-top"><span>🦘 Jump</span><span id="cdJumpTxt">Space</span></div>
-          <div class="ability-sub" id="subJumpTxt">Air + Kick</div>
-        </button>
-        <button type="button" class="ability-slot" id="btnStrongAtk">
-          <div class="ability-cd-fill" id="cdStrongFill"></div>
-          <div class="ability-top"><span>💥 Strong</span><span id="cdStrongTxt">Q/2</span></div>
-          <div class="ability-sub">Wind-up · 2.4×</div>
-        </button>
-        <button type="button" class="ability-slot" id="btnDash">
-          <div class="ability-cd-fill" id="cdDashFill"></div>
-          <div class="ability-top"><span>💨 Dash</span><span id="cdDashTxt">C/3</span></div>
-          <div class="ability-sub">Sprint + Dodge</div>
-        </button>
-        <button type="button" class="ability-slot locked" id="btnYowl">
-          <div class="ability-cd-fill" id="cdYowlFill"></div>
-          <div class="ability-top"><span>🐾 Yowl</span><span id="cdYowlTxt">Lv.2</span></div>
-          <div class="ability-sub">Stun + Buff [X]</div>
-        </button>
-        <button type="button" class="ability-slot locked" id="btnHeal">
-          <div class="ability-cd-fill" id="cdHealFill"></div>
-          <div class="ability-top"><span>🌿 Heal</span><span id="cdHealTxt">Lv.4</span></div>
-          <div class="ability-sub">Herb Grace [H]</div>
-        </button>
-        <button type="button" class="ability-slot locked" id="btnFury">
-          <div class="ability-cd-fill" id="cdFuryFill"></div>
-          <div class="ability-top"><span>🌟 Fury</span><span id="cdFuryTxt">Lv.5</span></div>
-          <div class="ability-sub">360° Spin [G]</div>
-        </button>
+      <div class="bottom-center-dock">
+        <div id="promptBanner" class="prompt-banner hidden"></div>
+
+        <div class="fieldcraft-bar" id="fieldcraftBar">
+          <button type="button" class="fc-btn" id="btnDigBurrow" title="Carve a sunken burrow shelter & tunnel [B]">🕳️ Burrow <span id="cdBurrowTxt">[B]</span></button>
+          <button type="button" class="fc-btn" id="btnBuildFence" title="Weave a solid thorny bramble barrier [V]">🪵 Fence <span id="cdFenceTxt">[V]</span></button>
+          <button type="button" class="fc-btn" id="btnLayTrap" title="Dig a camouflaged thorn snare pit [Z]">🪤 Trap <span id="cdTrapTxt">[Z]</span></button>
+          <button type="button" class="fc-btn" id="btnDismantle" title="Disassemble nearby fence, trap, or burrow [R]">🔧 Dismantle [R]</button>
+          <div id="activeBuffPills" style="display:flex;gap:0.28rem;flex-wrap:wrap"></div>
+        </div>
+
+        <div class="ability-bar" id="abilityBar">
+          <button type="button" class="ability-slot" id="btnNormalAtk">
+            <div class="ability-cd-fill" id="cdNormalFill"></div>
+            <div class="ability-top"><span>⚔ Claw</span><span id="cdNormalTxt">Click/1</span></div>
+            <div class="ability-sub" id="subNormalTxt">Air: Jump-Kick</div>
+          </button>
+          <button type="button" class="ability-slot" id="btnJump">
+            <div class="ability-cd-fill" id="cdJumpFill"></div>
+            <div class="ability-top"><span>🦘 Jump</span><span id="cdJumpTxt">Space</span></div>
+            <div class="ability-sub" id="subJumpTxt">Air + Kick</div>
+          </button>
+          <button type="button" class="ability-slot" id="btnStrongAtk">
+            <div class="ability-cd-fill" id="cdStrongFill"></div>
+            <div class="ability-top"><span>💥 Strong</span><span id="cdStrongTxt">Q/2</span></div>
+            <div class="ability-sub">Wind-up · 2.4×</div>
+          </button>
+          <button type="button" class="ability-slot" id="btnDash">
+            <div class="ability-cd-fill" id="cdDashFill"></div>
+            <div class="ability-top"><span>💨 Dash</span><span id="cdDashTxt">C/3</span></div>
+            <div class="ability-sub">Sprint + Dodge</div>
+          </button>
+          <button type="button" class="ability-slot locked" id="btnYowl">
+            <div class="ability-cd-fill" id="cdYowlFill"></div>
+            <div class="ability-top"><span>🐾 Yowl</span><span id="cdYowlTxt">Lv.2</span></div>
+            <div class="ability-sub">Stun + Buff [X]</div>
+          </button>
+          <button type="button" class="ability-slot locked" id="btnHeal">
+            <div class="ability-cd-fill" id="cdHealFill"></div>
+            <div class="ability-top"><span>🌿 Heal</span><span id="cdHealTxt">Lv.4</span></div>
+            <div class="ability-sub">Herb Grace [H]</div>
+          </button>
+          <button type="button" class="ability-slot locked" id="btnFury">
+            <div class="ability-cd-fill" id="cdFuryFill"></div>
+            <div class="ability-top"><span>🌟 Fury</span><span id="cdFuryTxt">Lv.5</span></div>
+            <div class="ability-sub">360° Spin [G]</div>
+          </button>
+        </div>
       </div>
 
       <div class="hud-card controls-bar resizable-panel" title="Drag corner to resize">
-        <kbd>WASD</kbd> Move · <kbd>Space</kbd> Jump · <kbd>Click/1</kbd> Claw/Air-Kick · <kbd>Q</kbd> Strong · <kbd>C</kbd> Dash ·
-        <kbd>X/H/G</kbd> Skills · <kbd>E</kbd> Act · <kbd>F</kbd> Eat
+        <kbd>WASD</kbd> Move · <kbd>Space</kbd> Jump / Tree-Leap · <kbd>E</kbd> Climb Tree / Act · <kbd>Click/1</kbd> Claw / Ambush ·
+        <kbd>Q</kbd> Strong · <kbd>C</kbd> Dash · <kbd>B</kbd> Burrow · <kbd>V</kbd> Fence · <kbd>Z</kbd> Trap · <kbd>R</kbd> Dismantle · <kbd>F</kbd> Eat/Tunnel
       </div>
     </div>
 
@@ -1221,7 +1311,7 @@
           perkShort: "50% Double Prey",
           perkDesc: "50% chance to catch double fresh-kill when hunting prey.",
           biomeDesc: "Old-growth oak & fern forest (SE)",
-          camp: { x: 54, z: 54 },
+          camp: { x: 126, z: 126 },
           quad: { sx: 1, sz: 1 },
           leaderPrefix: "Bramble",
           deputyName: "Squirrelflight",
@@ -1240,7 +1330,7 @@
           perkShort: "35% Crit Damage",
           perkDesc: "35% chance to strike for 2.5× critical combat damage.",
           biomeDesc: "Misty spruce & pine marsh (NW)",
-          camp: { x: -54, z: -54 },
+          camp: { x: -126, z: -126 },
           quad: { sx: -1, sz: -1 },
           leaderPrefix: "Tiger",
           deputyName: "Tawnypelt",
@@ -1259,7 +1349,7 @@
           perkShort: "2× Move Speed",
           perkDesc: "2× swift sprinting speed across open ground.",
           biomeDesc: "Rolling windswept heather moor (NE)",
-          camp: { x: 54, z: -54 },
+          camp: { x: 126, z: -126 },
           quad: { sx: 1, sz: -1 },
           leaderPrefix: "Tall",
           deputyName: "Hareflight",
@@ -1278,7 +1368,7 @@
           perkShort: "Swim on Water",
           perkDesc: "Swim freely across deep rivers and hunt river trout.",
           biomeDesc: "Sunlit willow delta & waterways (SW)",
-          camp: { x: -54, z: 54 },
+          camp: { x: -126, z: 126 },
           quad: { sx: -1, sz: 1 },
           leaderPrefix: "Leopard",
           deputyName: "Mistyfoot",
@@ -1311,55 +1401,267 @@
         starclan: { id: "starclan", name: "StarClan-Touched", short: "Seer", color: "#c084fc", desc: "+35% XP gain, 22% chance to halve enemy hits, heightened sense." },
       };
       const MAP_SIZE_PRESETS = {
-        small: { half: 96, campCoord: 58, moonZ: -84 },
-        medium: { half: 155, campCoord: 92, moonZ: -138 },
-        large: { half: 215, campCoord: 130, moonZ: -194 },
+        small: { half: 135, campCoord: 78, moonZ: -118 },
+        medium: { half: 215, campCoord: 126, moonZ: -192 },
+        large: { half: 300, campCoord: 178, moonZ: -272 },
+        epic: { half: 380, campCoord: 226, moonZ: -348 },
       };
-      let WORLD_HALF = 155;
-      const MOONPOOL_POS = { x: 0, z: -138 };
-      const mapConfig = { size: "medium", prey: "normal", danger: "normal", foliage: "standard" };
+      let WORLD_HALF = 215;
+      const MOONPOOL_POS = { x: 0, z: -192 };
+      const mapConfig = {
+        size: "medium",
+        mapRule: "standard",
+        relief: "highlands",
+        powerups: "normal",
+        prey: "normal",
+        danger: "normal",
+        foliage: "standard",
+      };
+
+      const worldObstacles = [];
+      const climbableTrees = [];
+      const worldInteractables = [];
+      const terrainMods = [];
+      const activeStructures = [];
+      let groundMeshRef = null;
+
+      function smoothBand(d, inner, outer) {
+        const t = THREE.MathUtils.clamp((d - inner) / Math.max(0.001, outer - inner), 0, 1);
+        return t * t * (3 - 2 * t);
+      }
+      function getReliefScale() {
+        return mapConfig.relief === "rolling" ? 0.95 : mapConfig.relief === "rugged" ? 2.35 : 1.65;
+      }
+      function clanCampBaseY(cid) {
+        const r = getReliefScale();
+        if (cid === "wind") return 0.9 + 2.3 * r;
+        if (cid === "thunder") return 0.72;
+        if (cid === "shadow") return 0.84 + 0.2 * r;
+        return 0.8 + 0.2 * r;
+      }
 
       function riverCenterX(z) {
-        return -17 + Math.sin(z * 0.065) * 4.2;
+        return -17 + Math.sin(z * 0.045) * 6.4;
       }
       function riverCenterZ(x) {
-        return 21 + Math.sin(x * 0.07) * 3.6;
+        return 21 + Math.sin(x * 0.05) * 5.6;
       }
       function isBridgeAt(x, z) {
-        const cCoord = MAP_SIZE_PRESETS[mapConfig.size].campCoord;
-        if (Math.abs(z - -4) < 3.1 && Math.abs(x - riverCenterX(z)) < 5.8) return true;
-        if (Math.abs(z - cCoord) < 3.1 && Math.abs(x - riverCenterX(z)) < 5.8) return true;
-        if (Math.abs(x - -cCoord) < 3.1 && Math.abs(z - riverCenterZ(x)) < 5.8) return true;
+        const cCoord = (MAP_SIZE_PRESETS[mapConfig.size] || MAP_SIZE_PRESETS.medium).campCoord;
+        if (Math.abs(z - -4) < 3.4 && Math.abs(x - riverCenterX(z)) < 6.4) return true;
+        if (Math.abs(z - cCoord) < 3.4 && Math.abs(x - riverCenterX(z)) < 6.4) return true;
+        if (Math.abs(x - -cCoord) < 3.4 && Math.abs(z - riverCenterZ(x)) < 6.4) return true;
         return false;
       }
       function isMoonpoolWater(x, z) {
-        return Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 4.6;
+        return Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 4.7;
       }
       function isWaterAt(x, z) {
-        if (x * x + z * z < 12.5 * 12.5) return false;
+        if (x * x + z * z < 13.5 * 13.5) return false;
         for (const c of Object.values(CLANS)) {
-          if (Math.hypot(x - c.camp.x, z - c.camp.z) < 16.5) return false;
+          if (Math.hypot(x - c.camp.x, z - c.camp.z) < 17.5) return false;
         }
-        if (z > MOONPOOL_POS.z + 14 && Math.abs(x - riverCenterX(z)) < 4.5) return true;
-        if (x < -13 && Math.abs(z - riverCenterZ(x)) < 4.4) return true;
+        if (z > MOONPOOL_POS.z + 15 && Math.abs(x - riverCenterX(z)) < 4.8) return true;
+        if (x < -13 && Math.abs(z - riverCenterZ(x)) < 4.7) return true;
         return false;
       }
       function getTerritoryAt(x, z) {
-        if (Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 13) return { id: "moonpool", name: "Sacred Moonpool" };
-        if (Math.hypot(x, z) < 14.5) return { id: "fourtrees", name: "Fourtrees Hollow" };
-        if (x < 0 && z < 0) return { id: "shadow", name: "ShadowClan Marsh" };
-        if (x >= 0 && z < 0) return { id: "wind", name: "WindClan Moor" };
-        if (x < 0 && z >= 0) return { id: "river", name: "RiverClan Delta" };
-        return { id: "thunder", name: "ThunderClan Woods" };
+        if (Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 16) return { id: "moonpool", name: "Sacred Moonpool Basin" };
+        if (Math.hypot(x, z) < 15.5) return { id: "fourtrees", name: "Fourtrees Hollow" };
+        if (x < 0 && z < 0) return { id: "shadow", name: "ShadowClan Pine Marsh" };
+        if (x >= 0 && z < 0) return { id: "wind", name: "WindClan High Moor" };
+        if (x < 0 && z >= 0) return { id: "river", name: "RiverClan Willow Delta" };
+        return { id: "thunder", name: "ThunderClan Forest Ridges" };
       }
+
       function terrainHeight(x, z) {
-        if (isMoonpoolWater(x, z)) return -0.22;
-        if (isWaterAt(x, z) && !isBridgeAt(x, z)) return -0.34;
-        let h = Math.sin(x * 0.045) * Math.cos(z * 0.045) * 0.18;
-        if (x > 8 && z < -8 && Math.hypot(x - 54, z + 54) > 16) {
-          h += Math.sin(x * 0.075) * Math.cos(z * 0.075) * 1.05 + 0.42;
+        if (isMoonpoolWater(x, z)) return -0.24;
+        if (isBridgeAt(x, z)) return 0.04;
+        if (isWaterAt(x, z)) return -0.42;
+
+        const rel = getReliefScale();
+        // Multi-octave rolling hills, ridges & ravines
+        let h =
+          (Math.sin(x * 0.024) * Math.cos(z * 0.027) * 2.15 +
+            Math.sin(x * 0.056 + z * 0.048) * 1.05 +
+            Math.cos(x * 0.105 - z * 0.095) * 0.36) *
+          rel;
+
+        // WindClan elevated moorland plateau & windswept tors (NE)
+        if (x > 2 && z < -2) {
+          const wBlend = smoothBand(x, 2, 34) * smoothBand(-z, 2, 34);
+          const moor = (2.4 + Math.sin(x * 0.038) * Math.cos(z * 0.042) * 1.95 + Math.max(0, Math.sin(x * 0.08 - z * 0.07)) * 1.35) * rel;
+          h += moor * wBlend;
         }
-        return h;
+        // ThunderClan woodland ridges & ravines (SE)
+        if (x > 4 && z > 4) {
+          const tBlend = smoothBand(x, 4, 30) * smoothBand(z, 4, 30);
+          h += (Math.sin((x - z) * 0.055) * 1.45 + 0.55) * rel * tBlend;
+        }
+        // ShadowClan sunken marsh hollows & pine hummocks (NW)
+        if (x < -4 && z < -4) {
+          const sBlend = smoothBand(-x, 4, 30) * smoothBand(-z, 4, 30);
+          h += (Math.sin(x * 0.07) * Math.sin(z * 0.07) * 1.15 - 0.35) * rel * sBlend;
+        }
+        // RiverClan Sunningrocks bluff near (-29, 36)
+        const dSun = Math.hypot(x - -30, z - 36);
+        if (dSun < 18) {
+          h += (1 - smoothBand(dSun, 3, 18)) * 2.8 * rel;
+        }
+
+        h = Math.max(0.66, h + 1.45 * rel);
+
+        // Smooth river gorge banks down to dry shoreline above water
+        const dRivX = z > MOONPOOL_POS.z + 13 ? Math.abs(x - riverCenterX(z)) : 999;
+        const dRivZ = x < -11 ? Math.abs(z - riverCenterZ(x)) : 999;
+        const rivMask = smoothBand(Math.min(dRivX, dRivZ), 5.2, 16.5);
+        h = THREE.MathUtils.lerp(0.26, h, rivMask);
+
+        // Fourtrees natural amphitheater hollow
+        const ftMask = smoothBand(Math.hypot(x, z), 13.0, 27.0);
+        h = THREE.MathUtils.lerp(0.72, h, ftMask);
+
+        // Moonpool mountain crater rim & sacred basin
+        const dMoon = Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z);
+        if (dMoon < 30) {
+          const craterBase = smoothBand(dMoon, 7.5, 29.0);
+          const rimWave = dMoon > 6.2 && dMoon < 28 ? Math.sin(((dMoon - 6.2) / 21.8) * Math.PI) * 4.4 * rel : 0;
+          h = THREE.MathUtils.lerp(0.28, h, craterBase) + rimWave * smoothBand(dMoon, 5.4, 9.5);
+        }
+
+        // Level camp clearings at their natural biome terrace height
+        for (const c of Object.values(CLANS)) {
+          const dc = Math.hypot(x - c.camp.x, z - c.camp.z);
+          if (dc < 29) {
+            const w = 1 - smoothBand(dc, 15.2, 29.0);
+            h = THREE.MathUtils.lerp(h, clanCampBaseY(c.id), w);
+          }
+        }
+
+        // Player & Cat terrain modifications (dug Burrows & Pit Traps!)
+        for (let i = 0; i < terrainMods.length; i++) {
+          const m = terrainMods[i];
+          const dx = x - m.x;
+          const dz = z - m.z;
+          const maxR = m.radius * 1.42;
+          if (dx * dx + dz * dz < maxR * maxR) {
+            const d = Math.hypot(dx, dz);
+            const innerR = m.radius * 0.78;
+            if (d < innerR) {
+              h -= m.depth * Math.cos((d / innerR) * Math.PI * 0.5);
+            } else if (d < maxR) {
+              h += m.depth * 0.34 * Math.sin(((d - innerR) / (maxR - innerR)) * Math.PI);
+            }
+          }
+        }
+        return Math.max(0.05, h);
+      }
+
+      function refreshGroundVerticesNear(cx, cz, rad) {
+        if (!groundMeshRef) return;
+        const geo = groundMeshRef.geometry;
+        const pos = geo.attributes.position;
+        const col = geo.attributes.color;
+        const r2 = rad * rad;
+        for (let i = 0; i < pos.count; i++) {
+          const vx = pos.getX(i);
+          const vz = pos.getZ(i);
+          const dx = vx - cx;
+          const dz = vz - cz;
+          if (dx * dx + dz * dz <= r2) {
+            pos.setY(i, terrainHeight(vx, vz));
+            if (col) {
+              let dugBlend = 0;
+              for (const m of terrainMods) {
+                const dm = Math.hypot(vx - m.x, vz - m.z);
+                if (dm < m.radius * 1.35) dugBlend = Math.max(dugBlend, 1 - dm / (m.radius * 1.35));
+              }
+              if (dugBlend > 0.05) {
+                col.setXYZ(
+                  i,
+                  THREE.MathUtils.lerp(col.getX(i), 0.42, dugBlend * 0.55),
+                  THREE.MathUtils.lerp(col.getY(i), 0.3, dugBlend * 0.55),
+                  THREE.MathUtils.lerp(col.getZ(i), 0.19, dugBlend * 0.55)
+                );
+              }
+            }
+          }
+        }
+        pos.needsUpdate = true;
+        if (col) col.needsUpdate = true;
+        geo.computeVertexNormals();
+      }
+
+      function resolveWorldCollisions(nx, nz, radius = 0.52, opts = {}) {
+        let x = nx;
+        let z = nz;
+        const jumpY = opts.jumpY || 0;
+        const clanId = opts.clanId || null;
+        const ignoreTreeId = opts.ignoreTreeId || null;
+
+        for (let pass = 0; pass < 2; pass++) {
+          for (let i = 0; i < worldObstacles.length; i++) {
+            const o = worldObstacles[i];
+            if (o.treeId && (o.treeId === ignoreTreeId || jumpY > 2.4)) continue;
+            if (o.jumpTop && jumpY >= o.topY - 0.45) continue;
+            if (o.topY && !o.isTree && jumpY > o.topY) continue;
+
+            if (o.kind === "circle") {
+              const dx = x - o.x;
+              const dz = z - o.z;
+              const minD = o.r + radius;
+              const d2 = dx * dx + dz * dz;
+              if (d2 < minD * minD) {
+                const d = Math.sqrt(d2) || 0.001;
+                const push = minD - d;
+                x += (dx / d) * push;
+                z += (dz / d) * push;
+              }
+            } else if (o.kind === "obb") {
+              const dx = x - o.x;
+              const dz = z - o.z;
+              const lx = dx * o.cos - dz * o.sin;
+              const lz = dx * o.sin + dz * o.cos;
+              const ex = o.hx + radius;
+              const ez = o.hz + radius;
+              if (Math.abs(lx) < ex && Math.abs(lz) < ez) {
+                const px = ex - Math.abs(lx);
+                const pz = ez - Math.abs(lz);
+                let nlx = lx;
+                let nlz = lz;
+                if (px < pz) nlx = lx >= 0 ? ex : -ex;
+                else nlz = lz >= 0 ? ez : -ez;
+                x = o.x + nlx * o.cos + nlz * o.sin;
+                z = o.z - nlx * o.sin + nlz * o.cos;
+              }
+            }
+          }
+
+          // Dynamic player/cat built Bramble Fences!
+          for (let i = 0; i < activeStructures.length; i++) {
+            const s = activeStructures[i];
+            if (s.type !== "fence" || jumpY > 1.3) continue;
+            if (clanId && s.clanId === clanId) continue;
+            const dx = x - s.x;
+            const dz = z - s.z;
+            const lx = dx * s.cos - dz * s.sin;
+            const lz = dx * s.sin + dz * s.cos;
+            const ex = s.hx + radius;
+            const ez = s.hz + radius;
+            if (Math.abs(lx) < ex && Math.abs(lz) < ez) {
+              const px = ex - Math.abs(lx);
+              const pz = ez - Math.abs(lz);
+              let nlx = lx;
+              let nlz = lz;
+              if (px < pz) nlx = lx >= 0 ? ex : -ex;
+              else nlz = lz >= 0 ? ez : -ez;
+              x = s.x + nlx * s.cos + nlz * s.sin;
+              z = s.z - nlx * s.sin + nlz * s.cos;
+              if (opts.onHitFence) opts.onHitFence(s);
+            }
+          }
+        }
+        return { x, z };
       }
 
       /* =====================================================================
@@ -1376,9 +1678,9 @@
       renderer.outputColorSpace = THREE.SRGBColorSpace;
 
       const scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0xc4a482, 0.0034);
+      scene.fog = new THREE.FogExp2(0xc4a482, 0.0021);
 
-      const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 540);
+      const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 1080);
 
       // Postprocessing subtle atmospheric bloom (high threshold so sky/sun never blows out)
       const composer = new EffectComposer(renderer);
@@ -1389,7 +1691,7 @@
 
       // Physical Atmospheric Sky (with HDR sun-disc compression so it never glares)
       const sky = new Sky();
-      sky.scale.setScalar(450);
+      sky.scale.setScalar(1200);
       if (sky.material && sky.material.fragmentShader) {
         sky.material.fragmentShader = sky.material.fragmentShader.replace(
           "#include <tonemapping_fragment>",
@@ -1473,8 +1775,8 @@
          4. NATURALISTIC TERRAIN, INSTANCED 3D GRASS, TREES & CLEARCOAT WATER
       ===================================================================== */
       function buildRealisticNature() {
-        const segs = 160;
-        const size = WORLD_HALF * 2 + 16;
+        const segs = 180;
+        const size = WORLD_HALF * 2 + 24;
         const geo = new THREE.PlaneGeometry(size, size, segs, segs);
         geo.rotateX(-Math.PI / 2);
 
@@ -1486,31 +1788,34 @@
         const cThunder = new THREE.Color(0x335e28);
         const cLoam = new THREE.Color(0x6e5d47);
         const cBed = new THREE.Color(0x132f3d);
-        const cGranite = new THREE.Color(0x4b5363);
+        const cGranite = new THREE.Color(0x555f70);
+        const cPeak = new THREE.Color(0x88929e);
         const tmp = new THREE.Color();
 
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i);
           const z = pos.getZ(i);
-          pos.setY(i, terrainHeight(x, z));
+          const hy = terrainHeight(x, z);
+          pos.setY(i, hy);
 
-          const wx = THREE.MathUtils.clamp((x + 10) / 20, 0, 1);
-          const wz = THREE.MathUtils.clamp((z + 10) / 20, 0, 1);
+          const wx = THREE.MathUtils.clamp((x + 12) / 24, 0, 1);
+          const wz = THREE.MathUtils.clamp((z + 12) / 24, 0, 1);
           const north = tmp.copy(cShadow).lerp(cWind, wx).clone();
           const south = tmp.copy(cRiver).lerp(cThunder, wx).clone();
           const base = north.lerp(south, wz);
 
+          if (hy > 3.6) base.lerp(cPeak, THREE.MathUtils.clamp((hy - 3.6) / 4.8, 0, 0.72));
           const dc = Math.hypot(x, z);
-          if (dc < 14.5) base.lerp(cLoam, (1 - dc / 14.5) * 0.85);
+          if (dc < 15.0) base.lerp(cLoam, (1 - dc / 15.0) * 0.85);
           const dm = Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z);
-          if (dm < 13.5) base.lerp(cGranite, 1 - dm / 13.5);
+          if (dm < 22.0) base.lerp(cGranite, (1 - dm / 22.0) * 0.88);
           for (const clan of Object.values(CLANS)) {
             const d = Math.hypot(x - clan.camp.x, z - clan.camp.z);
-            if (d < 14.5) base.lerp(cLoam, (1 - d / 14.5) * 0.72);
+            if (d < 15.0) base.lerp(cLoam, (1 - d / 15.0) * 0.72);
           }
           if (isWaterAt(x, z) && !isBridgeAt(x, z)) base.copy(cBed);
 
-          const n = (Math.sin(x * 0.37) * Math.cos(z * 0.41) + Math.sin(x * 1.1 + z * 0.9) * 0.5) * 0.03;
+          const n = (Math.sin(x * 0.37) * Math.cos(z * 0.41) + Math.sin(x * 1.1 + z * 0.9) * 0.5) * 0.032;
           colors[i * 3] = THREE.MathUtils.clamp(base.r + n, 0, 1);
           colors[i * 3 + 1] = THREE.MathUtils.clamp(base.g + n, 0, 1);
           colors[i * 3 + 2] = THREE.MathUtils.clamp(base.b + n, 0, 1);
@@ -1530,6 +1835,7 @@
           })
         );
         ground.receiveShadow = true;
+        groundMeshRef = ground;
         worldGroup.add(ground);
 
         // Realistic Physical Water with Clearcoat & Animated Ripple Bump
@@ -1552,33 +1858,33 @@
         water.position.y = -0.11;
         worldGroup.add(water);
 
-        // Instanced 3D Grass Tufts (2,400 blades across meadows & woods)
+        // Instanced 3D Grass Tufts across sculpted hills & valleys
         let seed = 9001;
         const rand = () => {
           seed = (seed * 16807) % 2147483647;
           return (seed - 1) / 2147483646;
         };
 
-        const bladeGeo = new THREE.ConeGeometry(0.08, 0.52, 3);
-        bladeGeo.translate(0, 0.24, 0);
+        const bladeGeo = new THREE.ConeGeometry(0.08, 0.55, 3);
+        bladeGeo.translate(0, 0.25, 0);
         const bladeMat = new THREE.MeshStandardMaterial({ color: 0x5c823a, roughness: 0.75 });
-        const grassCount = mapConfig.foliage === "light" ? 1600 : mapConfig.foliage === "lush" ? 4800 : 3200;
+        const grassCount = mapConfig.foliage === "light" ? 1800 : mapConfig.foliage === "lush" ? 5600 : 3600;
         const grassInst = new THREE.InstancedMesh(bladeGeo, bladeMat, grassCount);
         const dummy = new THREE.Object3D();
         const colTmp = new THREE.Color();
         let placed = 0;
-        const spread = WORLD_HALF * 1.9;
+        const spread = WORLD_HALF * 1.92;
         for (let tries = 0; tries < grassCount * 2.5 && placed < grassCount; tries++) {
           const x = (rand() - 0.5) * spread;
           const z = (rand() - 0.5) * spread;
-          if (isWaterAt(x, z) || Math.hypot(x, z) < 12 || Math.hypot(x - 0, z + 81) < 12) continue;
+          if (isWaterAt(x, z) || Math.hypot(x, z) < 12 || Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 13) continue;
           let inCamp = false;
-          for (const c of Object.values(CLANS)) if (Math.hypot(x - c.camp.x, z - c.camp.z) < 13) inCamp = true;
+          for (const c of Object.values(CLANS)) if (Math.hypot(x - c.camp.x, z - c.camp.z) < 13.5) inCamp = true;
           if (inCamp) continue;
           dummy.position.set(x, terrainHeight(x, z), z);
           dummy.rotation.set((rand() - 0.5) * 0.25, rand() * Math.PI * 2, (rand() - 0.5) * 0.25);
-          const s = 0.7 + rand() * 0.85;
-          dummy.scale.set(s, s * (0.8 + rand() * 0.7), s);
+          const s = 0.72 + rand() * 0.9;
+          dummy.scale.set(s, s * (0.85 + rand() * 0.75), s);
           dummy.updateMatrix();
           grassInst.setMatrixAt(placed, dummy.matrix);
           if (x < 0 && z < 0) colTmp.setHex(0x2e4736);
@@ -1592,10 +1898,12 @@
         if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
         worldGroup.add(grassInst);
 
-        // Natural Stone & Timber Bridges
+        // Detailed Natural Stone & Timber Bridges with Guard Posts
         const stoneMat = new THREE.MeshStandardMaterial({ color: 0x7c8594, bumpMap: BARK_BUMP, bumpScale: 0.04, roughness: 0.82 });
+        const mossStoneMat = new THREE.MeshStandardMaterial({ color: 0x5a6e58, bumpMap: TURF_BUMP, bumpScale: 0.05, roughness: 0.86 });
         const timberMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24, bumpMap: BARK_BUMP, bumpScale: 0.06, roughness: 0.86 });
-        const cCoord = MAP_SIZE_PRESETS[mapConfig.size].campCoord;
+        const mossPadMat = new THREE.MeshStandardMaterial({ color: 0x3f6e33, roughness: 0.88 });
+        const cCoord = (MAP_SIZE_PRESETS[mapConfig.size] || MAP_SIZE_PRESETS.medium).campCoord;
         for (const b of [
           { x: riverCenterX(-4), z: -4, axis: "x" },
           { x: riverCenterX(cCoord), z: cCoord, axis: "x" },
@@ -1604,39 +1912,93 @@
           const grp = new THREE.Group();
           grp.position.set(b.x, 0, b.z);
           for (let i = -2; i <= 2; i++) {
-            const boulder = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 1), stoneMat);
-            boulder.scale.set(1.1, 0.35, 1.1);
-            if (b.axis === "x") boulder.position.set(i * 2.1, 0.02, (i % 2) * 0.3);
-            else boulder.position.set((i % 2) * 0.3, 0.02, i * 2.1);
+            const boulder = new THREE.Mesh(new THREE.IcosahedronGeometry(1.25, 1), stoneMat);
+            boulder.scale.set(1.15, 0.36, 1.15);
+            if (b.axis === "x") boulder.position.set(i * 2.15, 0.02, (i % 2) * 0.25);
+            else boulder.position.set((i % 2) * 0.25, 0.02, i * 2.15);
             boulder.receiveShadow = true;
             grp.add(boulder);
           }
-          const log = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 10.6, 12), timberMat);
-          log.rotation.z = b.axis === "x" ? Math.PI / 2 : 0;
-          log.rotation.x = b.axis === "z" ? Math.PI / 2 : 0;
-          log.scale.set(1, 1, 0.42);
-          log.position.y = 0.14;
-          log.receiveShadow = true;
-          grp.add(log);
+          for (const side of [-0.95, 0.95]) {
+            const log = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 11.2, 10), timberMat);
+            log.rotation.z = b.axis === "x" ? Math.PI / 2 : 0;
+            log.rotation.x = b.axis === "z" ? Math.PI / 2 : 0;
+            log.position.set(b.axis === "x" ? 0 : side, 0.16, b.axis === "x" ? side : 0);
+            log.receiveShadow = true;
+            grp.add(log);
+          }
+          for (const end of [-4.8, 4.8]) {
+            for (const side of [-1.55, 1.55]) {
+              const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.95, 8), timberMat);
+              post.position.set(b.axis === "x" ? end : side, 0.48, b.axis === "x" ? side : end);
+              post.castShadow = true;
+              grp.add(post);
+            }
+          }
           worldGroup.add(grp);
         }
 
-        // Fourtrees Great Rock & 4 Multi-Limb Ancient Oaks
+        // Fourtrees Climbable Great Rock & Mossy Stepping Ledges
+        const grY = terrainHeight(0, 0);
         const greatRock = new THREE.Mesh(new THREE.IcosahedronGeometry(3.5, 2), stoneMat);
-        greatRock.position.set(0, 1.45, 0);
+        greatRock.position.set(0, grY + 1.45, 0);
         greatRock.scale.set(1.3, 0.82, 1.1);
         greatRock.castShadow = true;
         greatRock.receiveShadow = true;
         worldGroup.add(greatRock);
-        addLandmarkLabel("🌕 Fourtrees (Great Rock)", 0, 4.3, 0);
+        const stepRock = new THREE.Mesh(new THREE.IcosahedronGeometry(1.55, 1), mossStoneMat);
+        stepRock.position.set(2.9, grY + 0.65, 2.2);
+        stepRock.scale.set(1.2, 0.6, 1.1);
+        stepRock.castShadow = true;
+        worldGroup.add(stepRock);
+        worldObstacles.push({ kind: "circle", x: 0, z: 0, r: 3.55, topY: 2.3, jumpTop: true });
+        addLandmarkLabel("🌕 Fourtrees (Great Rock · Jump Up!)", 0, grY + 4.3, 0);
 
-        function addRealisticOak(x, z, s, leafHex) {
+        // Detailed Climbable Broadleaf Trees (Roots + Trunk + Sturdy Perch Bough + Multi-lobe Canopy)
+        function addRealisticOak(x, z, s, leafHex, branchAngle = null) {
+          const baseY = terrainHeight(x, z);
           const g = new THREE.Group();
-          g.position.set(x, terrainHeight(x, z), z);
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * s, 0.46 * s, 2.8 * s, 10), timberMat);
-          trunk.position.y = 1.4 * s;
+          g.position.set(x, baseY, z);
+
+          // Flared buttress roots gripping the terrain
+          for (let r = 0; r < 3; r++) {
+            const ra = (r / 3) * Math.PI * 2 + (x * 0.31);
+            const rootMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * s, 0.22 * s, 0.95 * s, 6), timberMat);
+            rootMesh.position.set(Math.cos(ra) * 0.36 * s, 0.32 * s, Math.sin(ra) * 0.36 * s);
+            rootMesh.rotation.z = -Math.cos(ra) * 0.55;
+            rootMesh.rotation.x = Math.sin(ra) * 0.55;
+            rootMesh.castShadow = true;
+            g.add(rootMesh);
+          }
+
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.26 * s, 0.48 * s, 3.2 * s, 10), timberMat);
+          trunk.position.y = 1.55 * s;
           trunk.castShadow = true;
+          trunk.receiveShadow = true;
           g.add(trunk);
+
+          // Sturdy climbable wooden bough + mossy perch pad
+          const bAng = branchAngle !== null ? branchAngle : ((Math.abs(Math.sin(x * 1.7 + z * 2.3))) * Math.PI * 2);
+          const bDist = 1.35 * s;
+          const bHeight = 2.45 * s;
+          const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.13 * s, 0.2 * s, 1.95 * s, 8), timberMat);
+          limb.position.set(Math.cos(bAng) * bDist * 0.55, bHeight - 0.22 * s, Math.sin(bAng) * bDist * 0.55);
+          limb.rotation.z = -Math.cos(bAng) * 1.15;
+          limb.rotation.x = Math.sin(bAng) * 1.15;
+          limb.castShadow = true;
+          g.add(limb);
+
+          const perchPad = new THREE.Mesh(new THREE.CylinderGeometry(0.56 * s, 0.44 * s, 0.16 * s, 8), mossPadMat);
+          perchPad.position.set(Math.cos(bAng) * bDist, bHeight, Math.sin(bAng) * bDist);
+          perchPad.receiveShadow = true;
+          g.add(perchPad);
+
+          // Secondary upper fork branch
+          const limb2 = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * s, 0.15 * s, 1.4 * s, 7), timberMat);
+          limb2.position.set(-Math.cos(bAng) * 0.55 * s, 2.75 * s, -Math.sin(bAng) * 0.55 * s);
+          limb2.rotation.z = Math.cos(bAng) * 0.85;
+          limb2.rotation.x = -Math.sin(bAng) * 0.85;
+          g.add(limb2);
 
           const leafMat = new THREE.MeshStandardMaterial({
             color: leafHex,
@@ -1645,10 +2007,10 @@
             opacity: 1,
           });
           for (const [bx, by, bz, r] of [
-            [0, 3.3, 0, 1.55],
-            [0.95, 2.8, 0.5, 1.15],
-            [-0.9, 2.9, -0.45, 1.2],
-            [0.2, 2.7, -0.95, 1.1],
+            [0, 3.65, 0, 1.6],
+            [0.98, 3.15, 0.52, 1.18],
+            [-0.92, 3.2, -0.48, 1.22],
+            [0.22, 3.05, -0.98, 1.12],
           ]) {
             const lobe = new THREE.Mesh(new THREE.IcosahedronGeometry(r * s, 2), leafMat);
             lobe.position.set(bx * s, by * s, bz * s);
@@ -1658,14 +2020,29 @@
             g.add(lobe);
           }
           worldGroup.add(g);
+
+          const treeId = `tree_${climbableTrees.length}`;
+          const trunkR = 0.48 * s;
+          worldObstacles.push({ kind: "circle", x, z, r: trunkR, isTree: true, treeId });
+          climbableTrees.push({
+            id: treeId,
+            x,
+            z,
+            baseY,
+            trunkR,
+            perchX: x + Math.cos(bAng) * bDist,
+            perchZ: z + Math.sin(bAng) * bDist,
+            perchY: baseY + bHeight + 0.08 * s,
+            scale: s,
+          });
         }
 
-        addRealisticOak(9.8, 9.8, 1.45, 0x3b732b);
-        addRealisticOak(-9.8, -9.8, 1.45, 0x2c4238);
-        addRealisticOak(9.8, -9.8, 1.45, 0x677a32);
-        addRealisticOak(-9.8, 9.8, 1.45, 0x2c6e63);
+        addRealisticOak(10.2, 10.2, 1.48, 0x3b732b, Math.PI * 1.25);
+        addRealisticOak(-10.2, -10.2, 1.48, 0x2c4238, Math.PI * 0.25);
+        addRealisticOak(10.2, -10.2, 1.48, 0x677a32, Math.PI * 0.75);
+        addRealisticOak(-10.2, 10.2, 1.48, 0x2c6e63, Math.PI * 1.75);
 
-        // Sacred Moonpool with luminescent crystal basin
+        // Sacred Moonpool inside Mountain Crater Basin
         const mp = new THREE.Group();
         mp.position.set(MOONPOOL_POS.x, 0, MOONPOOL_POS.z);
         const pool = new THREE.Mesh(
@@ -1682,91 +2059,191 @@
         mp.add(pool);
         for (let i = 0; i < 16; i++) {
           const a = (i / 16) * Math.PI * 2;
-          if (Math.abs(a - Math.PI / 2) < 0.42) continue;
-          const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15 + (i % 3) * 0.28, 1), stoneMat);
-          rock.position.set(Math.cos(a) * 5.6, 0.75 + (i % 2) * 0.35, Math.sin(a) * 5.6);
-          rock.scale.y = 1.45;
+          if (Math.abs(a - Math.PI / 2) < 0.45) continue;
+          const rr = 1.15 + (i % 3) * 0.28;
+          const rx = Math.cos(a) * 5.7;
+          const rz = Math.sin(a) * 5.7;
+          const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(rr, 1), stoneMat);
+          rock.position.set(rx, terrainHeight(MOONPOOL_POS.x + rx, MOONPOOL_POS.z + rz) + 0.75 + (i % 2) * 0.35, rz);
+          rock.scale.y = 1.5;
           rock.castShadow = true;
           mp.add(rock);
+          worldObstacles.push({ kind: "circle", x: MOONPOOL_POS.x + rx, z: MOONPOOL_POS.z + rz, r: rr * 0.88, topY: 2.5 });
         }
-        const mpLight = new THREE.PointLight(0x7dd3fc, 5.0, 24);
+        const mpLight = new THREE.PointLight(0x7dd3fc, 4.5, 24);
         mpLight.position.set(0, 3.2, 0);
         mp.add(mpLight);
         worldGroup.add(mp);
         addLandmarkLabel("✨ Sacred Moonpool (9 Lives)", MOONPOOL_POS.x, 4.2, MOONPOOL_POS.z);
 
-        // Territory Flora
+        // Sunningrocks Iconic Border Bluff (-30, 36)
+        const sunY = terrainHeight(-30, 36);
+        const sunGrp = new THREE.Group();
+        sunGrp.position.set(-30, sunY, 36);
+        for (const [sx, sy, sz, sr, jumpOk] of [
+          [0, 0.7, 0, 2.3, true],
+          [-2.3, 0.45, 1.4, 1.5, true],
+          [2.1, 0.4, -1.2, 1.45, true],
+        ]) {
+          const slab = new THREE.Mesh(new THREE.IcosahedronGeometry(sr, 1), stoneMat);
+          slab.position.set(sx, sy, sz);
+          slab.scale.set(1.25, 0.55, 1.15);
+          slab.castShadow = true;
+          slab.receiveShadow = true;
+          sunGrp.add(slab);
+          worldObstacles.push({ kind: "circle", x: -30 + sx, z: 36 + sz, r: sr * 1.02, topY: sy + sr * 0.55, jumpTop: jumpOk });
+        }
+        worldGroup.add(sunGrp);
+        addLandmarkLabel("☀️ Sunningrocks Bluff", -30, sunY + 2.8, 36);
+
+        // Territory Flora & Solid Obstacles
         const isClear = (x, z) => {
-          if (Math.hypot(x, z) < 16 || Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 14) return false;
-          for (const c of Object.values(CLANS)) if (Math.hypot(x - c.camp.x, z - c.camp.z) < 17) return false;
+          if (Math.hypot(x, z) < 16.5 || Math.hypot(x - MOONPOOL_POS.x, z - MOONPOOL_POS.z) < 16) return false;
+          if (Math.hypot(x - -30, z - 36) < 8) return false;
+          for (const c of Object.values(CLANS)) if (Math.hypot(x - c.camp.x, z - c.camp.z) < 18.5) return false;
           return !isWaterAt(x, z) && !isBridgeAt(x, z);
         };
 
-        // ThunderClan Multi-lobe Oaks
-        const span = WORLD_HALF - 14;
-        const folMult = mapConfig.foliage === "light" ? 0.55 : mapConfig.foliage === "lush" ? 1.55 : 1.0;
-        for (let i = 0; i < Math.round(54 * folMult * (WORLD_HALF / 120)); i++) {
-          const x = 9 + rand() * span;
-          const z = 9 + rand() * span;
-          if (isClear(x, z)) addRealisticOak(x, z, 0.78 + rand() * 0.45, rand() < 0.3 ? 0x4d7c2f : 0x356828);
+        const span = WORLD_HALF - 16;
+        const folMult = (mapConfig.foliage === "light" ? 0.58 : mapConfig.foliage === "lush" ? 1.55 : 1.0) * (mapConfig.mapRule === "builders_frontier" ? 1.25 : 1.0);
+
+        // ThunderClan Climbable Multi-lobe Oaks & Mossy Boulders
+        for (let i = 0; i < Math.round(62 * folMult * (WORLD_HALF / 135)); i++) {
+          const x = 11 + rand() * span;
+          const z = 11 + rand() * span;
+          if (!isClear(x, z)) continue;
+          if (rand() < 0.86) {
+            addRealisticOak(x, z, 0.84 + rand() * 0.5, rand() < 0.35 ? 0x4d7c2f : 0x356828);
+          } else {
+            const rr = 1.15 + rand() * 0.65;
+            const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(rr, 1), mossStoneMat);
+            rock.position.set(x, terrainHeight(x, z) + rr * 0.38, z);
+            rock.scale.set(1.2, 0.68, 1.05);
+            rock.castShadow = true;
+            rock.receiveShadow = true;
+            worldGroup.add(rock);
+            worldObstacles.push({ kind: "circle", x, z, r: rr * 0.95, topY: rr * 0.9, jumpTop: true });
+          }
         }
 
-        // ShadowClan Layered Conifers
+        // ShadowClan Climbable Layered Conifers & Bog Stumps
         const darkBark = new THREE.MeshStandardMaterial({ color: 0x2b1e17, bumpMap: BARK_BUMP, bumpScale: 0.06, roughness: 0.9 });
-        for (let i = 0; i < Math.round(60 * folMult * (WORLD_HALF / 120)); i++) {
-          const x = -(9 + rand() * span);
-          const z = -(9 + rand() * span);
+        for (let i = 0; i < Math.round(64 * folMult * (WORLD_HALF / 135)); i++) {
+          const x = -(11 + rand() * span);
+          const z = -(11 + rand() * span);
           if (!isClear(x, z)) continue;
-          const s = 0.85 + rand() * 0.55;
+          const s = 0.88 + rand() * 0.55;
+          const baseY = terrainHeight(x, z);
           const g = new THREE.Group();
-          g.position.set(x, terrainHeight(x, z), z);
-          const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.34 * s, 3.2 * s, 8), darkBark);
-          tr.position.y = 1.6 * s;
+          g.position.set(x, baseY, z);
+          const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * s, 0.38 * s, 3.5 * s, 8), darkBark);
+          tr.position.y = 1.75 * s;
           tr.castShadow = true;
           g.add(tr);
+
+          // Climbable lower pine bough & perch pad
+          const bAng = rand() * Math.PI * 2;
+          const bDist = 1.2 * s;
+          const bHeight = 2.25 * s;
+          const bough = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * s, 0.16 * s, 1.6 * s, 7), darkBark);
+          bough.position.set(Math.cos(bAng) * bDist * 0.55, bHeight - 0.1 * s, Math.sin(bAng) * bDist * 0.55);
+          bough.rotation.z = -Math.cos(bAng) * 1.25;
+          bough.rotation.x = Math.sin(bAng) * 1.25;
+          g.add(bough);
+          const pPad = new THREE.Mesh(new THREE.CylinderGeometry(0.5 * s, 0.4 * s, 0.14 * s, 7), mossPadMat);
+          pPad.position.set(Math.cos(bAng) * bDist, bHeight, Math.sin(bAng) * bDist);
+          g.add(pPad);
+
           const needleMat = new THREE.MeshStandardMaterial({ color: 0x193327, roughness: 0.85, transparent: true, opacity: 1 });
           for (let t = 0; t < 4; t++) {
-            const cone = new THREE.Mesh(new THREE.ConeGeometry((1.7 - t * 0.32) * s, 1.85 * s, 10), needleMat);
-            cone.position.y = (2.2 + t * 0.95) * s;
+            const cone = new THREE.Mesh(new THREE.ConeGeometry((1.72 - t * 0.32) * s, 1.85 * s, 10), needleMat);
+            cone.position.y = (2.45 + t * 0.95) * s;
             cone.castShadow = true;
             occluderMeshes.push(cone);
             g.add(cone);
           }
           worldGroup.add(g);
+          const treeId = `tree_${climbableTrees.length}`;
+          const trunkR = 0.42 * s;
+          worldObstacles.push({ kind: "circle", x, z, r: trunkR, isTree: true, treeId });
+          climbableTrees.push({
+            id: treeId,
+            x,
+            z,
+            baseY,
+            trunkR,
+            perchX: x + Math.cos(bAng) * bDist,
+            perchZ: z + Math.sin(bAng) * bDist,
+            perchY: baseY + bHeight + 0.08 * s,
+            scale: s,
+          });
         }
 
-        // WindClan Rolling Heather & Weathered Granite Outcrops
+        // WindClan Rolling Heather, Solid Granite Tors, Twoleg Fence Ruins & Lone Hawthorns
         const heatherMat = new THREE.MeshStandardMaterial({ color: 0x84479c, roughness: 0.86 });
-        for (let i = 0; i < Math.round(58 * folMult * (WORLD_HALF / 120)); i++) {
-          const x = 9 + rand() * span;
-          const z = -(9 + rand() * span);
+        for (let i = 0; i < Math.round(64 * folMult * (WORLD_HALF / 135)); i++) {
+          const x = 11 + rand() * span;
+          const z = -(11 + rand() * span);
           if (!isClear(x, z)) continue;
           const y = terrainHeight(x, z);
-          if (rand() < 0.72) {
-            const clump = new THREE.Mesh(new THREE.IcosahedronGeometry(0.65 + rand() * 0.4, 1), heatherMat);
+          const roll = rand();
+          if (roll < 0.56) {
+            const clump = new THREE.Mesh(new THREE.IcosahedronGeometry(0.68 + rand() * 0.42, 1), heatherMat);
             clump.position.set(x, y + 0.25, z);
-            clump.scale.set(1.2, 0.55, 1.1);
+            clump.scale.set(1.25, 0.55, 1.15);
             clump.castShadow = true;
             worldGroup.add(clump);
-          } else {
-            const tor = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35 + rand() * 0.7, 1), stoneMat);
-            tor.position.set(x, y + 0.5, z);
-            tor.scale.set(1.35, 0.7, 1.0);
+          } else if (roll < 0.84) {
+            const rr = 1.35 + rand() * 0.75;
+            const tor = new THREE.Mesh(new THREE.IcosahedronGeometry(rr, 1), stoneMat);
+            tor.position.set(x, y + rr * 0.42, z);
+            tor.scale.set(1.35, 0.72, 1.05);
             tor.castShadow = true;
             tor.receiveShadow = true;
             worldGroup.add(tor);
+            worldObstacles.push({ kind: "circle", x, z, r: rr * 1.05, topY: rr * 0.95, jumpTop: true });
+          } else {
+            addRealisticOak(x, z, 0.76 + rand() * 0.3, 0x6c8034);
           }
         }
 
-        // RiverClan Graceful Willows & Cattails
+        // Twoleg Split-Rail Wooden Fence Ruins (solid barriers cats can jump over!)
+        for (let f = 0; f < 6; f++) {
+          const fx = (f % 2 === 0 ? 1 : -1) * (28 + rand() * (span * 0.65));
+          const fz = (f < 3 ? -1 : 1) * (24 + rand() * (span * 0.65));
+          if (!isClear(fx, fz)) continue;
+          const fy = terrainHeight(fx, fz);
+          const yaw = rand() * Math.PI;
+          const fg = new THREE.Group();
+          fg.position.set(fx, fy, fz);
+          fg.rotation.y = yaw;
+          for (const px of [-2.2, 0, 2.2]) {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 1.3, 7), timberMat);
+            post.position.set(px, 0.62, 0);
+            post.castShadow = true;
+            fg.add(post);
+          }
+          for (const ry of [0.45, 0.92]) {
+            const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 4.8, 7), timberMat);
+            rail.rotation.z = Math.PI / 2;
+            rail.position.set(0, ry, 0);
+            rail.castShadow = true;
+            fg.add(rail);
+          }
+          worldGroup.add(fg);
+          worldObstacles.push({ kind: "obb", x: fx, z: fz, cos: Math.cos(yaw), sin: Math.sin(yaw), hx: 2.45, hz: 0.28, topY: 1.18 });
+        }
+
+        // RiverClan Graceful Climbable Willows, Driftwood Boulders & Cattails
         const reedMat = new THREE.MeshStandardMaterial({ color: 0x4f7842, roughness: 0.8 });
-        for (let i = 0; i < Math.round(52 * folMult * (WORLD_HALF / 120)); i++) {
-          const x = -(9 + rand() * span);
-          const z = 9 + rand() * span;
+        for (let i = 0; i < Math.round(58 * folMult * (WORLD_HALF / 135)); i++) {
+          const x = -(11 + rand() * span);
+          const z = 11 + rand() * span;
           if (!isClear(x, z)) continue;
-          if (rand() < 0.45) {
-            addRealisticOak(x, z, 0.75 + rand() * 0.35, 0x358270);
-          } else {
+          const roll = rand();
+          if (roll < 0.5) {
+            addRealisticOak(x, z, 0.82 + rand() * 0.4, 0x358270);
+          } else if (roll < 0.86) {
             const reeds = new THREE.Group();
             reeds.position.set(x, terrainHeight(x, z), z);
             for (let r = 0; r < 5; r++) {
@@ -1776,22 +2253,30 @@
               reeds.add(st);
             }
             worldGroup.add(reeds);
+          } else {
+            const rr = 1.1 + rand() * 0.55;
+            const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(rr, 1), stoneMat);
+            rock.position.set(x, terrainHeight(x, z) + rr * 0.35, z);
+            rock.scale.set(1.3, 0.6, 1.1);
+            rock.castShadow = true;
+            worldGroup.add(rock);
+            worldObstacles.push({ kind: "circle", x, z, r: rr * 0.95, topY: rr * 0.8, jumpTop: true });
           }
         }
 
         // Floating Golden Forest Dust Motes
-        const moteCount = 320;
+        const moteCount = 360;
         const motePos = new Float32Array(moteCount * 3);
         for (let i = 0; i < moteCount; i++) {
-          motePos[i * 3] = (Math.random() - 0.5) * 170;
-          motePos[i * 3 + 1] = 0.6 + Math.random() * 5.5;
-          motePos[i * 3 + 2] = (Math.random() - 0.5) * 170;
+          motePos[i * 3] = (Math.random() - 0.5) * (WORLD_HALF * 1.7);
+          motePos[i * 3 + 1] = 0.6 + Math.random() * 7.5;
+          motePos[i * 3 + 2] = (Math.random() - 0.5) * (WORLD_HALF * 1.7);
         }
         const moteGeo = new THREE.BufferGeometry();
         moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
         const motes = new THREE.Points(
           moteGeo,
-          new THREE.PointsMaterial({ color: 0xfff3c4, size: 0.18, transparent: true, opacity: 0.65 })
+          new THREE.PointsMaterial({ color: 0xfff3c4, size: 0.18, transparent: true, opacity: 0.62 })
         );
         scene.add(motes);
         return { water, motes };
@@ -1959,35 +2444,68 @@
         const brambleMat = new THREE.MeshStandardMaterial({ color: 0x3d2e20, bumpMap: BARK_BUMP, bumpScale: 0.07, roughness: 0.9 });
         const mossMat = new THREE.MeshStandardMaterial({ color: 0x3b6932, bumpMap: TURF_BUMP, bumpScale: 0.05, roughness: 0.86 });
         const rockMat = new THREE.MeshStandardMaterial({ color: 0x687280, bumpMap: BARK_BUMP, bumpScale: 0.04, roughness: 0.82 });
+        const timberMat = new THREE.MeshStandardMaterial({ color: 0x573822, bumpMap: BARK_BUMP, bumpScale: 0.06, roughness: 0.86 });
         const preyMat = new THREE.MeshStandardMaterial({ color: 0x995c3d, map: FUR_TEX.map, roughness: 0.72 });
+
+        const decorateDenDoor = (parent, lx, lz, r) => {
+          const faceA = Math.atan2(-lx, -lz);
+          const arch = new THREE.Group();
+          arch.position.set(lx + Math.sin(faceA) * (r * 0.78), 0, lz + Math.cos(faceA) * (r * 0.78));
+          arch.rotation.y = faceA;
+          const doorway = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.75, 0.35, 12), new THREE.MeshBasicMaterial({ color: 0x0b0f17 }));
+          doorway.rotation.x = Math.PI / 2;
+          doorway.position.y = 0.58;
+          arch.add(doorway);
+          const frame = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.16, 8, 14, Math.PI), timberMat);
+          frame.position.set(0, 0.52, 0.08);
+          arch.add(frame);
+          const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.09, 12), mossMat);
+          pad.position.set(0, 0.05, 0.42);
+          arch.add(pad);
+          parent.add(arch);
+        };
 
         for (const clan of Object.values(CLANS)) {
           const cx = clan.camp.x;
           const cz = clan.camp.z;
+          const cy = terrainHeight(cx, cz);
           const grp = new THREE.Group();
-          grp.position.set(cx, 0, cz);
+          grp.position.set(cx, cy, cz);
           const entranceAngle = Math.atan2(-cz, -cx);
 
-          for (let i = 0; i < 26; i++) {
-            const a = (i / 26) * Math.PI * 2;
+          for (let i = 0; i < 28; i++) {
+            const a = (i / 28) * Math.PI * 2;
             const diff = Math.atan2(Math.sin(a - entranceAngle), Math.cos(a - entranceAngle));
             if (Math.abs(diff) < 0.46) continue;
+            const bx = Math.cos(a) * 13.8;
+            const bz = Math.sin(a) * 13.8;
             const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 + (i % 2) * 0.25, 1), brambleMat);
-            bush.position.set(Math.cos(a) * 13.6, 0.9, Math.sin(a) * 13.6);
-            bush.scale.set(1.15, 0.82, 1.15);
+            bush.position.set(bx, 0.9, bz);
+            bush.scale.set(1.15, 0.85, 1.15);
             bush.castShadow = true;
             grp.add(bush);
+            worldObstacles.push({ kind: "circle", x: cx + bx, z: cz + bz, r: 1.32, topY: 1.85 });
+          }
+
+          // Camp entrance wooden archway markers
+          for (const s of [-1, 1]) {
+            const ga = entranceAngle + s * 0.34;
+            const pillar = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 1), rockMat);
+            pillar.position.set(Math.cos(ga) * 13.6, 0.85, Math.sin(ga) * 13.6);
+            pillar.scale.set(0.9, 1.45, 0.9);
+            pillar.castShadow = true;
+            grp.add(pillar);
           }
 
           // Fresh-Kill Pile
           const pileLocal = { x: 2.2, z: 1.8 };
-          const matBed = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.0, 0.12, 20), mossMat);
-          matBed.position.set(pileLocal.x, 0.06, pileLocal.z);
+          const matBed = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 2.05, 0.14, 20), mossMat);
+          matBed.position.set(pileLocal.x, 0.07, pileLocal.z);
           matBed.receiveShadow = true;
           grp.add(matBed);
 
           const pileItemsGrp = new THREE.Group();
-          pileItemsGrp.position.set(pileLocal.x, 0.16, pileLocal.z);
+          pileItemsGrp.position.set(pileLocal.x, 0.18, pileLocal.z);
           for (let k = 0; k < 10; k++) {
             const item = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.26, 6, 10), preyMat);
             item.rotation.z = Math.PI / 2;
@@ -1998,18 +2516,22 @@
           }
           grp.add(pileItemsGrp);
 
-          // 3 Sculpted Organic Dens
+          // Detailed Solid Dens (with arched doorways & solid colliders!)
           const appLocal = { x: -6.2, z: 5.2 };
           const appDen = new THREE.Mesh(new THREE.SphereGeometry(2.35, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.54), mossMat);
           appDen.position.set(appLocal.x, 0, appLocal.z);
           appDen.castShadow = true;
           grp.add(appDen);
+          decorateDenDoor(grp, appLocal.x, appLocal.z, 2.35);
+          worldObstacles.push({ kind: "circle", x: cx + appLocal.x, z: cz + appLocal.z, r: 1.95, topY: 2.2, jumpTop: true });
 
           const warLocal = { x: 6.2, z: -5.0 };
           const warDen = new THREE.Mesh(new THREE.SphereGeometry(2.85, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.54), brambleMat);
           warDen.position.set(warLocal.x, 0, warLocal.z);
           warDen.castShadow = true;
           grp.add(warDen);
+          decorateDenDoor(grp, warLocal.x, warLocal.z, 2.85);
+          worldObstacles.push({ kind: "circle", x: cx + warLocal.x, z: cz + warLocal.z, r: 2.4, topY: 2.5, jumpTop: true });
 
           const leadLocal = { x: -5.8, z: -5.8 };
           const highrock = new THREE.Mesh(new THREE.IcosahedronGeometry(2.95, 2), rockMat);
@@ -2018,6 +2540,8 @@
           highrock.castShadow = true;
           highrock.receiveShadow = true;
           grp.add(highrock);
+          decorateDenDoor(grp, leadLocal.x, leadLocal.z, 2.75);
+          worldObstacles.push({ kind: "circle", x: cx + leadLocal.x, z: cz + leadLocal.z, r: 2.45, topY: 2.6, jumpTop: true });
 
           const medLocal = { x: 6.4, z: 5.4 };
           const medDen = new THREE.Mesh(
@@ -2027,6 +2551,13 @@
           medDen.position.set(medLocal.x, 0, medLocal.z);
           medDen.castShadow = true;
           grp.add(medDen);
+          decorateDenDoor(grp, medLocal.x, medLocal.z, 2.25);
+          for (let h = 0; h < 4; h++) {
+            const herbSprout = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.45, 5), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.6 }));
+            herbSprout.position.set(medLocal.x - 1.5 + h * 0.45, 0.22, medLocal.z - 1.8);
+            grp.add(herbSprout);
+          }
+          worldObstacles.push({ kind: "circle", x: cx + medLocal.x, z: cz + medLocal.z, r: 1.9, topY: 2.1, jumpTop: true });
 
           const nursLocal = { x: 0.2, z: -7.2 };
           const nursDen = new THREE.Mesh(
@@ -2036,6 +2567,8 @@
           nursDen.position.set(nursLocal.x, 0, nursLocal.z);
           nursDen.castShadow = true;
           grp.add(nursDen);
+          decorateDenDoor(grp, nursLocal.x, nursLocal.z, 2.45);
+          worldObstacles.push({ kind: "circle", x: cx + nursLocal.x, z: cz + nursLocal.z, r: 2.05, topY: 2.3, jumpTop: true });
 
           worldGroup.add(grp);
 
@@ -2046,13 +2579,13 @@
           const medWorld = { x: cx + medLocal.x, z: cz + medLocal.z };
           const nursWorld = { x: cx + nursLocal.x, z: cz + nursLocal.z };
 
-          addLandmarkLabel(`${clan.name} Camp`, cx, 3.8, cz, "landmark");
-          const pileLabel = addLandmarkLabel("Fresh-Kill Pile", pileWorld.x, 1.5, pileWorld.z, "");
-          addLandmarkLabel("Apprentice Den", appWorld.x, 2.6, appWorld.z, "");
-          addLandmarkLabel("Warriors Den", warWorld.x, 3.0, warWorld.z, "");
-          addLandmarkLabel("Leader's Den", leadWorld.x, 3.5, leadWorld.z, "");
-          const medLabel = addLandmarkLabel("🌿 Medicine Cat Den", medWorld.x, 2.8, medWorld.z, "");
-          addLandmarkLabel("🐾 Nursery", nursWorld.x, 2.9, nursWorld.z, "");
+          addLandmarkLabel(`${clan.name} Camp`, cx, cy + 3.9, cz, "landmark");
+          const pileLabel = addLandmarkLabel("Fresh-Kill Pile", pileWorld.x, cy + 1.5, pileWorld.z, "");
+          addLandmarkLabel("Apprentice Den", appWorld.x, cy + 2.6, appWorld.z, "");
+          addLandmarkLabel("Warriors Den", warWorld.x, cy + 3.0, warWorld.z, "");
+          addLandmarkLabel("Leader's Den", leadWorld.x, cy + 3.6, leadWorld.z, "");
+          const medLabel = addLandmarkLabel("🌿 Medicine Cat Den", medWorld.x, cy + 2.8, medWorld.z, "");
+          addLandmarkLabel("🐾 Nursery", nursWorld.x, cy + 2.9, nursWorld.z, "");
 
           campObjects[clan.id] = {
             pilePos: pileWorld,
@@ -2067,7 +2600,162 @@
           };
         }
       }
+
+      function buildWorldInteractables() {
+        let seed = 4409;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+        const stoneMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, bumpMap: BARK_BUMP, bumpScale: 0.04, roughness: 0.8 });
+        const barkMat = new THREE.MeshStandardMaterial({ color: 0x4f331e, bumpMap: BARK_BUMP, bumpScale: 0.06, roughness: 0.88 });
+
+        const pickSpot = (sx, sz) => {
+          for (let t = 0; t < 24; t++) {
+            const x = sx * (22 + rand() * (WORLD_HALF - 38));
+            const z = sz * (22 + rand() * (WORLD_HALF - 38));
+            if (isWaterAt(x, z) || isBridgeAt(x, z) || Math.hypot(x, z) < 18) continue;
+            let nearCamp = false;
+            for (const c of Object.values(CLANS)) if (Math.hypot(x - c.camp.x, z - c.camp.z) < 20) nearCamp = true;
+            if (!nearCamp) return { x, z };
+          }
+          return { x: sx * 34, z: sz * 34 };
+        };
+
+        // 1. Power-Up Shrines (Catnip Speed, Fireberry Fury, Oakheart Shield, Mooncrystal Blessing)
+        if (mapConfig.powerups !== "none") {
+          const perType = mapConfig.powerups === "abundant" ? 4 : 2;
+          const types = [
+            { kind: "catnip", label: "⚡ Swiftmint Catnip", color: 0x22c55e, glow: 0x4ade80 },
+            { kind: "fireberry", label: "🔥 Firethorn Shrine", color: 0xef4444, glow: 0xf97316 },
+            { kind: "oakshield", label: "🛡️ Oakheart Amber", color: 0xf59e0b, glow: 0xfde047 },
+            { kind: "mooncrystal", label: "💎 StarClan Crystal", color: 0x38bdf8, glow: 0x7dd3fc },
+          ];
+          const quads = [
+            [1, 1],
+            [-1, -1],
+            [1, -1],
+            [-1, 1],
+          ];
+          let qIdx = 0;
+          for (const td of types) {
+            for (let k = 0; k < perType; k++) {
+              const [sx, sz] = quads[qIdx % 4];
+              qIdx++;
+              const sp = pickSpot(sx, sz);
+              const y = terrainHeight(sp.x, sp.z);
+              const grp = new THREE.Group();
+              grp.position.set(sp.x, y, sp.z);
+
+              const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 0.22, 10), stoneMat);
+              ped.position.y = 0.11;
+              ped.receiveShadow = true;
+              grp.add(ped);
+
+              const boonGrp = new THREE.Group();
+              boonGrp.position.y = 0.65;
+              const mat = new THREE.MeshStandardMaterial({
+                color: td.color,
+                emissive: td.glow,
+                emissiveIntensity: 0.55,
+                roughness: 0.25,
+              });
+              if (td.kind === "catnip") {
+                for (let s = 0; s < 5; s++) {
+                  const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.72, 5), mat);
+                  leaf.position.set(Math.cos(s * 1.25) * 0.22, 0.1, Math.sin(s * 1.25) * 0.22);
+                  leaf.rotation.z = Math.cos(s * 1.25) * 0.35;
+                  boonGrp.add(leaf);
+                }
+              } else if (td.kind === "fireberry") {
+                const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshStandardMaterial({ color: 0x295224, roughness: 0.8 }));
+                boonGrp.add(bush);
+                for (let b = 0; b < 6; b++) {
+                  const berry = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), mat);
+                  berry.position.set(Math.cos(b * 1.05) * 0.36, (b % 2) * 0.16, Math.sin(b * 1.05) * 0.36);
+                  boonGrp.add(berry);
+                }
+              } else if (td.kind === "oakshield") {
+                const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 1), mat);
+                boonGrp.add(orb);
+              } else {
+                for (let c = 0; c < 3; c++) {
+                  const cr = new THREE.Mesh(new THREE.ConeGeometry(0.18 - c * 0.03, 0.85 - c * 0.15, 6), mat);
+                  cr.position.set((c - 1) * 0.2, 0.1, (c % 2) * 0.12);
+                  cr.rotation.z = (c - 1) * 0.25;
+                  boonGrp.add(cr);
+                }
+              }
+              grp.add(boonGrp);
+              worldGroup.add(grp);
+              const lm = addLandmarkLabel(td.label, sp.x, y + 1.85, sp.z, "");
+              worldInteractables.push({
+                id: `pu_${worldInteractables.length}`,
+                isPowerup: true,
+                kind: td.kind,
+                label: td.label,
+                colorHex: td.glow,
+                x: sp.x,
+                z: sp.z,
+                y,
+                cooldown: 0,
+                boonGrp,
+                lm,
+              });
+            }
+          }
+        }
+
+        // 2. Interactive Hollow Fallen Logs ([E] Forage hidden prey / wild herbs) & Stone Territory Cairns
+        for (let i = 0; i < 8; i++) {
+          const sx = i % 2 === 0 ? 1 : -1;
+          const sz = i < 4 ? 1 : -1;
+          const sp = pickSpot(sx, sz);
+          const y = terrainHeight(sp.x, sp.z);
+          const yaw = rand() * Math.PI;
+          const grp = new THREE.Group();
+          grp.position.set(sp.x, y, sp.z);
+          grp.rotation.y = yaw;
+
+          if (i < 5) {
+            const log = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.56, 3.8, 12), barkMat);
+            log.rotation.x = Math.PI / 2;
+            log.position.y = 0.46;
+            log.castShadow = true;
+            log.receiveShadow = true;
+            grp.add(log);
+            const cavity = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 3.86, 10), new THREE.MeshBasicMaterial({ color: 0x0f0a06 }));
+            cavity.rotation.x = Math.PI / 2;
+            cavity.position.y = 0.46;
+            grp.add(cavity);
+            for (let m = 0; m < 3; m++) {
+              const shroom = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.6 }));
+              shroom.scale.set(1.2, 0.45, 1.2);
+              shroom.position.set(0.48, 0.55, -0.9 + m * 0.9);
+              grp.add(shroom);
+            }
+            worldGroup.add(grp);
+            worldObstacles.push({ kind: "obb", x: sp.x, z: sp.z, cos: Math.cos(yaw), sin: Math.sin(yaw), hx: 0.58, hz: 1.95, topY: 1.0, jumpTop: true });
+            const lm = addLandmarkLabel("🪵 Hollow Log [E]", sp.x, y + 1.55, sp.z, "");
+            worldInteractables.push({ id: `log_${i}`, isPowerup: false, kind: "hollow_log", label: "🪵 Hollow Log", x: sp.x, z: sp.z, y, cooldown: 0, lm });
+          } else {
+            for (let s = 0; s < 4; s++) {
+              const st = new THREE.Mesh(new THREE.IcosahedronGeometry(0.68 - s * 0.13, 1), stoneMat);
+              st.position.y = 0.32 + s * 0.45;
+              st.scale.y = 0.68;
+              st.castShadow = true;
+              grp.add(st);
+            }
+            worldGroup.add(grp);
+            worldObstacles.push({ kind: "circle", x: sp.x, z: sp.z, r: 0.78, topY: 1.9 });
+            const lm = addLandmarkLabel("🪨 Ancient Cairn [E]", sp.x, y + 2.35, sp.z, "");
+            worldInteractables.push({ id: `cairn_${i}`, isPowerup: false, kind: "cairn", label: "🪨 Ancient Cairn", x: sp.x, z: sp.z, y, cooldown: 0, lm });
+          }
+        }
+      }
+
       buildRealisticCamps();
+      buildWorldInteractables();
 
       function rebuildWorld() {
         const preset = MAP_SIZE_PRESETS[mapConfig.size] || MAP_SIZE_PRESETS.medium;
@@ -2083,8 +2771,12 @@
         landmarkLabels.length = 0;
         ambientCritters.length = 0;
         occluderMeshes.length = 0;
+        worldObstacles.length = 0;
+        climbableTrees.length = 0;
+        worldInteractables.length = 0;
+        terrainMods.length = 0;
 
-        const sd = WORLD_HALF + 8;
+        const sd = Math.min(260, WORLD_HALF + 8);
         sunLight.shadow.camera.left = -sd;
         sunLight.shadow.camera.right = sd;
         sunLight.shadow.camera.top = sd;
@@ -2094,6 +2786,7 @@
         natureRefs = buildRealisticNature();
         buildRealisticDetailsAndCritters();
         buildRealisticCamps();
+        buildWorldInteractables();
       }
 
       /* =====================================================================
@@ -2713,10 +3406,16 @@
         }
         for (const p of game.prey) dynamicGroup.remove(p.mesh);
         for (const f of game.fx) dynamicGroup.remove(f.mesh);
+        for (const s of activeStructures) {
+          if (s.labelEl) s.labelEl.remove();
+          dynamicGroup.remove(s.mesh);
+        }
         if (game.player) dynamicGroup.remove(game.player.model.root);
         game.npcs = [];
         game.prey = [];
         game.fx = [];
+        activeStructures.length = 0;
+        terrainMods.length = 0;
       }
 
       function getPlayerDisplayName(p) {
@@ -2853,21 +3552,60 @@
         const tailPivot = new THREE.Group();
         const headGrp = new THREE.Group();
         const heldPrey = { visible: false };
-        const furHex = mobType === "badger" ? 0x20242c : mobType === "fox" ? 0xc44f1a : mobType === "hawk" ? 0x63452a : mobType === "adder" ? 0x3b6e2e : 0x593d2e;
+        const furHex =
+          mobType === "badger"
+            ? 0x20242c
+            : mobType === "fox"
+              ? 0xc44f1a
+              : mobType === "hawk"
+                ? 0x63452a
+                : mobType === "owl"
+                  ? 0x7c6855
+                  : mobType === "adder"
+                    ? 0x3b6e2e
+                    : mobType === "deer"
+                      ? 0x9c6639
+                      : mobType === "boar"
+                        ? 0x3b2a22
+                        : mobType === "otter"
+                          ? 0x5c3d28
+                          : mobType === "hedgehog"
+                            ? 0x6e5846
+                            : 0x593d2e;
         const furMat = new THREE.MeshPhysicalMaterial({ color: furHex, map: FUR_TEX.map, bumpMap: FUR_TEX.bump, bumpScale: 0.03, roughness: 0.62, sheen: 0.55 });
         const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, map: FUR_TEX.map, roughness: 0.68 });
         const eyeMat = new THREE.MeshPhysicalMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.35, clearcoat: 1.0 });
 
-        if (mobType === "hawk") {
-          const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.65, 6, 10), furMat);
-          b.rotation.x = Math.PI / 2;
-          b.position.y = 1.68;
+        if (mobType === "hawk" || mobType === "owl") {
+          const isOwl = mobType === "owl";
+          const flyY = isOwl ? 2.55 : 1.75;
+          const b = new THREE.Mesh(new THREE.CapsuleGeometry(isOwl ? 0.24 : 0.18, isOwl ? 0.55 : 0.65, 6, 10), furMat);
+          b.rotation.x = isOwl ? Math.PI * 0.35 : Math.PI / 2;
+          b.position.y = flyY;
           bodyPivot.add(b);
+          const hd = new THREE.Mesh(new THREE.SphereGeometry(isOwl ? 0.22 : 0.15, 10, 10), furMat);
+          hd.position.set(0, flyY + (isOwl ? 0.25 : 0.06), isOwl ? 0.24 : 0.38);
+          bodyPivot.add(hd);
+          const beak = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 5), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 }));
+          beak.rotation.x = Math.PI / 2;
+          beak.position.set(0, flyY + (isOwl ? 0.22 : 0.04), isOwl ? 0.44 : 0.54);
+          bodyPivot.add(beak);
+          if (isOwl) {
+            for (const s of [-1, 1]) {
+              const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.18, 5), furMat);
+              tuft.position.set(s * 0.13, flyY + 0.44, 0.22);
+              tuft.rotation.z = -s * 0.3;
+              bodyPivot.add(tuft);
+              const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeMat);
+              eye.position.set(s * 0.09, flyY + 0.26, 0.4);
+              bodyPivot.add(eye);
+            }
+          }
           for (const s of [-1, 1]) {
             const wp = new THREE.Group();
-            wp.position.set(s * 0.16, 1.72, 0);
-            const w = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.06, 0.42), furMat);
-            w.position.x = s * 0.55;
+            wp.position.set(s * 0.18, flyY + 0.05, 0);
+            const w = new THREE.Mesh(new THREE.BoxGeometry(isOwl ? 1.35 : 1.15, 0.06, isOwl ? 0.52 : 0.42), furMat);
+            w.position.x = s * (isOwl ? 0.65 : 0.55);
             wp.add(w);
             bodyPivot.add(wp);
             legs.push(wp);
@@ -2886,15 +3624,88 @@
           bodyPivot.add(tailPivot, headGrp);
           return { root, bodyPivot, headGrp, legs, tailPivot, heldPrey, furMat, eyeMat };
         }
+        if (mobType === "hedgehog") {
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), furMat);
+          body.scale.set(0.95, 0.78, 1.25);
+          body.position.y = 0.22;
+          bodyPivot.add(body);
+          const snout = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0xc2a385, roughness: 0.7 }));
+          snout.rotation.x = Math.PI / 2;
+          snout.position.set(0, 0.18, 0.36);
+          bodyPivot.add(snout);
+          const spineMat = new THREE.MeshStandardMaterial({ color: 0xd6c7b2, roughness: 0.5 });
+          for (let sp = 0; sp < 18; sp++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.2, 4), spineMat);
+            const a = (sp / 18) * Math.PI * 2;
+            const ring = sp < 10 ? 0.2 : 0.1;
+            cone.position.set(Math.cos(a) * ring, 0.36 + (sp >= 10 ? 0.06 : 0), Math.sin(a) * ring * 1.2 - 0.04);
+            cone.rotation.z = -Math.cos(a) * 0.65;
+            cone.rotation.x = Math.sin(a) * 0.65 - 0.25;
+            bodyPivot.add(cone);
+          }
+          for (let k = 0; k < 4; k++) legs.push(new THREE.Group());
+          bodyPivot.add(tailPivot, headGrp);
+          return { root, bodyPivot, headGrp, legs, tailPivot, heldPrey, furMat, eyeMat };
+        }
+        if (mobType === "deer") {
+          const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.98, 10, 14), furMat);
+          torso.rotation.x = Math.PI / 2;
+          torso.position.set(0, 1.12, 0);
+          torso.castShadow = true;
+          bodyPivot.add(torso);
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.68, 10), furMat);
+          neck.position.set(0, 1.48, 0.52);
+          neck.rotation.x = 0.38;
+          bodyPivot.add(neck);
+          headGrp.position.set(0, 1.82, 0.72);
+          const skull = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), furMat);
+          skull.scale.set(0.85, 0.9, 1.35);
+          headGrp.add(skull);
+          const antlerMat = new THREE.MeshStandardMaterial({ color: 0xe2d5c1, roughness: 0.55 });
+          for (const s of [-1, 1]) {
+            const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.62, 6), antlerMat);
+            beam.position.set(s * 0.16, 0.32, -0.05);
+            beam.rotation.z = -s * 0.42;
+            beam.rotation.x = -0.2;
+            headGrp.add(beam);
+            const tine = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.028, 0.32, 5), antlerMat);
+            tine.position.set(s * 0.26, 0.42, 0.08);
+            tine.rotation.x = 0.55;
+            headGrp.add(tine);
+            const ear = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 6), furMat);
+            ear.position.set(s * 0.18, 0.12, -0.08);
+            ear.rotation.z = -s * 0.7;
+            headGrp.add(ear);
+          }
+          bodyPivot.add(headGrp);
+          for (const [lx, ly, lz] of [[-0.22, 0.92, 0.45], [0.22, 0.92, 0.45], [-0.22, 0.92, -0.45], [0.22, 0.92, -0.45]]) {
+            const piv = new THREE.Group();
+            piv.position.set(lx, ly, lz);
+            const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.045, 0.92, 8), furMat);
+            limb.position.y = -0.44;
+            limb.castShadow = true;
+            piv.add(limb);
+            bodyPivot.add(piv);
+            legs.push(piv);
+          }
+          tailPivot.position.set(0, 1.22, -0.62);
+          const dTail = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 6), whiteMat);
+          dTail.rotation.x = -0.6;
+          tailPivot.add(dTail);
+          bodyPivot.add(tailPivot);
+          return { root, bodyPivot, headGrp, legs, tailPivot, heldPrey, furMat, eyeMat };
+        }
 
         const isBadger = mobType === "badger";
         const isFox = mobType === "fox";
-        const r = isBadger ? 0.36 : isFox ? 0.23 : 0.3;
-        const len = isBadger ? 0.85 : isFox ? 0.72 : 0.82;
+        const isBoar = mobType === "boar";
+        const isOtter = mobType === "otter";
+        const r = isBoar ? 0.4 : isBadger ? 0.36 : isOtter ? 0.19 : isFox ? 0.23 : 0.3;
+        const len = isBoar ? 0.88 : isBadger ? 0.85 : isOtter ? 0.78 : isFox ? 0.72 : 0.82;
         const torso = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 10, 14), furMat);
         torso.rotation.x = Math.PI / 2;
-        torso.scale.set(isBadger ? 1.2 : 0.95, 1, 1);
-        torso.position.set(0, isBadger ? 0.45 : 0.65, 0);
+        torso.scale.set(isBadger ? 1.2 : isBoar ? 1.12 : 0.95, isBoar ? 1.15 : 1, 1);
+        torso.position.set(0, isOtter ? 0.28 : isBadger ? 0.45 : isBoar ? 0.56 : 0.65, 0);
         torso.castShadow = true;
         bodyPivot.add(torso);
         if (isBadger) {
@@ -2903,14 +3714,28 @@
           st.position.set(0, 0.75, 0.12);
           bodyPivot.add(st);
         }
-        headGrp.position.set(0, isBadger ? 0.58 : 0.94, len * 0.74);
+        if (isBoar) {
+          const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.92), new THREE.MeshStandardMaterial({ color: 0x1c130e, roughness: 0.9 }));
+          ridge.position.set(0, 0.98, 0.05);
+          bodyPivot.add(ridge);
+        }
+        headGrp.position.set(0, isOtter ? 0.36 : isBadger ? 0.58 : isBoar ? 0.62 : 0.94, len * 0.74);
         headGrp.add(new THREE.Mesh(new THREE.SphereGeometry(r * 0.85, 12, 10), furMat));
         const sn = new THREE.Mesh(new THREE.CapsuleGeometry(r * 0.42, 0.28, 6, 10), isBadger ? whiteMat : furMat);
         sn.rotation.x = Math.PI / 2;
         sn.position.set(0, -0.08, 0.32);
         headGrp.add(sn);
+        if (isBoar) {
+          for (const s of [-1, 1]) {
+            const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.28, 6), whiteMat);
+            tusk.position.set(s * 0.19, -0.06, 0.38);
+            tusk.rotation.x = 0.45;
+            tusk.rotation.z = -s * 0.35;
+            headGrp.add(tusk);
+          }
+        }
         for (const s of [-1, 1]) {
-          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.11, isFox ? 0.32 : 0.22, 8), furMat);
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.11, isFox ? 0.32 : isOtter ? 0.12 : 0.22, 8), furMat);
           ear.position.set(s * r * 0.55, r * 0.82, -0.04);
           headGrp.add(ear);
           const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat);
@@ -2918,20 +3743,25 @@
           headGrp.add(eye);
         }
         bodyPivot.add(headGrp);
-        for (const [lx, ly, lz] of [[-r * 0.7, 0.42, len * 0.48], [r * 0.7, 0.42, len * 0.48], [-r * 0.7, 0.42, -len * 0.48], [r * 0.7, 0.42, -len * 0.48]]) {
+        const legH = isOtter ? 0.2 : isBadger ? 0.34 : 0.48;
+        const legY = isOtter ? 0.22 : 0.42;
+        for (const [lx, ly, lz] of [[-r * 0.7, legY, len * 0.48], [r * 0.7, legY, len * 0.48], [-r * 0.7, legY, -len * 0.48], [r * 0.7, legY, -len * 0.48]]) {
           const piv = new THREE.Group();
           piv.position.set(lx, ly, lz);
-          const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, isBadger ? 0.34 : 0.48, 8), furMat);
-          limb.position.y = -0.2;
+          const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, legH, 8), furMat);
+          limb.position.y = -legH * 0.5;
           limb.castShadow = true;
           piv.add(limb);
           bodyPivot.add(piv);
           legs.push(piv);
         }
-        tailPivot.position.set(0, isBadger ? 0.5 : 0.76, -len * 0.68);
-        const tl = new THREE.Mesh(new THREE.CapsuleGeometry(isFox ? 0.1 : 0.055, isFox ? 0.78 : 0.42, 6, 8), isFox ? whiteMat : furMat);
-        tl.position.set(0, 0.16, -0.22);
-        tl.rotation.x = -0.85;
+        tailPivot.position.set(0, isOtter ? 0.26 : isBadger ? 0.5 : 0.76, -len * 0.68);
+        const tl = new THREE.Mesh(
+          new THREE.CapsuleGeometry(isFox ? 0.1 : isOtter ? 0.085 : 0.055, isFox ? 0.78 : isOtter ? 0.68 : 0.42, 6, 8),
+          isFox ? whiteMat : furMat
+        );
+        tl.position.set(0, isOtter ? 0.02 : 0.16, -0.26);
+        tl.rotation.x = isOtter ? -1.45 : -0.85;
         tailPivot.add(tl);
         bodyPivot.add(tailPivot);
         return { root, bodyPivot, headGrp, legs, tailPivot, heldPrey, furMat, eyeMat };
@@ -2939,16 +3769,22 @@
 
       function spawnWildMob(mobType, x, z, packId = null) {
         const defs = {
-          dog: { name: "Stray Dog", hp: 105, dmg: 14, xp: 55, pop: 18, tag: packId ? "🐺 Pack" : "🐺 Wild" },
-          badger: { name: "Giant Badger", hp: 180, dmg: 20, xp: 90, pop: 28, tag: "🦡 Wild" },
-          fox: { name: "Red Fox", hp: 115, dmg: 15, xp: 60, pop: 20, tag: packId ? "🦊 Pack" : "🦊 Wild" },
-          hawk: { name: "Swooping Hawk", hp: 90, dmg: 13, xp: 65, pop: 20, tag: "🦅 Sky" },
-          adder: { name: "Marsh Adder", hp: 70, dmg: 12, xp: 48, pop: 15, tag: "🐍 Wild" },
+          dog: { name: "Stray Dog", hp: 105, dmg: 14, xp: 55, pop: 18, tag: packId ? "🐺 Pack" : "🐺 Wild", neutral: false },
+          badger: { name: "Giant Badger", hp: 180, dmg: 20, xp: 90, pop: 28, tag: "🦡 Wild", neutral: false },
+          fox: { name: "Red Fox", hp: 115, dmg: 15, xp: 60, pop: 20, tag: packId ? "🦊 Pack" : "🦊 Wild", neutral: false },
+          hawk: { name: "Swooping Hawk", hp: 90, dmg: 13, xp: 65, pop: 20, tag: "🦅 Sky", neutral: false, aerial: true },
+          owl: { name: "Great Horned Owl", hp: 100, dmg: 14, xp: 72, pop: 22, tag: "🦉 Canopy", neutral: false, aerial: true },
+          adder: { name: "Marsh Adder", hp: 70, dmg: 12, xp: 48, pop: 15, tag: "🐍 Wild", neutral: false },
+          boar: { name: "Tusked Wild Boar", hp: 165, dmg: 19, xp: 88, pop: 26, tag: "🐗 Charger", neutral: false },
+          deer: { name: "Woodland Stag", hp: 110, dmg: 11, xp: 80, pop: 22, tag: "🦌 Wildlife", neutral: true, dropsPrey: 2 },
+          otter: { name: "River Otter", hp: 82, dmg: 10, xp: 52, pop: 16, tag: "🦦 River", neutral: true, swimmer: true, dropsPrey: 1 },
+          hedgehog: { name: "Spiny Hedgehog", hp: 62, dmg: 7, xp: 45, pop: 14, tag: "🦔 Spiny", neutral: true, thorny: true, dropsPrey: 1 },
         };
         const d = defs[mobType] || defs.dog;
         const dm = mapConfig.danger === "peaceful" ? 0.75 : mapConfig.danger === "fierce" ? 1.3 : 1.0;
+        const safe = d.swimmer ? { x, z } : resolveWorldCollisions(x, z, 0.7);
         const model = createWildMobModel(mobType);
-        model.root.position.set(x, terrainHeight(x, z), z);
+        model.root.position.set(safe.x, terrainHeight(safe.x, safe.z), safe.z);
         dynamicGroup.add(model.root);
         const labelEl = document.createElement("div");
         labelEl.className = "world-label";
@@ -2964,18 +3800,25 @@
           mobDmg: Math.round(d.dmg * dm),
           mobXp: d.xp,
           mobPop: d.pop,
-          hostileRogue: true,
-          x,
-          z,
+          neutralWild: !!d.neutral || mapConfig.mapRule === "peaceful_explore",
+          provoked: false,
+          aerialMob: !!d.aerial,
+          swimmerMob: !!d.swimmer,
+          thornyMob: !!d.thorny,
+          dropsPrey: d.dropsPrey || 0,
+          hostileRogue: !d.neutral && mapConfig.mapRule !== "peaceful_explore",
+          x: safe.x,
+          z: safe.z,
           yaw: Math.random() * Math.PI * 2,
           hp: Math.round(d.hp * dm),
           maxHp: Math.round(d.hp * dm),
           lives: 1,
           carriedPrey: 0,
           attackCd: 0,
+          trappedTimer: 0,
           aiState: "patrol",
-          targetX: x,
-          targetZ: z,
+          targetX: safe.x,
+          targetZ: safe.z,
           stateTimer: 1 + Math.random() * 3,
           animPhase: Math.random() * 10,
           model,
@@ -2987,16 +3830,17 @@
       }
 
       function spawnWildMobEcosystem() {
-        const scale = mapConfig.danger === "peaceful" ? 1 : mapConfig.danger === "fierce" ? 2 : 1;
+        const wildBoost = mapConfig.mapRule === "wild_survival" ? 2 : 1;
+        const scale = (mapConfig.danger === "peaceful" ? 1 : mapConfig.danger === "fierce" ? 2 : 1) * wildBoost;
         const pickSafe = (sx, sz) => {
-          for (let t = 0; t < 15; t++) {
-            const x = sx * (22 + Math.random() * (WORLD_HALF - 38));
-            const z = sz * (22 + Math.random() * (WORLD_HALF - 38));
+          for (let t = 0; t < 18; t++) {
+            const x = sx * (24 + Math.random() * (WORLD_HALF - 40));
+            const z = sz * (24 + Math.random() * (WORLD_HALF - 40));
             let nearCamp = false;
-            for (const c of Object.values(CLANS)) if (Math.hypot(x - c.camp.x, z - c.camp.z) < 24) nearCamp = true;
+            for (const c of Object.values(CLANS)) if (Math.hypot(x - c.camp.x, z - c.camp.z) < 26) nearCamp = true;
             if (!nearCamp && !isWaterAt(x, z)) return { x, z };
           }
-          return { x: sx * 30, z: sz * 30 };
+          return { x: sx * 32, z: sz * 32 };
         };
         for (let p = 0; p < 1 + scale; p++) {
           const spot = pickSafe(p % 2 === 0 ? 1 : -1, p < 1 ? 1 : -1);
@@ -3013,12 +3857,163 @@
           const bs = pickSafe(b % 2 === 0 ? 1 : -1, b % 2 === 0 ? 1 : -1);
           spawnWildMob("badger", bs.x, bs.z, null);
         }
+        for (let bo = 0; bo < scale + 1; bo++) {
+          const bos = pickSafe(bo % 2 === 0 ? 1 : -1, bo % 2 === 0 ? -1 : 1);
+          spawnWildMob("boar", bos.x, bos.z, null);
+        }
+        for (let d = 0; d < 2 * wildBoost; d++) {
+          const ds = pickSafe(d % 2 === 0 ? 1 : -1, 1);
+          const dpid = `deerherd_${d}_${Date.now()}`;
+          spawnWildMob("deer", ds.x, ds.z, dpid);
+          spawnWildMob("deer", ds.x + 3.2, ds.z - 2.4, dpid);
+        }
+        for (let o = 0; o < 2 * wildBoost; o++) {
+          const oz = 14 + o * 38;
+          spawnWildMob("otter", riverCenterX(oz), oz, null);
+        }
+        for (let hg = 0; hg < 3 * wildBoost; hg++) {
+          const hs2 = pickSafe(hg % 2 === 0 ? 1 : -1, hg < 2 ? 1 : -1);
+          spawnWildMob("hedgehog", hs2.x, hs2.z, null);
+        }
         const hs = pickSafe(1, -1);
         spawnWildMob("hawk", hs.x, hs.z, null);
-        for (let a = 0; a < 2; a++) {
-          const as = pickSafe(-1, a === 0 ? -1 : 1);
+        for (let ow = 0; ow < 1 + wildBoost; ow++) {
+          const ows = pickSafe(ow % 2 === 0 ? 1 : -1, ow % 2 === 0 ? 1 : -1);
+          spawnWildMob("owl", ows.x, ows.z, null);
+        }
+        for (let a = 0; a < 2 * wildBoost; a++) {
+          const as = pickSafe(-1, a % 2 === 0 ? -1 : 1);
           spawnWildMob("adder", as.x, as.z, null);
         }
+      }
+
+      /* =====================================================================
+         FIELDCRAFT & TERRAIN MODIFICATION: BURROWS, FENCES & TRAPS
+      ===================================================================== */
+      function createFieldcraftStructure(type, clanId, ownerName, x, z, yaw = 0) {
+        if (isWaterAt(x, z) || isMoonpoolWater(x, z) || Math.hypot(x, z) < 9.5) return null;
+        const cap = type === "burrow" ? 4 : 6;
+        const same = activeStructures.filter((s) => s.clanId === clanId && s.type === type);
+        if (same.length >= cap) removeFieldcraftStructure(same[0], false);
+
+        const hpMult = mapConfig.mapRule === "builders_frontier" ? 2.0 : 1.0;
+        const maxHp = Math.round((type === "fence" ? 115 : type === "burrow" ? 95 : 60) * hpMult);
+        const id = `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        let terrainModId = null;
+
+        if (type === "burrow" || type === "trap") {
+          terrainModId = `tm_${id}`;
+          terrainMods.push({
+            id: terrainModId,
+            x,
+            z,
+            radius: type === "burrow" ? 1.85 : 1.35,
+            depth: type === "burrow" ? 0.52 : 0.24,
+          });
+          refreshGroundVerticesNear(x, z, 3.6);
+        }
+
+        const baseY = terrainHeight(x, z);
+        const grp = new THREE.Group();
+        grp.position.set(x, baseY, z);
+        grp.rotation.y = yaw;
+
+        const dirtMat = new THREE.MeshStandardMaterial({ color: 0x5c4028, bumpMap: TURF_BUMP, bumpScale: 0.07, roughness: 0.92 });
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x4f331e, bumpMap: BARK_BUMP, bumpScale: 0.06, roughness: 0.88 });
+        const thornMat = new THREE.MeshStandardMaterial({ color: 0x3b4d26, roughness: 0.82 });
+
+        if (type === "burrow") {
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.34, 8, 18), dirtMat);
+          rim.rotation.x = Math.PI / 2;
+          rim.position.y = 0.22;
+          rim.castShadow = true;
+          grp.add(rim);
+          const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 0.25, 16), new THREE.MeshBasicMaterial({ color: 0x090705 }));
+          hole.position.y = 0.14;
+          grp.add(hole);
+          const hood = new THREE.Mesh(new THREE.SphereGeometry(1.05, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), dirtMat);
+          hood.position.set(0, 0.15, -0.25);
+          hood.castShadow = true;
+          grp.add(hood);
+        } else if (type === "fence") {
+          for (let pIdx = -3; pIdx <= 3; pIdx++) {
+            const stake = new THREE.Mesh(new THREE.ConeGeometry(0.15, 1.48, 6), woodMat);
+            stake.position.set(pIdx * 0.56, 0.72, (pIdx % 2) * 0.08);
+            stake.rotation.z = (pIdx % 2 === 0 ? 1 : -1) * 0.08;
+            stake.castShadow = true;
+            grp.add(stake);
+          }
+          for (const ry of [0.38, 0.78, 1.1]) {
+            const weave = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 3.9, 8), thornMat);
+            weave.rotation.z = Math.PI / 2;
+            weave.position.y = ry;
+            weave.castShadow = true;
+            grp.add(weave);
+          }
+        } else {
+          // Camouflaged Thorn Snare Pit Trap
+          const leafCover = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.25, 0.08, 14), thornMat);
+          leafCover.position.y = 0.08;
+          grp.add(leafCover);
+          const spikeMat = new THREE.MeshStandardMaterial({ color: 0xd6c4a8, roughness: 0.5 });
+          for (let sp = 0; sp < 8; sp++) {
+            const a = (sp / 8) * Math.PI * 2;
+            const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.36, 5), spikeMat);
+            spike.position.set(Math.cos(a) * 0.55, 0.2, Math.sin(a) * 0.55);
+            spike.rotation.x = -Math.sin(a) * 0.25;
+            spike.rotation.z = Math.cos(a) * 0.25;
+            grp.add(spike);
+          }
+        }
+
+        dynamicGroup.add(grp);
+        const labelEl = document.createElement("div");
+        labelEl.className = "world-label";
+        labelsContainer.appendChild(labelEl);
+
+        const st = {
+          id,
+          type,
+          clanId,
+          ownerName,
+          x,
+          z,
+          y: baseY,
+          yaw,
+          cos: Math.cos(yaw),
+          sin: Math.sin(yaw),
+          hx: 2.05,
+          hz: 0.44,
+          hp: maxHp,
+          maxHp,
+          terrainModId,
+          mesh: grp,
+          labelEl,
+        };
+        updateStructureLabel(st);
+        activeStructures.push(st);
+        return st;
+      }
+
+      function updateStructureLabel(st) {
+        const cCol = st.clanId && CLANS[st.clanId] ? CLANS[st.clanId].color : "#cbd5e1";
+        const icon = st.type === "burrow" ? "🕳️ Burrow" : st.type === "fence" ? "🪵 Fence" : "🪤 Trap";
+        const pct = Math.max(0, Math.round((st.hp / st.maxHp) * 100));
+        st.labelEl.innerHTML = `<span style="color:${cCol}">■</span> ${icon} <span style="color:#94a3b8">(${pct}%)</span>`;
+      }
+
+      function removeFieldcraftStructure(st, burst = true) {
+        const idx = activeStructures.indexOf(st);
+        if (idx !== -1) activeStructures.splice(idx, 1);
+        if (st.labelEl) st.labelEl.remove();
+        dynamicGroup.remove(st.mesh);
+        if (game.player && game.player.inBurrow === st) game.player.inBurrow = null;
+        if (st.terrainModId) {
+          const mIdx = terrainMods.findIndex((m) => m.id === st.terrainModId);
+          if (mIdx !== -1) terrainMods.splice(mIdx, 1);
+          refreshGroundVerticesNear(st.x, st.z, 3.8);
+        }
+        if (burst) spawnBurstFX(st.x, st.y + 0.5, st.z, 0xa16207, 12);
       }
 
       function spawnPreyItem(forceClanId = null) {
@@ -3073,6 +4068,9 @@
         refreshStartPreview();
         clearDynamicWorld();
         mapConfig.size = document.getElementById("mapSizeSelect").value;
+        mapConfig.mapRule = document.getElementById("mapRuleSelect").value;
+        mapConfig.relief = document.getElementById("terrainReliefSelect").value;
+        mapConfig.powerups = document.getElementById("powerupsSelect").value;
         mapConfig.prey = document.getElementById("preyAbundanceSelect").value;
         mapConfig.danger = document.getElementById("dangerSelect").value;
         mapConfig.foliage = document.getElementById("foliageSelect").value;
@@ -3090,9 +4088,11 @@
         model.root.position.set(startX, terrainHeight(startX, startZ), startZ);
         dynamicGroup.add(model.root);
 
-        game.clanStock = { thunder: 4, shadow: 4, wind: 4, river: 4 };
+        const initStock = mapConfig.mapRule === "wild_survival" ? 2 : 4;
+        game.clanStock = { thunder: initStock, shadow: initStock, wind: initStock, river: initStock };
         game.clanHerbs = { thunder: 3, shadow: 3, wind: 3, river: 3 };
         game.nurseryTimer = 60;
+        game.aiBuildTimer = mapConfig.mapRule === "turf_war" ? 10 : 22;
         game.mentorTeachTimer = 5;
         game.lessons = { huntedDeposited: 0, sparOrFightWon: 0 };
         game.assessment = { active: false, timer: 0, deposited: 0, fightsWon: 0 };
@@ -3142,6 +4142,18 @@
           healCd: 0,
           furyCd: 0,
           furyAnim: 0,
+          burrowCd: 0,
+          fenceCd: 0,
+          trapCd: 0,
+          perchedTree: null,
+          lastTreeId: null,
+          lastTreeCd: 0,
+          canopyLeapTimer: 0,
+          treeAmbushActive: false,
+          inBurrow: null,
+          buffCatnip: 0,
+          buffFury: 0,
+          buffShield: 0,
           invulnTimer: 0,
           swimRippleCd: 0,
           waterWarnCd: 0,
@@ -3151,9 +4163,9 @@
 
         spawnClansAndPopulation(clan.id);
         const preyMult = mapConfig.prey === "scarce" ? 0.6 : mapConfig.prey === "abundant" ? 1.65 : 1.0;
-        const sizeMult = mapConfig.size === "small" ? 0.72 : mapConfig.size === "large" ? 1.45 : 1.0;
-        for (let i = 0; i < Math.round(44 * preyMult * sizeMult); i++) spawnPreyItem();
-        const rogueCount = mapConfig.danger === "peaceful" ? 1 : mapConfig.danger === "fierce" ? 4 : 2;
+        const sizeMult = mapConfig.size === "small" ? 0.85 : mapConfig.size === "large" ? 1.55 : mapConfig.size === "epic" ? 2.1 : 1.15;
+        for (let i = 0; i < Math.round(48 * preyMult * sizeMult); i++) spawnPreyItem();
+        const rogueCount = mapConfig.mapRule === "peaceful_explore" ? 0 : mapConfig.danger === "peaceful" ? 1 : mapConfig.danger === "fierce" ? 4 : 2;
         for (let r = 0; r < rogueCount; r++) spawnRogueNearClan(clan.id);
         spawnWildMobEcosystem();
 
@@ -3201,7 +4213,8 @@
       function gainXp(rawAmount) {
         const p = game.player;
         if (!p) return;
-        p.xp += Math.round(rawAmount * (p.specialty === "starclan" ? 1.35 : 1.0));
+        const ruleMult = mapConfig.mapRule === "turf_war" ? 1.5 : 1.0;
+        p.xp += Math.round(rawAmount * (p.specialty === "starclan" ? 1.35 : 1.0) * ruleMult);
         while (p.xp >= xpForNextLevel(p.level)) {
           p.xp -= xpForNextLevel(p.level);
           p.level += 1;
@@ -3218,14 +4231,145 @@
         }
       }
 
+      function findClimbableTreeNear(x, z, maxExtra = 2.1) {
+        let best = null;
+        let bestD = Infinity;
+        for (let i = 0; i < climbableTrees.length; i++) {
+          const t = climbableTrees[i];
+          const d = Math.hypot(x - t.x, z - t.z);
+          if (d < t.trunkR + maxExtra && d < bestD) {
+            bestD = d;
+            best = t;
+          }
+        }
+        return best;
+      }
+
+      function climbOntoTree(tree) {
+        const p = game.player;
+        if (!p || !tree) return;
+        p.inBurrow = null;
+        p.perchedTree = tree;
+        p.x = tree.perchX;
+        p.z = tree.perchZ;
+        p.jumpY = Math.max(0.5, tree.perchY - terrainHeight(p.x, p.z));
+        p.vy = 0;
+        p.jumpsUsed = 0;
+        p.canopyLeapTimer = 0;
+        p.treeAmbushActive = false;
+        spawnBurstFX(p.x, tree.perchY + 0.3, p.z, 0x4ade80, 8);
+        spawnFloatingText(p.x, tree.perchY + 1.4, p.z, "🌲 Perched in Tree!", "#86efac");
+      }
+
+      function playerDigBurrow() {
+        const p = game.player;
+        if (!p || p.perchedTree || p.burrowCd > 0) return;
+        const cdMult = mapConfig.mapRule === "builders_frontier" ? 0.5 : 1.0;
+        const bx = p.x + Math.sin(p.yaw) * 1.35;
+        const bz = p.z + Math.cos(p.yaw) * 1.35;
+        const st = createFieldcraftStructure("burrow", p.clanId, getPlayerDisplayName(p), bx, bz, p.yaw);
+        if (!st) return showToast("Cannot dig a burrow in water or sacred stone!", "#f87171");
+        p.burrowCd = 9.0 * cdMult;
+        spawnBurstFX(bx, st.y + 0.4, bz, 0x92400e, 14);
+        spawnFloatingText(bx, st.y + 1.4, bz, "🕳️ BURROW DUG!", "#fde68a");
+        showToast("🕳️ Dug a Burrow! Press E to hide/heal inside, or F to tunnel between burrows!", "#fde68a");
+        gainXp(12);
+      }
+
+      function playerBuildFence() {
+        const p = game.player;
+        if (!p || p.perchedTree || p.fenceCd > 0) return;
+        const cdMult = mapConfig.mapRule === "builders_frontier" ? 0.5 : 1.0;
+        const fx = p.x + Math.sin(p.yaw) * 1.85;
+        const fz = p.z + Math.cos(p.yaw) * 1.85;
+        const st = createFieldcraftStructure("fence", p.clanId, getPlayerDisplayName(p), fx, fz, p.yaw);
+        if (!st) return showToast("Cannot place a bramble fence here!", "#f87171");
+        p.fenceCd = 6.5 * cdMult;
+        spawnBurstFX(fx, st.y + 0.6, fz, 0x65a30d, 12);
+        spawnFloatingText(fx, st.y + 1.6, fz, "🪵 BRAMBLE FENCE!", "#bef264");
+        gainXp(10);
+      }
+
+      function playerLayTrap() {
+        const p = game.player;
+        if (!p || p.perchedTree || p.trapCd > 0) return;
+        const cdMult = mapConfig.mapRule === "builders_frontier" ? 0.5 : 1.0;
+        const tx = p.x + Math.sin(p.yaw) * 1.5;
+        const tz = p.z + Math.cos(p.yaw) * 1.5;
+        const st = createFieldcraftStructure("trap", p.clanId, getPlayerDisplayName(p), tx, tz, p.yaw);
+        if (!st) return showToast("Cannot set a thorn snare here!", "#f87171");
+        p.trapCd = 7.5 * cdMult;
+        spawnBurstFX(tx, st.y + 0.3, tz, 0x84cc16, 10);
+        spawnFloatingText(tx, st.y + 1.3, tz, "🪤 SNARE SET!", "#fde047");
+        gainXp(10);
+      }
+
+      function playerDisassembleNearest() {
+        const p = game.player;
+        if (!p) return;
+        let best = null;
+        let bestD = 3.9;
+        for (const s of activeStructures) {
+          const d = Math.hypot(s.x - p.x, s.z - p.z);
+          if (d < bestD) {
+            bestD = d;
+            best = s;
+          }
+        }
+        if (!best) return showToast("Stand near a Fence, Trap, or Burrow to disassemble it [R]!", "#cbd5e1");
+        if (best.clanId === p.clanId) {
+          removeFieldcraftStructure(best, true);
+          showToast(`🔧 Disassembled your ${best.type} and smoothed the earth.`, "#cbd5e1");
+        } else {
+          best.hp -= 65;
+          spawnBurstFX(best.x, best.y + 0.5, best.z, 0xf97316, 10);
+          if (best.hp <= 0) {
+            removeFieldcraftStructure(best, true);
+            gainXp(22);
+            addPopularity(5);
+            showToast(`💥 Dismantled rival ${best.type}! (+22 XP)`, "#4ade80");
+          } else {
+            updateStructureLabel(best);
+            spawnFloatingText(best.x, best.y + 1.4, best.z, "🔧 DISMANTLING!", "#fb923c");
+          }
+        }
+      }
+
       function performJump() {
         const p = game.player;
         if (!p) return;
+        if (p.inBurrow) {
+          p.inBurrow = null;
+          spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 1.4, p.z, "🕳️ Emerged!", "#fde68a");
+        }
+        // Canopy Leap from a perched tree!
+        if (p.perchedTree) {
+          const fromTree = p.perchedTree;
+          p.perchedTree = null;
+          p.lastTreeId = fromTree.id;
+          p.lastTreeCd = 0.36;
+          p.canopyLeapTimer = 0.85;
+          p.jumpsUsed = 1;
+          p.vy = 11.4 * (p.buffCatnip > 0 ? 1.2 : 1.0);
+          const gy = terrainHeight(p.x, p.z) + p.jumpY;
+          spawnBurstFX(p.x, gy, p.z, 0x4ade80, 10);
+          spawnFloatingText(p.x, gy + 1.2, p.z, "🌲 CANOPY LEAP!", "#86efac");
+          return;
+        }
+        // Ground near tree trunk + pressing Jump while hugging trunk climbs straight up!
+        if (p.jumpY < 0.2) {
+          const nearT = findClimbableTreeNear(p.x, p.z, 1.35);
+          if (nearT && (keys["w"] || keys["arrowup"])) {
+            climbOntoTree(nearT);
+            return;
+          }
+        }
         const maxJumps = p.level >= 3 ? 2 : 1;
         if (p.jumpsUsed >= maxJumps) return;
         const isDouble = p.jumpsUsed === 1;
         p.jumpsUsed += 1;
-        p.vy = isDouble ? 10.8 : 11.8;
+        const jumpMult = p.buffCatnip > 0 ? 1.22 : 1.0;
+        p.vy = (isDouble ? 10.8 : 11.8) * jumpMult;
         const gy = terrainHeight(p.x, p.z) + p.jumpY;
         spawnBurstFX(p.x, gy + 0.1, p.z, isDouble ? 0x38bdf8 : 0xe2e8f0, 1, true);
         if (isDouble) spawnFloatingText(p.x, gy + 1.3, p.z, "⚡ DOUBLE JUMP!", "#bae6fd");
@@ -3289,6 +4433,10 @@
       document.getElementById("btnYowl").addEventListener("click", () => triggerBattleYowl());
       document.getElementById("btnHeal").addEventListener("click", () => triggerHerbHeal());
       document.getElementById("btnFury").addEventListener("click", () => triggerWhirlwindFury());
+      document.getElementById("btnDigBurrow").addEventListener("click", () => playerDigBurrow());
+      document.getElementById("btnBuildFence").addEventListener("click", () => playerBuildFence());
+      document.getElementById("btnLayTrap").addEventListener("click", () => playerLayTrap());
+      document.getElementById("btnDismantle").addEventListener("click", () => playerDisassembleNearest());
 
       window.addEventListener("keydown", (e) => {
         if (document.activeElement && document.activeElement.tagName === "INPUT") return;
@@ -3299,17 +4447,29 @@
           e.preventDefault();
           performJump();
         } else if (k === "1" || k === "j") performNormalAttack();
-        else if (k === "q" || k === "r" || k === "2") {
+        else if (k === "q" || k === "2") {
           e.preventDefault();
           startStrongAttack();
-        } else if (k === "c" || k === "v" || k === "3") {
+        } else if (k === "c" || k === "3") {
           e.preventDefault();
           triggerPlayerDash();
+        } else if (k === "b") {
+          e.preventDefault();
+          playerDigBurrow();
+        } else if (k === "v") {
+          e.preventDefault();
+          playerBuildFence();
+        } else if (k === "z") {
+          e.preventDefault();
+          playerLayTrap();
+        } else if (k === "r") {
+          e.preventDefault();
+          playerDisassembleNearest();
         } else if (k === "x") triggerBattleYowl();
         else if (k === "h") triggerHerbHeal();
         else if (k === "g") triggerWhirlwindFury();
         else if (k === "e") performContextInteract();
-        else if (k === "f") eatFromCampPile();
+        else if (k === "f") performEatOrTunnel();
         else if (k === "t") cycleMentorTip();
       });
       window.addEventListener("keyup", (e) => {
@@ -3391,10 +4551,61 @@
         spawnFloatingText(p.x, y + 1.4, p.z, "💨 DASH!", "#bae6fd");
       }
 
+      function triggerTreeAmbushPounce() {
+        const p = game.player;
+        if (!p) return;
+        const fromTree = p.perchedTree;
+        p.perchedTree = null;
+        if (fromTree) {
+          p.lastTreeId = fromTree.id;
+          p.lastTreeCd = 0.55;
+        }
+        // Aim toward nearest hostile cat/mob or prey within 10.5u
+        let best = null;
+        let bestD = 10.5;
+        for (const n of game.npcs) {
+          if (n.clanId === p.clanId || n.role === "Kit") continue;
+          const d = Math.hypot(n.x - p.x, n.z - p.z);
+          if (d < bestD) {
+            bestD = d;
+            best = n;
+          }
+        }
+        if (!best) {
+          for (const pr of game.prey) {
+            const d = Math.hypot(pr.x - p.x, pr.z - p.z);
+            if (d < bestD) {
+              bestD = d;
+              best = pr;
+            }
+          }
+        }
+        if (best) {
+          p.yaw = Math.atan2(best.x - p.x, best.z - p.z);
+          p.x = THREE.MathUtils.lerp(p.x, best.x, 0.78);
+          p.z = THREE.MathUtils.lerp(p.z, best.z, 0.78);
+        } else {
+          p.x = THREE.MathUtils.clamp(p.x + Math.sin(p.yaw) * 3.8, -WORLD_HALF, WORLD_HALF);
+          p.z = THREE.MathUtils.clamp(p.z + Math.cos(p.yaw) * 3.8, -WORLD_HALF, WORLD_HALF);
+        }
+        p.jumpY = 0.35;
+        p.vy = -16;
+        p.airKickAnim = 0.4;
+        p.treeAmbushActive = true;
+        executeStrike(true, true, true);
+        p.treeAmbushActive = false;
+      }
+
       function startStrongAttack() {
         const p = game.player;
         if (!p || p.strongCd > 0 || p.strongWindup > 0) return;
+        if (p.inBurrow) p.inBurrow = null;
         const cd = p.specialty === "fighter" ? STRONG_CD_MAX * 0.75 : STRONG_CD_MAX;
+        if (p.perchedTree || p.canopyLeapTimer > 0) {
+          p.strongCd = cd * 0.8;
+          triggerTreeAmbushPounce();
+          return;
+        }
         if (p.jumpY > 0.25) {
           p.strongCd = cd;
           p.airKickAnim = 0.36;
@@ -3412,7 +4623,12 @@
       function performNormalAttack() {
         const p = game.player;
         if (!p || p.attackCd > 0 || p.strongWindup > 0) return;
+        if (p.inBurrow) p.inBurrow = null;
         p.attackCd = 0.36;
+        if (p.perchedTree || p.canopyLeapTimer > 0) {
+          triggerTreeAmbushPounce();
+          return;
+        }
         if (p.jumpY > 0.25) {
           p.airKickAnim = 0.34;
           p.vy = -12.5;
@@ -3423,19 +4639,27 @@
         }
       }
 
-      function executeStrike(isStrong, isAirKick = false) {
+      function executeStrike(isStrong, isAirKick = false, isTreeAmbush = false) {
         const p = game.player;
         if (!p) return;
         if (isStrong) p.strongLeapAnim = 0.34;
-        const lunge = isAirKick ? 2.2 : isStrong ? 2.5 : 1.05;
-        const nx = THREE.MathUtils.clamp(p.x + Math.sin(p.yaw) * lunge, -WORLD_HALF, WORLD_HALF);
-        const nz = THREE.MathUtils.clamp(p.z + Math.cos(p.yaw) * lunge, -WORLD_HALF, WORLD_HALF);
+        const lunge = isTreeAmbush ? 0.6 : isAirKick ? 2.2 : isStrong ? 2.5 : 1.05;
+        let nx = THREE.MathUtils.clamp(p.x + Math.sin(p.yaw) * lunge, -WORLD_HALF, WORLD_HALF);
+        let nz = THREE.MathUtils.clamp(p.z + Math.cos(p.yaw) * lunge, -WORLD_HALF, WORLD_HALF);
+        const col = resolveWorldCollisions(nx, nz, 0.5, { jumpY: p.jumpY, clanId: p.clanId });
+        nx = col.x;
+        nz = col.z;
         if (!(p.clanId !== "river" && isWaterAt(nx, nz) && !isBridgeAt(nx, nz))) {
           p.x = nx;
           p.z = nz;
         }
         const py = terrainHeight(p.x, p.z) + p.jumpY;
-        if (isAirKick) {
+        if (isTreeAmbush) {
+          spawnSlashArc(p.x, py + 0.5, p.z, p.yaw, 0x4ade80, 1.8);
+          spawnSlashArc(p.x, py + 0.25, p.z, p.yaw + 0.5, 0xfbbf24, 1.5);
+          spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 0.2, p.z, 0xfde047, 1, true);
+          spawnFloatingText(p.x, py + 1.5, p.z, "🦅🌲 TREE AMBUSH!", "#86efac");
+        } else if (isAirKick) {
           spawnSlashArc(p.x, py + 0.4, p.z, p.yaw, 0x38bdf8, 1.45);
           spawnSlashArc(p.x, py + 0.2, p.z, p.yaw + 0.4, 0xfde68a, 1.25);
           spawnFloatingText(p.x, py + 1.2, p.z, p.level >= 3 ? "🦅 SPINNING AIR-KICK!" : "🦘 JUMP KICK!", "#bae6fd");
@@ -3445,11 +4669,12 @@
           spawnBurstFX(p.x, py + 0.15, p.z, 0xfbbf24, 1, true);
           spawnBurstFX(p.x + Math.sin(p.yaw), py + 0.7, p.z + Math.cos(p.yaw), 0xf97316, 16);
         } else {
-          spawnSlashArc(p.x, py + 0.62, p.z, p.yaw, CLANS[p.clanId].hex, 1.0);
-          spawnBurstFX(p.x + Math.sin(p.yaw), py + 0.6, p.z + Math.cos(p.yaw), CLANS[p.clanId].hex, 7);
+          const arcCol = p.buffFury > 0 ? 0xf97316 : CLANS[p.clanId].hex;
+          spawnSlashArc(p.x, py + 0.62, p.z, p.yaw, arcCol, p.buffFury > 0 ? 1.25 : 1.0);
+          spawnBurstFX(p.x + Math.sin(p.yaw), py + 0.6, p.z + Math.cos(p.yaw), arcCol, 7);
         }
 
-        const catchRange = (isStrong || isAirKick ? 3.7 : keys["shift"] ? 3.2 : 2.5) * (p.specialty === "hunter" ? 1.35 : 1.0);
+        const catchRange = (isTreeAmbush ? 4.4 : isStrong || isAirKick ? 3.7 : keys["shift"] ? 3.2 : 2.5) * (p.specialty === "hunter" ? 1.35 : 1.0);
         for (let i = game.prey.length - 1; i >= 0; i--) {
           const pr = game.prey[i];
           if (Math.hypot(pr.x - p.x, pr.z - p.z) <= catchRange) {
@@ -3480,20 +4705,40 @@
         let baseDmg = (p.rank === "Leader" ? 35 : p.rank === "Deputy" ? 29 : p.rank === "Warrior" ? 25 : 20) + (p.level - 1) * 3;
         if (p.specialty === "fighter") baseDmg = Math.round(baseDmg * 1.25);
         if (p.yowlBuff > 0) baseDmg = Math.round(baseDmg * 1.35);
-        if (isAirKick) baseDmg = Math.round(baseDmg * (p.level >= 3 ? 2.2 : 1.75));
-        if (isStrong) baseDmg = Math.round(baseDmg * 2.4);
+        if (p.buffFury > 0) baseDmg = Math.round(baseDmg * 1.65);
+        if (isTreeAmbush) baseDmg = Math.round(baseDmg * 2.8);
+        else {
+          if (isAirKick) baseDmg = Math.round(baseDmg * (p.level >= 3 ? 2.2 : 1.75));
+          if (isStrong) baseDmg = Math.round(baseDmg * 2.4);
+        }
         let isCrit = false;
-        if (p.clanId === "shadow" && Math.random() < 0.35) {
-          baseDmg = Math.round(baseDmg * 2.5);
+        if ((p.clanId === "shadow" && Math.random() < 0.35) || p.buffFury > 0) {
+          if (p.clanId === "shadow" && Math.random() < 0.35) baseDmg = Math.round(baseDmg * 2.2);
           isCrit = true;
         }
 
-        const hitRadius = isStrong || isAirKick ? 3.8 : 2.85;
+        const hitRadius = isTreeAmbush ? 4.5 : isStrong || isAirKick ? 3.8 : 2.85;
+
+        // Damage hostile Fieldcraft Structures (Fences / Traps / Burrows)
+        for (let i = activeStructures.length - 1; i >= 0; i--) {
+          const st = activeStructures[i];
+          if (st.clanId === p.clanId) continue;
+          if (Math.hypot(st.x - p.x, st.z - p.z) <= hitRadius + 0.6) {
+            st.hp -= baseDmg;
+            spawnBurstFX(st.x, st.y + 0.5, st.z, 0xf97316, 8);
+            if (st.hp <= 0) {
+              removeFieldcraftStructure(st, true);
+              gainXp(20);
+              showToast(`💥 Smashed rival ${st.type}! (+20 XP)`, "#fb923c");
+            } else updateStructureLabel(st);
+          }
+        }
+
         for (let i = game.npcs.length - 1; i >= 0; i--) {
           const npc = game.npcs[i];
           if (Math.hypot(npc.x - p.x, npc.z - p.z) > hitRadius) continue;
           if (npc.clanId === p.clanId && npc.role === "Mentor" && p.rank === "Apprentice") {
-            spawnBurstFX(npc.x, 0.9, npc.z, 0xfbbf24, 10);
+            spawnBurstFX(npc.x, terrainHeight(npc.x, npc.z) + 0.9, npc.z, 0xfbbf24, 10);
             if (game.lessons.sparOrFightWon < 1) {
               game.lessons.sparOrFightWon = 1;
               addPopularity(10);
@@ -3507,29 +4752,45 @@
             showToast("StarClan's Truce protects Fourtrees during a Gathering!", "#fde68a");
             return;
           }
+          if (npc.neutralWild) {
+            npc.provoked = true;
+            npc.hostileRogue = true;
+          }
+          if (npc.thornyMob && !isStrong && !isAirKick && !isTreeAmbush) {
+            p.hp = Math.max(1, p.hp - 5);
+            spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 1.5, p.z, "🦔 Spines -5!", "#fb923c");
+          }
           npc.hp -= baseDmg;
           npc.hitFlash = 0.16;
+          if (isTreeAmbush) npc.trappedTimer = Math.max(npc.trappedTimer || 0, 2.2);
           const ny = terrainHeight(npc.x, npc.z);
-          if (isCrit) {
+          if (isTreeAmbush) {
+            spawnBurstFX(npc.x, ny + 1.1, npc.z, 0x4ade80, 18);
+            spawnFloatingText(npc.x, ny + 1.9, npc.z, `🦅 AMBUSH -${baseDmg}!`, "#86efac");
+          } else if (isCrit) {
             spawnBurstFX(npc.x, ny + 1.1, npc.z, 0xc084fc, 16);
             spawnFloatingText(npc.x, ny + 1.8, npc.z, `💥 CRIT -${baseDmg}!`, "#e879f9");
-            showToast(`💥 ShadowClan ${isStrong ? "STRONG " : ""}Critical Strike! (${baseDmg} dmg to ${npc.name})`, "#a855f7");
           } else if (isStrong) {
             spawnBurstFX(npc.x, ny + 1.0, npc.z, 0xf97316, 14);
             spawnFloatingText(npc.x, ny + 1.8, npc.z, `💥 -${baseDmg} STRONG!`, "#fb923c");
-            showToast(`💥 Strong Pounce! (${baseDmg} dmg to ${npc.name})`, "#fb923c");
           } else {
             spawnBurstFX(npc.x, ny + 0.8, npc.z, 0xf87171, 8);
             spawnFloatingText(npc.x, ny + 1.6, npc.z, `-${baseDmg}`, "#fca5a5");
           }
 
-          const kb = isStrong ? 1.75 : 0.85;
+          const kb = isTreeAmbush ? 2.2 : isStrong ? 1.75 : 0.85;
           const ang = Math.atan2(npc.x - p.x, npc.z - p.z);
-          npc.x = THREE.MathUtils.clamp(npc.x + Math.sin(ang) * kb, -WORLD_HALF, WORLD_HALF);
-          npc.z = THREE.MathUtils.clamp(npc.z + Math.cos(ang) * kb, -WORLD_HALF, WORLD_HALF);
+          const kCol = resolveWorldCollisions(
+            THREE.MathUtils.clamp(npc.x + Math.sin(ang) * kb, -WORLD_HALF, WORLD_HALF),
+            THREE.MathUtils.clamp(npc.z + Math.cos(ang) * kb, -WORLD_HALF, WORLD_HALF),
+            0.55,
+            { clanId: npc.clanId }
+          );
+          npc.x = kCol.x;
+          npc.z = kCol.z;
           if (npc.hp <= 0) handleNpcDefeated(npc, true);
           else updateNpcLabel(npc);
-          if (!isStrong) return;
+          if (!isStrong && !isTreeAmbush) return;
         }
       }
 
@@ -3553,6 +4814,12 @@
           game.stats.enemiesDefeated += 1;
           addPopularity(npc.isWildMob ? npc.mobPop : 18);
           gainXp(npc.isWildMob ? npc.mobXp : npc.role === "Leader" ? 120 : 45);
+          if (npc.dropsPrey && p.carriedPrey < 2) {
+            const addP = Math.min(2 - p.carriedPrey, npc.dropsPrey);
+            p.carriedPrey += addP;
+            p.model.heldPrey.visible = true;
+            showToast(`🦌 Harvested ${addP}× Fresh-Kill from ${npc.name}!`, "#fde68a");
+          }
           if (p.rank === "Apprentice") {
             game.lessons.sparOrFightWon += 1;
             if (game.assessment.active) {
@@ -3865,9 +5132,104 @@
         refreshQuestPanel();
       }
 
+      function performEatOrTunnel() {
+        const p = game.player;
+        if (!p) return;
+        const ownBurrows = activeStructures.filter((s) => s.type === "burrow" && s.clanId === p.clanId);
+        const curB = p.inBurrow || ownBurrows.find((s) => Math.hypot(s.x - p.x, s.z - p.z) < 2.8);
+        if (curB && ownBurrows.length >= 2) {
+          const idx = ownBurrows.indexOf(curB);
+          const nextB = ownBurrows[(idx + 1) % ownBurrows.length];
+          p.x = nextB.x;
+          p.z = nextB.z;
+          p.inBurrow = nextB;
+          spawnBurstFX(nextB.x, nextB.y + 0.5, nextB.z, 0xfbbf24, 12);
+          showToast("🕳️ Tunneled underground to your next Burrow!", "#fde68a");
+          return;
+        }
+        eatFromCampPile();
+      }
+
+      function collectWorldInteractable(it) {
+        const p = game.player;
+        if (!p || it.cooldown > 0) return;
+        if (it.isPowerup) {
+          it.cooldown = it.kind === "mooncrystal" ? 72 : 55;
+          if (it.boonGrp) it.boonGrp.visible = false;
+          if (it.lm) it.lm.el.style.opacity = "0.35";
+          spawnBurstFX(it.x, it.y + 0.8, it.z, it.colorHex, 18);
+          if (it.kind === "catnip") {
+            p.buffCatnip = 25;
+            showToast("⚡ SWIFTMINT CATNIP! +45% Speed, +22% Jump & 2× Dash recovery (25s)!", "#4ade80");
+          } else if (it.kind === "fireberry") {
+            p.buffFury = 25;
+            showToast("🔥 FIRETHORN FURY! +65% Claw Damage & blazing strikes (25s)!", "#fb923c");
+          } else if (it.kind === "oakshield") {
+            p.buffShield = 25;
+            p.hp = Math.min(p.maxHp, p.hp + 35);
+            showToast("🛡️ OAKHEART AMBER! +35 HP & 45% Damage Shield (25s)!", "#fde047");
+          } else if (it.kind === "mooncrystal") {
+            p.strongCd = 0;
+            p.dashCd = 0;
+            p.yowlCd = 0;
+            p.healCd = 0;
+            p.furyCd = 0;
+            p.hunger = Math.min(100, p.hunger + 25);
+            addPopularity(10);
+            gainXp(55);
+            showToast("💎 STARCLAN CRYSTAL! +55 XP, +10% Popularity & all cooldowns reset!", "#7dd3fc");
+          }
+        } else if (it.kind === "hollow_log") {
+          it.cooldown = 38;
+          spawnBurstFX(it.x, it.y + 0.6, it.z, 0xf59e0b, 12);
+          if (Math.random() < 0.55 && p.carriedPrey < 2) {
+            p.carriedPrey += 1;
+            p.model.heldPrey.visible = true;
+            gainXp(20);
+            showToast("🪵 Flushed a fat Woodland Squirrel out of the Hollow Log! (+1 Prey, +20 XP)", "#4ade80");
+          } else {
+            p.hp = Math.min(p.maxHp, p.hp + 30);
+            game.clanHerbs[p.clanId] += 1;
+            gainXp(18);
+            showToast("🪵 Found wild Marigold & Thyme inside the Hollow Log! (+30 HP, +1 Clan Herb)", "#86efac");
+          }
+        } else if (it.kind === "cairn") {
+          it.cooldown = 50;
+          spawnBurstFX(it.x, it.y + 1.2, it.z, CLANS[p.clanId].hex, 16);
+          addPopularity(14);
+          gainXp(35);
+          showToast(`🪨 Scent-marked the Ancient Cairn for ${CLANS[p.clanId].name}! (+14% Popularity, +35 XP)`, CLANS[p.clanId].color);
+        }
+      }
+
       function performContextInteract() {
         const p = game.player;
         if (!p) return;
+        if (p.perchedTree) {
+          p.lastTreeId = p.perchedTree.id;
+          p.lastTreeCd = 0.5;
+          p.perchedTree = null;
+          showToast("🌲 Climbed down from the tree.", "#cbd5e1");
+          return;
+        }
+        const nearBurrow = activeStructures.find((s) => s.type === "burrow" && s.clanId === p.clanId && Math.hypot(s.x - p.x, s.z - p.z) < 2.7);
+        if (nearBurrow) {
+          if (p.inBurrow === nearBurrow) {
+            p.inBurrow = null;
+            showToast("🕳️ Emerged from your Burrow.", "#fde68a");
+          } else {
+            p.inBurrow = nearBurrow;
+            p.x = nearBurrow.x;
+            p.z = nearBurrow.z;
+            showToast("🕳️ Sheltered inside Burrow! Hidden from enemies & healing rapidly (Press E to exit, F to tunnel).", "#4ade80");
+          }
+          return;
+        }
+        for (const it of worldInteractables) {
+          if (it.cooldown <= 0 && Math.hypot(it.x - p.x, it.z - p.z) < 3.5) {
+            return collectWorldInteractable(it);
+          }
+        }
         const pile = campObjects[p.clanId].pilePos;
         if (p.carriedPrey > 0 && Math.hypot(p.x - pile.x, p.z - pile.z) < 4.6) return depositCarriedPrey();
         if (p.rank === "Leader" && game.leaderElectMoonpoolNeeded && Math.hypot(p.x - MOONPOOL_POS.x, p.z - MOONPOOL_POS.z) < 8.5)
@@ -3887,6 +5249,8 @@
           cycleMentorTip();
           return showToast(`${mentor.name} shares counsel!`, "#fcd34d");
         }
+        const nearTree = findClimbableTreeNear(p.x, p.z, 2.2);
+        if (nearTree) return climbOntoTree(nearTree);
         if (Math.hypot(p.x - pile.x, p.z - pile.z) < 4.6) eatFromCampPile();
       }
 
@@ -4051,24 +5415,85 @@
         p.airKickAnim = Math.max(0, (p.airKickAnim || 0) - dt);
         p.strongCd = Math.max(0, p.strongCd - dt);
         p.strongLeapAnim = Math.max(0, (p.strongLeapAnim || 0) - dt);
-        p.dashCd = Math.max(0, p.dashCd - dt);
+        p.dashCd = Math.max(0, p.dashCd - dt * (p.buffCatnip > 0 ? 2.0 : 1.0));
         p.yowlCd = Math.max(0, (p.yowlCd || 0) - dt);
         p.yowlBuff = Math.max(0, (p.yowlBuff || 0) - dt);
         p.healCd = Math.max(0, (p.healCd || 0) - dt);
         p.furyCd = Math.max(0, (p.furyCd || 0) - dt);
         p.furyAnim = Math.max(0, (p.furyAnim || 0) - dt);
+        p.burrowCd = Math.max(0, (p.burrowCd || 0) - dt);
+        p.fenceCd = Math.max(0, (p.fenceCd || 0) - dt);
+        p.trapCd = Math.max(0, (p.trapCd || 0) - dt);
+        p.lastTreeCd = Math.max(0, (p.lastTreeCd || 0) - dt);
+        p.canopyLeapTimer = Math.max(0, (p.canopyLeapTimer || 0) - dt);
+        p.buffCatnip = Math.max(0, (p.buffCatnip || 0) - dt);
+        p.buffFury = Math.max(0, (p.buffFury || 0) - dt);
+        p.buffShield = Math.max(0, (p.buffShield || 0) - dt);
         p.invulnTimer = Math.max(0, p.invulnTimer - dt);
         p.swimRippleCd = Math.max(0, p.swimRippleCd - dt);
         p.waterWarnCd = Math.max(0, p.waterWarnCd - dt);
 
-        if (p.jumpY > 0 || p.vy !== 0) {
+        // Animate & auto-pickup nearby Power-Up Shrines
+        for (const it of worldInteractables) {
+          if (it.cooldown > 0) {
+            it.cooldown = Math.max(0, it.cooldown - dt);
+            if (it.cooldown <= 0) {
+              if (it.boonGrp) it.boonGrp.visible = true;
+              if (it.lm) it.lm.el.style.opacity = "1";
+            }
+          } else if (it.isPowerup) {
+            if (it.boonGrp) {
+              it.boonGrp.rotation.y += dt * 1.6;
+              it.boonGrp.position.y = 0.65 + Math.sin(game.time * 2.8 + it.x) * 0.14;
+            }
+            if (!p.perchedTree && !p.inBurrow && Math.hypot(it.x - p.x, it.z - p.z) < 2.2) {
+              collectWorldInteractable(it);
+            }
+          }
+        }
+
+        if (p.perchedTree) {
+          p.jumpY = Math.max(0.4, p.perchedTree.perchY - terrainHeight(p.x, p.z));
+          p.vy = 0;
+          if (keys["shift"]) {
+            p.lastTreeId = p.perchedTree.id;
+            p.lastTreeCd = 0.5;
+            p.perchedTree = null;
+          }
+        } else if (p.jumpY > 0 || p.vy !== 0) {
           p.jumpY += p.vy * dt;
-          p.vy -= 28 * dt;
-          if (p.jumpY <= 0) {
-            p.jumpY = 0;
+          p.vy -= (p.canopyLeapTimer > 0 ? 21 : 28) * dt;
+
+          // Support standing on top of jumpable boulders / Fourtrees Great Rock!
+          let supportH = 0;
+          for (let i = 0; i < worldObstacles.length; i++) {
+            const o = worldObstacles[i];
+            if (!o.jumpTop) continue;
+            if (o.kind === "circle" && Math.hypot(p.x - o.x, p.z - o.z) < o.r * 0.92) {
+              supportH = Math.max(supportH, o.topY);
+            }
+          }
+
+          // Mid-air Tree Branch Catch (Tree-to-Tree Parkour!)
+          if (p.jumpY > 1.0 && p.vy < 4.5) {
+            const worldY = terrainHeight(p.x, p.z) + p.jumpY;
+            for (let i = 0; i < climbableTrees.length; i++) {
+              const tr = climbableTrees[i];
+              if (tr.id === p.lastTreeId && p.lastTreeCd > 0) continue;
+              if (Math.hypot(p.x - tr.perchX, p.z - tr.perchZ) < 2.75 && Math.abs(worldY - tr.perchY) < 2.0) {
+                climbOntoTree(tr);
+                gainXp(6);
+                break;
+              }
+            }
+          }
+
+          if (!p.perchedTree && p.jumpY <= supportH) {
+            p.jumpY = supportH;
             p.vy = 0;
             p.jumpsUsed = 0;
-            spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 0.1, p.z, 0xcbd5e1, 4);
+            p.canopyLeapTimer = 0;
+            if (supportH === 0) spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 0.1, p.z, 0xcbd5e1, 4);
           }
         }
 
@@ -4099,13 +5524,17 @@
           }
         } else document.getElementById("starveFlash").style.opacity = "0";
 
+        if (p.inBurrow) {
+          if (!starving && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + dt * 14);
+        }
+
         const co = campObjects[p.clanId];
         if (
           !starving &&
           p.hp < p.maxHp &&
-          (Math.hypot(p.x - co.apprenticeDenPos.x, p.z - co.apprenticeDenPos.z) < 3.8 ||
-            Math.hypot(p.x - co.warriorsDenPos.x, p.z - co.warriorsDenPos.z) < 4.2 ||
-            Math.hypot(p.x - co.leaderDenPos.x, p.z - co.leaderDenPos.z) < 4.2)
+          (Math.hypot(p.x - co.apprenticeDenPos.x, p.z - co.apprenticeDenPos.z) < 4.5 ||
+            Math.hypot(p.x - co.warriorsDenPos.x, p.z - co.warriorsDenPos.z) < 4.8 ||
+            Math.hypot(p.x - co.leaderDenPos.x, p.z - co.leaderDenPos.z) < 4.8)
         ) {
           p.hp = Math.min(p.maxHp, p.hp + dt * 8);
         }
@@ -4117,60 +5546,129 @@
         if (keys["a"] || keys["arrowleft"]) ix -= 1;
         if (keys["d"] || keys["arrowright"]) ix += 1;
 
-        const stalking = !!keys["shift"] || p.strongWindup > 0;
+        const stalking = (!!keys["shift"] && !p.perchedTree) || p.strongWindup > 0;
         let spd = 10.2;
         if (p.clanId === "wind") spd *= 2.0;
+        if (p.buffCatnip > 0) spd *= 1.45;
+        if (p.canopyLeapTimer > 0) spd *= 1.42;
         if (p.strongWindup > 0) spd *= 0.35;
         else if (stalking) spd *= 0.56;
         if (slowed) spd *= 0.58;
 
         let moved = 0;
-        if (p.dashTimer > 0) {
-          p.dashTimer -= dt;
-          const dashSpd = (p.clanId === "wind" ? 36 : 26) * (slowed ? 0.7 : 1);
-          const nx = THREE.MathUtils.clamp(p.x + p.dashDirX * dashSpd * dt, -WORLD_HALF, WORLD_HALF);
-          const nz = THREE.MathUtils.clamp(p.z + p.dashDirZ * dashSpd * dt, -WORLD_HALF, WORLD_HALF);
-          if (!(isWaterAt(nx, nz) && !isBridgeAt(nx, nz) && p.clanId !== "river")) {
-            moved = Math.hypot(nx - p.x, nz - p.z);
-            p.x = nx;
-            p.z = nz;
+        if (p.perchedTree) {
+          // Pivot & balance along the tree branch without slipping off!
+          if (ix !== 0 || iz !== 0) {
+            const l = Math.hypot(ix, iz);
+            const wx = (ix / l) * Math.cos(camOrbit.yaw) + (iz / l) * Math.sin(camOrbit.yaw);
+            const wz = -(ix / l) * Math.sin(camOrbit.yaw) + (iz / l) * Math.cos(camOrbit.yaw);
+            p.yaw = Math.atan2(wx, wz);
+            const tx = p.x + wx * 3.2 * dt;
+            const tz = p.z + wz * 3.2 * dt;
+            if (Math.hypot(tx - p.perchedTree.perchX, tz - p.perchedTree.perchZ) < 1.15) {
+              p.x = tx;
+              p.z = tz;
+            }
           }
-          if (Math.random() < 0.6) spawnBurstFX(p.x, terrainHeight(p.x, p.z) + 0.35, p.z, 0xfffbeb, 1);
+        } else if (p.inBurrow) {
+          // Moving with WASD steps out of the burrow automatically if held briefly
+          if (ix !== 0 || iz !== 0) {
+            const l = Math.hypot(ix, iz);
+            const wx = (ix / l) * Math.cos(camOrbit.yaw) + (iz / l) * Math.sin(camOrbit.yaw);
+            const wz = -(ix / l) * Math.sin(camOrbit.yaw) + (iz / l) * Math.cos(camOrbit.yaw);
+            p.yaw = Math.atan2(wx, wz);
+          }
+        } else if (p.dashTimer > 0) {
+          p.dashTimer -= dt;
+          const dashSpd = (p.clanId === "wind" ? 36 : 26) * (slowed ? 0.7 : 1) * (p.buffCatnip > 0 ? 1.25 : 1);
+          const rawX = THREE.MathUtils.clamp(p.x + p.dashDirX * dashSpd * dt, -WORLD_HALF, WORLD_HALF);
+          const rawZ = THREE.MathUtils.clamp(p.z + p.dashDirZ * dashSpd * dt, -WORLD_HALF, WORLD_HALF);
+          const col = resolveWorldCollisions(rawX, rawZ, 0.52, { jumpY: p.jumpY, clanId: p.clanId });
+          if (!(isWaterAt(col.x, col.z) && !isBridgeAt(col.x, col.z) && p.clanId !== "river")) {
+            moved = Math.hypot(col.x - p.x, col.z - p.z);
+            p.x = col.x;
+            p.z = col.z;
+          }
+          if (Math.random() < 0.6) spawnBurstFX(p.x, terrainHeight(p.x, p.z) + p.jumpY + 0.35, p.z, 0xfffbeb, 1);
         } else if (ix !== 0 || iz !== 0) {
           const l = Math.hypot(ix, iz);
           ix /= l;
           iz /= l;
           const wx = ix * Math.cos(camOrbit.yaw) + iz * Math.sin(camOrbit.yaw);
           const wz = -ix * Math.sin(camOrbit.yaw) + iz * Math.cos(camOrbit.yaw);
-          const nx = THREE.MathUtils.clamp(p.x + wx * spd * dt, -WORLD_HALF, WORLD_HALF);
-          const nz = THREE.MathUtils.clamp(p.z + wz * spd * dt, -WORLD_HALF, WORLD_HALF);
-          if (isWaterAt(nx, nz) && !isBridgeAt(nx, nz) && p.clanId !== "river") {
+          const rawX = THREE.MathUtils.clamp(p.x + wx * spd * dt, -WORLD_HALF, WORLD_HALF);
+          const rawZ = THREE.MathUtils.clamp(p.z + wz * spd * dt, -WORLD_HALF, WORLD_HALF);
+          const col = resolveWorldCollisions(rawX, rawZ, 0.52, {
+            jumpY: p.jumpY,
+            clanId: p.clanId,
+            onHitFence: (f) => {
+              if (p.invulnTimer <= 0) {
+                p.hp = Math.max(1, p.hp - 3);
+                p.invulnTimer = 0.6;
+                spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 1.4, p.z, "🪵 Thorns -3!", "#fb923c");
+              }
+            },
+          });
+          if (isWaterAt(col.x, col.z) && !isBridgeAt(col.x, col.z) && p.clanId !== "river") {
             if (p.waterWarnCd <= 0) {
               p.waterWarnCd = 3.2;
               showToast("🌊 Only RiverClan cats can swim! Cross at a stepping-stone bridge.", "#7dd3fc");
             }
           } else {
-            moved = Math.hypot(nx - p.x, nz - p.z);
-            p.x = nx;
-            p.z = nz;
+            moved = Math.hypot(col.x - p.x, col.z - p.z);
+            p.x = col.x;
+            p.z = col.z;
           }
           p.yaw = Math.atan2(wx, wz);
         }
 
-        const swim = p.clanId === "river" && isWaterAt(p.x, p.z) && !isBridgeAt(p.x, p.z);
+        // Check hostile Thorn Pit Traps on the player
+        if (!p.perchedTree && !p.inBurrow && p.jumpY < 0.5) {
+          for (let i = activeStructures.length - 1; i >= 0; i--) {
+            const st = activeStructures[i];
+            if (st.type === "trap" && st.clanId !== p.clanId && Math.hypot(st.x - p.x, st.z - p.z) < 1.9) {
+              const dmg = p.buffShield > 0 ? 16 : 28;
+              p.hp = Math.max(1, p.hp - dmg);
+              spawnBurstFX(st.x, st.y + 0.5, st.z, 0xef4444, 14);
+              spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 1.7, p.z, `🪤 SNARED -${dmg}!`, "#ef4444");
+              showToast(`🪤 Stepped into a rival Thorn Trap (-${dmg} HP)!`, "#f87171");
+              removeFieldcraftStructure(st, true);
+              break;
+            }
+          }
+        }
+
+        const swim = !p.perchedTree && p.clanId === "river" && isWaterAt(p.x, p.z) && !isBridgeAt(p.x, p.z);
         if (swim && p.swimRippleCd <= 0 && moved > 0.01) {
           p.swimRippleCd = 0.3;
           spawnBurstFX(p.x, -0.06, p.z, 0xbbe6ff, 1, true);
         }
 
+        p.model.root.visible = !p.inBurrow;
         p.model.root.position.set(p.x, (swim ? -0.1 : terrainHeight(p.x, p.z)) + p.jumpY, p.z);
         p.model.root.rotation.y = p.yaw;
-        p.animPhase = animateCatRig(p.model, moved / Math.max(0.001, dt * 8.4), dt, p.animPhase, swim, stalking, p);
+        p.animPhase = animateCatRig(p.model, moved / Math.max(0.001, dt * 8.4), dt, p.animPhase, swim, stalking || !!p.perchedTree, p);
 
         const banner = document.getElementById("promptBanner");
         const pile = co.pilePos;
         const mentor = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Mentor");
-        if (p.carriedPrey > 0 && Math.hypot(p.x - pile.x, p.z - pile.z) < 4.6) {
+        const nearBurrow = activeStructures.find((s) => s.type === "burrow" && s.clanId === p.clanId && Math.hypot(s.x - p.x, s.z - p.z) < 2.7);
+        const nearInteract = worldInteractables.find((it) => it.cooldown <= 0 && Math.hypot(it.x - p.x, it.z - p.z) < 3.4);
+        const nearTree = !p.perchedTree ? findClimbableTreeNear(p.x, p.z, 2.1) : null;
+
+        if (p.perchedTree) {
+          banner.textContent = "🌲 In Tree: [Space] Leap to Next Tree · [Click/1/Q] Ambush Pounce · [Shift/E] Climb Down";
+          banner.classList.remove("hidden");
+        } else if (p.inBurrow) {
+          banner.textContent = "🕳️ Inside Burrow (Hidden + Healing): [E/Space] Emerge · [F] Tunnel to Next Burrow";
+          banner.classList.remove("hidden");
+        } else if (nearBurrow) {
+          banner.textContent = "🕳️ Press E — Hide Inside Burrow · Press F — Tunnel · Press R — Disassemble";
+          banner.classList.remove("hidden");
+        } else if (nearInteract) {
+          banner.textContent = `✨ Press E — Interact with ${nearInteract.label}`;
+          banner.classList.remove("hidden");
+        } else if (p.carriedPrey > 0 && Math.hypot(p.x - pile.x, p.z - pile.z) < 4.6) {
           banner.textContent = `Press E (or Click) — Place ${p.carriedPrey} Prey on Fresh-Kill Pile`;
           banner.classList.remove("hidden");
         } else if (p.rank === "Leader" && game.leaderElectMoonpoolNeeded && Math.hypot(p.x - MOONPOOL_POS.x, p.z - MOONPOOL_POS.z) < 8.5) {
@@ -4188,6 +5686,9 @@
               ? `🌟 Press E — Start Warrior Assessment with ${mentor.name}`
               : `Press E — Ask ${mentor.name} for Tip · Click/1 to Spar`;
           banner.classList.remove("hidden");
+        } else if (nearTree) {
+          banner.textContent = "🌲 Press E — Climb onto Tree Branch (Leap tree-to-tree & ambush!)";
+          banner.classList.remove("hidden");
         } else banner.classList.add("hidden");
       }
 
@@ -4196,15 +5697,21 @@
         const preyBound = WORLD_HALF - 6;
         const npcBound = WORLD_HALF - 4;
         const spook = (p && keys["shift"] ? 4.6 : 11.5) * (p && p.specialty === "hunter" ? 0.55 : 1);
-        for (const pr of game.prey) {
+        for (let pi = game.prey.length - 1; pi >= 0; pi--) {
+          const pr = game.prey[pi];
           pr.hopTimer -= dt;
           let fleeing = false;
-          if (p && Math.hypot(pr.x - p.x, pr.z - p.z) < spook) {
+          if (p && !p.inBurrow && Math.hypot(pr.x - p.x, pr.z - p.z) < spook) {
             fleeing = true;
             const juke = Math.sin(game.time * 7.2 + pr.hopTimer * 3.1) * 0.45;
             pr.yaw = Math.atan2(pr.x - p.x, pr.z - p.z) + juke;
-            const nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 8.2 * dt, -preyBound, preyBound);
-            const nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 8.2 * dt, -preyBound, preyBound);
+            let nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 8.2 * dt, -preyBound, preyBound);
+            let nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 8.2 * dt, -preyBound, preyBound);
+            if (!pr.typeDef.aquatic) {
+              const col = resolveWorldCollisions(nx, nz, 0.28);
+              nx = col.x;
+              nz = col.z;
+            }
             if (pr.typeDef.aquatic === isWaterAt(nx, nz)) {
               pr.x = nx;
               pr.z = nz;
@@ -4215,25 +5722,110 @@
             pr.hopTimer = 1.4 + Math.random() * 2;
             pr.yaw += (Math.random() - 0.5) * 2;
           } else {
-            const nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 1.4 * dt, -preyBound, preyBound);
-            const nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 1.4 * dt, -preyBound, preyBound);
+            let nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 1.4 * dt, -preyBound, preyBound);
+            let nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 1.4 * dt, -preyBound, preyBound);
+            if (!pr.typeDef.aquatic) {
+              const col = resolveWorldCollisions(nx, nz, 0.28);
+              nx = col.x;
+              nz = col.z;
+            }
             if (pr.typeDef.aquatic === isWaterAt(nx, nz)) {
               pr.x = nx;
               pr.z = nz;
             } else pr.yaw += 2;
           }
+          // Prey caught by Thorn Snare Traps!
+          let snared = false;
+          for (let si = activeStructures.length - 1; si >= 0; si--) {
+            const st = activeStructures[si];
+            if (st.type === "trap" && Math.hypot(st.x - pr.x, st.z - pr.z) < 1.8) {
+              snared = true;
+              dynamicGroup.remove(pr.mesh);
+              game.prey.splice(pi, 1);
+              if (st.clanId && game.clanStock[st.clanId] !== undefined) {
+                game.clanStock[st.clanId] = Math.min(18, game.clanStock[st.clanId] + 1);
+              }
+              if (p && st.clanId === p.clanId) {
+                gainXp(18);
+                showToast(`🪤 Your Thorn Trap caught a ${pr.typeDef.name} (+1 Clan Pile, +18 XP)!`, "#4ade80");
+              }
+              removeFieldcraftStructure(st, true);
+              setTimeout(() => {
+                if (game.mode === "playing") spawnPreyItem(pr.clanId);
+              }, 5000);
+              break;
+            }
+          }
+          if (snared) continue;
           const hopY = fleeing && !pr.typeDef.aquatic ? Math.abs(Math.sin(game.time * 16 + pr.x)) * 0.35 : 0;
           pr.mesh.position.set(pr.x, (pr.typeDef.aquatic ? -0.06 : terrainHeight(pr.x, pr.z)) + hopY, pr.z);
           pr.mesh.rotation.y = pr.yaw;
+        }
+
+        // Periodic AI cat fieldcraft building on territory borders
+        if (mapConfig.mapRule !== "peaceful_explore") {
+          game.aiBuildTimer = (game.aiBuildTimer ?? 22) - dt;
+          if (game.aiBuildTimer <= 0) {
+            game.aiBuildTimer = mapConfig.mapRule === "turf_war" ? 13 : mapConfig.mapRule === "builders_frontier" ? 15 : 26;
+            const builders = game.npcs.filter((n) => n.clanId && (n.role === "Warrior" || n.role === "Deputy") && (!p || n.clanId !== p.clanId || Math.random() < 0.25));
+            if (builders.length > 0) {
+              const bCat = builders[Math.floor(Math.random() * builders.length)];
+              const bTypes = ["fence", "trap", "burrow"];
+              const bType = bTypes[Math.floor(Math.random() * bTypes.length)];
+              const bx = bCat.x + Math.sin(bCat.yaw) * 1.6;
+              const bz = bCat.z + Math.cos(bCat.yaw) * 1.6;
+              if (Math.hypot(bx - CLANS[bCat.clanId].camp.x, bz - CLANS[bCat.clanId].camp.z) > 19) {
+                createFieldcraftStructure(bType, bCat.clanId, bCat.name, bx, bz, bCat.yaw);
+              }
+            }
+          }
         }
 
         for (let i = game.npcs.length - 1; i >= 0; i--) {
           const npc = game.npcs[i];
           if (!npc) continue;
           npc.attackCd = Math.max(0, npc.attackCd - dt);
+          npc.trappedTimer = Math.max(0, (npc.trappedTimer || 0) - dt);
           npc.stateTimer -= dt;
           const clan = npc.clanId ? CLANS[npc.clanId] : null;
-          let spd = npc.clanId === "wind" ? 8.5 : 5.4;
+          let spd = npc.clanId === "wind" ? 8.5 : npc.mobType === "deer" ? 7.6 : npc.mobType === "hedgehog" ? 2.6 : 5.4;
+
+          // Check Thorn Pit Traps against hostile NPCs & wild mobs!
+          if (!npc.aerialMob && npc.role !== "Kit") {
+            let diedInTrap = false;
+            for (let si = activeStructures.length - 1; si >= 0; si--) {
+              const st = activeStructures[si];
+              if (st.type === "trap" && st.clanId !== npc.clanId && Math.hypot(st.x - npc.x, st.z - npc.z) < 2.05) {
+                npc.hp -= 42;
+                npc.trappedTimer = 3.5;
+                npc.hitFlash = 0.25;
+                if (npc.neutralWild) {
+                  npc.provoked = true;
+                  npc.hostileRogue = true;
+                }
+                spawnBurstFX(st.x, st.y + 0.5, st.z, 0xf59e0b, 14);
+                spawnFloatingText(npc.x, terrainHeight(npc.x, npc.z) + 1.8, npc.z, "🪤 TRAPPED -42!", "#fde047");
+                const byPl = !!(p && st.clanId === p.clanId);
+                removeFieldcraftStructure(st, true);
+                if (npc.hp <= 0) {
+                  handleNpcDefeated(npc, byPl);
+                  diedInTrap = true;
+                } else updateNpcLabel(npc);
+                break;
+              }
+            }
+            if (diedInTrap) continue;
+          }
+
+          if (npc.trappedTimer > 0) {
+            if (npc.hitFlash > 0) {
+              npc.hitFlash -= dt;
+              npc.model.furMat.emissive.setHex(npc.hitFlash > 0 ? 0xef4444 : 0x000000);
+              npc.model.furMat.emissiveIntensity = npc.hitFlash > 0 ? 0.65 : 0;
+            }
+            npc.model.root.position.set(npc.x, terrainHeight(npc.x, npc.z), npc.z);
+            continue;
+          }
 
           // Smart AI retreat when injured
           const canRetreatHeal =
@@ -4247,9 +5839,11 @@
           }
 
           let target = null;
-          let bestD = 9.0;
+          let bestD = 9.5;
           const truce = game.gathering.active && Math.hypot(npc.x, npc.z) < 14.5 && !npc.hostileRogue;
+          const peacefulMob = (npc.neutralWild && !npc.provoked) || (mapConfig.mapRule === "peaceful_explore" && !npc.provoked);
           const isNonCombatant =
+            peacefulMob ||
             npc.role === "Mentor" ||
             npc.role === "Kit" ||
             npc.role === "Medicine Cat" ||
@@ -4257,11 +5851,12 @@
             npc.aiState === "retreatHeal";
 
           if (!truce && !isNonCombatant) {
-            if (p && npc.clanId !== p.clanId) {
+            const pHidden = p && (p.inBurrow || (p.perchedTree && !npc.aerialMob));
+            if (p && !pHidden && npc.clanId !== p.clanId) {
               const pInCamp = Math.hypot(p.x - CLANS[p.clanId].camp.x, p.z - CLANS[p.clanId].camp.z) < 15.5;
               if (!pInCamp) {
                 const terr = getTerritoryAt(p.x, p.z);
-                const aggro = npc.hostileRogue ? 10.5 : npc.clanId && terr.id === npc.clanId ? 10.5 : 5.0;
+                const aggro = npc.hostileRogue ? 11.0 : npc.clanId && terr.id === npc.clanId ? 10.5 : 5.5;
                 const dp = Math.hypot(p.x - npc.x, p.z - npc.z);
                 if (dp < aggro) {
                   target = { isPlayer: true, ref: p, x: p.x, z: p.z };
@@ -4270,7 +5865,7 @@
               }
             }
             for (const other of game.npcs) {
-              if (other === npc || other.clanId === npc.clanId || other.role === "Mentor" || other.role === "Kit") continue;
+              if (other === npc || other.clanId === npc.clanId || other.role === "Mentor" || other.role === "Kit" || other.neutralWild) continue;
               const d = Math.hypot(other.x - npc.x, other.z - npc.z);
               if (d < Math.min(bestD, 7.5)) {
                 bestD = d;
@@ -4279,10 +5874,30 @@
             }
           }
 
+          // Detect hostile Fieldcraft Structures (Fences, Burrows, Traps) to DISASSEMBLE!
+          let targetStruct = null;
+          if (!target && !isNonCombatant && !npc.isWildMob && npc.carriedPrey === 0) {
+            let bestSD = 12.5;
+            for (const st of activeStructures) {
+              if (st.clanId === npc.clanId) continue;
+              const ds = Math.hypot(st.x - npc.x, st.z - npc.z);
+              if (ds < bestSD) {
+                bestSD = ds;
+                targetStruct = st;
+              }
+            }
+          }
+
           let gx = npc.targetX;
           let gz = npc.targetZ;
 
-          if (npc.aiState === "retreatHeal" && clan) {
+          if (npc.mobType === "deer" && !npc.provoked && p && Math.hypot(p.x - npc.x, p.z - npc.z) < 10.5) {
+            // Peaceful Woodland Stag bounds gracefully away when approached!
+            const away = Math.atan2(npc.x - p.x, npc.z - p.z);
+            gx = npc.x + Math.sin(away) * 12;
+            gz = npc.z + Math.cos(away) * 12;
+            spd *= 1.3;
+          } else if (npc.aiState === "retreatHeal" && clan) {
             const medCat = game.npcs.find((n) => n.clanId === clan.id && (n.role === "Medicine Cat" || n.role === "Med. Apprentice"));
             const medPos = campObjects[clan.id].medicineDenPos;
             gx = medCat ? medCat.x : medPos.x;
@@ -4293,6 +5908,7 @@
               updateNpcLabel(npc);
             }
           } else if (target && npc.carriedPrey === 0) {
+            if (npc.mobType === "boar") spd *= 1.42;
             if (npc.packId) {
               for (const mate of game.npcs) {
                 if (mate !== npc && mate.packId === npc.packId && Math.hypot(mate.x - npc.x, mate.z - npc.z) < 28) {
@@ -4304,22 +5920,25 @@
             }
             gx = target.x;
             gz = target.z;
-            if (bestD < 2.25 && npc.attackCd <= 0) {
-              npc.attackCd = npc.mobType === "badger" ? 1.25 : 1.05;
+            if (bestD < 2.35 && npc.attackCd <= 0) {
+              npc.attackCd = npc.mobType === "badger" || npc.mobType === "boar" ? 1.25 : 1.05;
               let dmg = npc.isWildMob ? npc.mobDmg : npc.role === "Leader" ? 17 : 11;
               if (npc.clanId === "shadow" && Math.random() < 0.35) dmg = Math.round(dmg * 1.9);
+              if (target.isPlayer && p && p.buffShield > 0) {
+                dmg = Math.max(1, Math.round(dmg * 0.55));
+              }
               if (target.isPlayer && p && p.specialty === "starclan" && Math.random() < 0.22) {
                 dmg = Math.max(1, Math.round(dmg * 0.5));
-                spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 1.9, p.z, "✨ StarClan Shield!", "#c084fc");
+                spawnFloatingText(p.x, terrainHeight(p.x, p.z) + p.jumpY + 1.9, p.z, "✨ StarClan Shield!", "#c084fc");
               }
               if (target.isPlayer && p) {
                 if (p.invulnTimer > 0) {
-                  spawnBurstFX(p.x, 0.9, p.z, 0xbbe6ff, 6);
-                  spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 1.5, p.z, "✨ DODGED!", "#bae6fd");
+                  spawnBurstFX(p.x, terrainHeight(p.x, p.z) + p.jumpY + 0.9, p.z, 0xbbe6ff, 6);
+                  spawnFloatingText(p.x, terrainHeight(p.x, p.z) + p.jumpY + 1.5, p.z, "✨ DODGED!", "#bae6fd");
                 } else {
                   p.hp -= dmg;
-                  spawnBurstFX(p.x, 0.8, p.z, 0xef4444, 6);
-                  spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 1.5, p.z, `-${dmg}`, "#ef4444");
+                  spawnBurstFX(p.x, terrainHeight(p.x, p.z) + p.jumpY + 0.8, p.z, 0xef4444, 6);
+                  spawnFloatingText(p.x, terrainHeight(p.x, p.z) + p.jumpY + 1.5, p.z, `-${dmg}`, "#ef4444");
                   if (p.hp <= 0) {
                     handlePlayerZeroHp(`Defeated in combat by ${npc.name}`);
                     if (game.mode !== "playing") return;
@@ -4327,10 +5946,25 @@
                 }
               } else if (!target.isPlayer) {
                 target.ref.hp -= dmg;
-                spawnBurstFX(target.ref.x, 0.8, target.ref.z, 0xf87171, 5);
+                spawnBurstFX(target.ref.x, terrainHeight(target.ref.x, target.ref.z) + 0.8, target.ref.z, 0xf87171, 5);
                 if (target.ref.hp <= 0) handleNpcDefeated(target.ref, false);
                 else updateNpcLabel(target.ref);
               }
+            }
+          } else if (targetStruct) {
+            gx = targetStruct.x;
+            gz = targetStruct.z;
+            if (Math.hypot(targetStruct.x - npc.x, targetStruct.z - npc.z) < 2.45 && npc.attackCd <= 0) {
+              npc.attackCd = 1.1;
+              targetStruct.hp -= 24;
+              spawnBurstFX(targetStruct.x, targetStruct.y + 0.5, targetStruct.z, 0xf59e0b, 7);
+              spawnFloatingText(targetStruct.x, targetStruct.y + 1.4, targetStruct.z, "🔧 Disassembling!", "#fb923c");
+              if (targetStruct.hp <= 0) {
+                if (p && targetStruct.clanId === p.clanId) {
+                  showToast(`💥 ${npc.name} disassembled your ${targetStruct.type}!`, "#f87171");
+                }
+                removeFieldcraftStructure(targetStruct, true);
+              } else updateStructureLabel(targetStruct);
             }
           } else if (npc.aiState === "gathering" && game.gathering.active) {
             const a = (npc.id.charCodeAt(0) % 12) * 0.52;
@@ -4527,12 +6161,16 @@
             }
             if (npc.stateTimer <= 0) {
               npc.stateTimer = 4 + Math.random() * 4;
-              if (clan) {
-                npc.targetX = clan.quad.sx * (16 + Math.random() * 60);
-                npc.targetZ = clan.quad.sz * (16 + Math.random() * 60);
+              if (npc.swimmerMob) {
+                const rz = -40 + Math.random() * (WORLD_HALF + 20);
+                npc.targetX = riverCenterX(rz) + (Math.random() - 0.5) * 8;
+                npc.targetZ = rz;
+              } else if (clan) {
+                npc.targetX = clan.quad.sx * (18 + Math.random() * (WORLD_HALF - 34));
+                npc.targetZ = clan.quad.sz * (18 + Math.random() * (WORLD_HALF - 34));
               } else {
-                npc.targetX = (Math.random() - 0.5) * 90;
-                npc.targetZ = (Math.random() - 0.5) * 90;
+                npc.targetX = (Math.random() - 0.5) * (WORLD_HALF * 1.4);
+                npc.targetZ = (Math.random() - 0.5) * (WORLD_HALF * 1.4);
               }
             }
           }
@@ -4541,17 +6179,32 @@
           const dz = gz - npc.z;
           const dg = Math.hypot(dx, dz);
           let step = 0;
+          const canSwim = npc.clanId === "river" || npc.swimmerMob || npc.aerialMob;
           if (dg > 0.65) {
             npc.yaw = Math.atan2(dx, dz);
-            const nx = THREE.MathUtils.clamp(npc.x + (dx / dg) * spd * dt, -npcBound, npcBound);
-            const nz = THREE.MathUtils.clamp(npc.z + (dz / dg) * spd * dt, -npcBound, npcBound);
-            if (!(isWaterAt(nx, nz) && !isBridgeAt(nx, nz)) || npc.clanId === "river") {
-              step = Math.hypot(nx - npc.x, nz - npc.z);
-              npc.x = nx;
-              npc.z = nz;
+            const rawX = THREE.MathUtils.clamp(npc.x + (dx / dg) * spd * dt, -npcBound, npcBound);
+            const rawZ = THREE.MathUtils.clamp(npc.z + (dz / dg) * spd * dt, -npcBound, npcBound);
+            const col = npc.aerialMob
+              ? { x: rawX, z: rawZ }
+              : resolveWorldCollisions(rawX, rawZ, 0.48, {
+                  clanId: npc.clanId,
+                  onHitFence: (f) => {
+                    if (npc.attackCd <= 0) {
+                      npc.hp = Math.max(1, npc.hp - 4);
+                      f.hp -= 14;
+                      npc.attackCd = 0.9;
+                      if (f.hp <= 0) removeFieldcraftStructure(f, true);
+                      else updateStructureLabel(f);
+                    }
+                  },
+                });
+            if (!(isWaterAt(col.x, col.z) && !isBridgeAt(col.x, col.z)) || canSwim) {
+              step = Math.hypot(col.x - npc.x, col.z - npc.z);
+              npc.x = col.x;
+              npc.z = col.z;
             } else npc.stateTimer = 0;
           }
-          const swim = npc.clanId === "river" && isWaterAt(npc.x, npc.z) && !isBridgeAt(npc.x, npc.z);
+          const swim = !npc.aerialMob && canSwim && isWaterAt(npc.x, npc.z) && !isBridgeAt(npc.x, npc.z);
           if (npc.hitFlash > 0) {
             npc.hitFlash -= dt;
             npc.model.furMat.emissive.setHex(npc.hitFlash > 0 ? 0xef4444 : 0x000000);
@@ -4749,8 +6402,24 @@
 
         document.getElementById("cdNormalFill").style.width = `${(p.attackCd / 0.36) * 100}%`;
         document.getElementById("cdNormalTxt").textContent = p.attackCd > 0 ? `${p.attackCd.toFixed(1)}s` : "Click/1";
-        document.getElementById("subNormalTxt").textContent = p.jumpY > 0.25 ? "🦘 AIR-KICK!" : "Air: Jump-Kick";
-        document.getElementById("subJumpTxt").textContent = p.level >= 3 ? "Double Jump!" : "Air + Kick";
+        document.getElementById("subNormalTxt").textContent = p.perchedTree ? "🦅 AMBUSH!" : p.jumpY > 0.25 ? "🦘 AIR-KICK!" : "Air: Jump-Kick";
+        document.getElementById("subJumpTxt").textContent = p.perchedTree ? "🌲 Tree Leap!" : p.level >= 3 ? "Double Jump!" : "Air + Kick";
+
+        // Fieldcraft cooldowns & active Power-Up Buff pills
+        document.getElementById("cdBurrowTxt").textContent = p.burrowCd > 0 ? `${p.burrowCd.toFixed(1)}s` : "[B]";
+        document.getElementById("cdFenceTxt").textContent = p.fenceCd > 0 ? `${p.fenceCd.toFixed(1)}s` : "[V]";
+        document.getElementById("cdTrapTxt").textContent = p.trapCd > 0 ? `${p.trapCd.toFixed(1)}s` : "[Z]";
+        document.getElementById("btnDigBurrow").classList.toggle("cd", p.burrowCd > 0 || !!p.perchedTree);
+        document.getElementById("btnBuildFence").classList.toggle("cd", p.fenceCd > 0 || !!p.perchedTree);
+        document.getElementById("btnLayTrap").classList.toggle("cd", p.trapCd > 0 || !!p.perchedTree);
+
+        const pills = [];
+        if (p.perchedTree) pills.push(`<span class="buff-pill" style="border-color:#86efac">🌲 Perched</span>`);
+        if (p.inBurrow) pills.push(`<span class="buff-pill" style="border-color:#fde68a;color:#fef3c7">🕳️ In Burrow</span>`);
+        if (p.buffCatnip > 0) pills.push(`<span class="buff-pill">⚡ Catnip ${Math.ceil(p.buffCatnip)}s</span>`);
+        if (p.buffFury > 0) pills.push(`<span class="buff-pill" style="background:rgba(234,88,12,0.28);border-color:#fb923c;color:#fed7aa">🔥 Fury ${Math.ceil(p.buffFury)}s</span>`);
+        if (p.buffShield > 0) pills.push(`<span class="buff-pill" style="background:rgba(234,179,8,0.26);border-color:#fde047;color:#fef9c3">🛡️ Shield ${Math.ceil(p.buffShield)}s</span>`);
+        document.getElementById("activeBuffPills").innerHTML = pills.join("");
 
         const strongMax = p.specialty === "fighter" ? STRONG_CD_MAX * 0.75 : STRONG_CD_MAX;
         const strongSlot = document.getElementById("btnStrongAtk");
@@ -4821,8 +6490,19 @@
           mctx.arc(toX(c.camp.x), toY(c.camp.z), 6.5, 0, Math.PI * 2);
           mctx.stroke();
         }
+        // Power-Up Shrines & Built Fieldcraft Structures on Minimap
+        for (const it of worldInteractables) {
+          if (it.isPowerup && it.cooldown <= 0) {
+            mctx.fillStyle = "#34d399";
+            mctx.fillRect(toX(it.x) - 1.8, toY(it.z) - 1.8, 3.6, 3.6);
+          }
+        }
+        for (const st of activeStructures) {
+          mctx.fillStyle = st.clanId && CLANS[st.clanId] ? CLANS[st.clanId].color : "#e2e8f0";
+          mctx.fillRect(toX(st.x) - 2.2, toY(st.z) - 2.2, 4.4, 4.4);
+        }
         for (const n of game.npcs) {
-          mctx.fillStyle = n.isWildMob ? "#f97316" : n.hostileRogue ? "#ef4444" : n.clanId ? CLANS[n.clanId].color : "#fff";
+          mctx.fillStyle = n.neutralWild ? "#a3e635" : n.isWildMob ? "#f97316" : n.hostileRogue ? "#ef4444" : n.clanId ? CLANS[n.clanId].color : "#fff";
           mctx.beginPath();
           mctx.arc(toX(n.x), toY(n.z), n.isWildMob ? 2.8 : 2.2, 0, Math.PI * 2);
           mctx.fill();
@@ -4851,8 +6531,9 @@
           el.style.left = `${(projVec.x * 0.5 + 0.5) * window.innerWidth}px`;
           el.style.top = `${(-projVec.y * 0.5 + 0.5) * window.innerHeight}px`;
         };
-        for (const lm of landmarkLabels) proj(lm.el, lm.pos.x, lm.pos.y, lm.pos.z, 52);
-        for (const n of game.npcs) proj(n.labelEl, n.x, terrainHeight(n.x, n.z) + 1.65, n.z, 34);
+        for (const lm of landmarkLabels) proj(lm.el, lm.pos.x, lm.pos.y, lm.pos.z, 54);
+        for (const st of activeStructures) proj(st.labelEl, st.x, st.y + 1.45, st.z, 28);
+        for (const n of game.npcs) proj(n.labelEl, n.x, terrainHeight(n.x, n.z) + (n.aerialMob ? 3.1 : 1.65), n.z, 36);
       }
 
       let lastTime = performance.now();
@@ -4885,12 +6566,12 @@
             updatePreyAndNpcs(dt);
             updateHudAndMap(dt);
             const p = game.player;
-            const py = terrainHeight(p.x, p.z);
+            const py = terrainHeight(p.x, p.z) + p.jumpY * 0.78;
             const horiz = Math.cos(camOrbit.pitch) * camOrbit.dist;
             const vert = Math.sin(camOrbit.pitch) * camOrbit.dist;
             camera.position.set(
               p.x + Math.sin(camOrbit.yaw) * horiz,
-              Math.max(1.15, py + vert),
+              Math.max(terrainHeight(p.x + Math.sin(camOrbit.yaw) * horiz, p.z + Math.cos(camOrbit.yaw) * horiz) + 0.85, py + vert),
               p.z + Math.cos(camOrbit.yaw) * horiz
             );
             camera.lookAt(p.x, py + 0.85, p.z);
