@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Warrior Clans · Gameplay Analysis &amp; 10 Feature Proposals</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #060a13;
+        --panel: rgba(15, 23, 42, 0.78);
+        --panel-strong: rgba(15, 23, 42, 0.94);
+        --border: rgba(148, 163, 184, 0.18);
+        --border-accent: rgba(56, 189, 248, 0.42);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --gold: #fbbf24;
+        --green: #4ade80;
+        --purple: #c084fc;
+        --coral: #fb7185;
+        font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background-color: var(--bg);
+        background-image:
+          radial-gradient(ellipse 80% 45% at 50% -10%, rgba(56, 189, 248, 0.16), transparent),
+          radial-gradient(ellipse 55% 40% at 90% 35%, rgba(251, 191, 36, 0.08), transparent),
+          radial-gradient(ellipse 60% 45% at 10% 85%, rgba(168, 85, 247, 0.1), transparent);
+        color: var(--text);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .build-badge {
+        position: fixed;
+        top: 0.35rem;
+        right: 0.5rem;
+        z-index: 9999;
+        font-size: 0.65rem;
+        line-height: 1.25;
+        color: rgba(148, 163, 184, 0.72);
+        text-align: right;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      main {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 2.5rem 1.4rem 5rem;
+      }
+
+      .top-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 2rem;
+      }
+
+      .nav-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.42rem 0.85rem;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.82);
+        border: 1px solid var(--border);
+        color: #cbd5e1;
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: border-color 150ms, color 150ms, background 150ms;
+      }
+
+      .nav-pill:hover {
+        border-color: var(--border-accent);
+        color: #f8fafc;
+        background: rgba(30, 41, 59, 0.92);
+      }
+
+      .hero {
+        padding: 2rem 2.2rem;
+        border-radius: 1.25rem;
+        background: linear-gradient(145deg, rgba(15, 23, 42, 0.88), rgba(9, 15, 29, 0.92));
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.75);
+        margin-bottom: 2rem;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.24rem 0.72rem;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(56, 189, 248, 0.32);
+        color: #7dd3fc;
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin-bottom: 0.85rem;
+      }
+
+      h1 {
+        margin: 0 0 0.65rem;
+        font-size: clamp(1.85rem, 4vw, 2.65rem);
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        line-height: 1.15;
+        background: linear-gradient(135deg, #ffffff 30%, #93c5fd 75%, #fde68a 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .hero-lede {
+        margin: 0 0 1.4rem;
+        max-width: 54rem;
+        color: #cbd5e1;
+        font-size: 1rem;
+      }
+
+      .diagnosis-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+        gap: 1rem;
+      }
+
+      .diag-box {
+        padding: 1rem 1.15rem;
+        border-radius: 0.9rem;
+        background: rgba(2, 6, 23, 0.52);
+        border: 1px solid var(--border);
+      }
+
+      .diag-box h3 {
+        margin: 0 0 0.45rem;
+        font-size: 0.88rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .diag-box ul {
+        margin: 0;
+        padding-left: 1.1rem;
+        font-size: 0.84rem;
+        color: #cbd5e1;
+      }
+
+      .diag-box li + li {
+        margin-top: 0.28rem;
+      }
+
+      .matrix-panel {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 1.4rem;
+        align-items: center;
+        padding: 1.5rem 1.75rem;
+        border-radius: 1.15rem;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        margin-bottom: 2rem;
+      }
+
+      .matrix-panel h2 {
+        margin: 0 0 0.45rem;
+        font-size: 1.25rem;
+      }
+
+      .matrix-panel p {
+        margin: 0 0 0.9rem;
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+
+      .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1.6rem;
+      }
+
+      .filter-btn {
+        appearance: none;
+        padding: 0.45rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid var(--border);
+        color: #cbd5e1;
+        font: inherit;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 140ms ease;
+      }
+
+      .filter-btn:hover {
+        border-color: var(--border-accent);
+        color: #fff;
+      }
+
+      .filter-btn.active {
+        background: rgba(56, 189, 248, 0.2);
+        border-color: #38bdf8;
+        color: #e0f2fe;
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.2);
+      }
+
+      .ideas-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 1.6rem;
+      }
+
+      .idea-card {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 1.5rem;
+        padding: 1.65rem 1.8rem;
+        border-radius: 1.2rem;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(12px);
+        transition: border-color 180ms ease, transform 180ms ease;
+      }
+
+      .idea-card:hover {
+        border-color: rgba(56, 189, 248, 0.38);
+      }
+
+      .idea-card.hidden {
+        display: none;
+      }
+
+      .idea-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.48rem;
+        margin-bottom: 0.55rem;
+      }
+
+      .idea-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.16rem 0.58rem;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.18);
+        border: 1px solid rgba(56, 189, 248, 0.42);
+        color: #7dd3fc;
+        font-size: 0.73rem;
+        font-weight: 800;
+      }
+
+      .tag {
+        padding: 0.15rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        border: 1px solid rgba(148, 163, 184, 0.26);
+        color: #cbd5e1;
+        background: rgba(30, 41, 59, 0.65);
+      }
+
+      .tag.impact-high {
+        border-color: rgba(74, 222, 128, 0.45);
+        color: #86efac;
+        background: rgba(20, 83, 45, 0.35);
+      }
+
+      .idea-card h2 {
+        margin: 0 0 0.6rem;
+        font-size: 1.32rem;
+        line-height: 1.25;
+        color: #f8fafc;
+      }
+
+      .problem-box {
+        padding: 0.68rem 0.85rem;
+        border-radius: 0.65rem;
+        background: rgba(244, 63, 94, 0.09);
+        border-left: 3px solid #fb7185;
+        font-size: 0.83rem;
+        color: #fecdd3;
+        margin-bottom: 0.85rem;
+      }
+
+      .problem-box strong {
+        color: #fda4af;
+      }
+
+      .idea-body p {
+        margin: 0 0 0.7rem;
+        font-size: 0.88rem;
+        color: #cbd5e1;
+      }
+
+      .mechanics-list {
+        margin: 0;
+        padding-left: 1.15rem;
+        font-size: 0.84rem;
+        color: #e2e8f0;
+      }
+
+      .mechanics-list li + li {
+        margin-top: 0.32rem;
+      }
+
+      .mechanics-list code,
+      kbd {
+        padding: 0.08rem 0.34rem;
+        border-radius: 0.3rem;
+        background: rgba(30, 41, 59, 0.92);
+        border: 1px solid rgba(148, 163, 184, 0.32);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.76rem;
+        color: #fde68a;
+      }
+
+      .visual-frame {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 0.95rem;
+        border-radius: 0.95rem;
+        background: rgba(3, 7, 18, 0.78);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        box-shadow: inset 0 2px 16px rgba(0, 0, 0, 0.55);
+      }
+
+      .visual-frame svg {
+        width: 100%;
+        height: auto;
+        display: block;
+        border-radius: 0.6rem;
+      }
+
+      .visual-caption {
+        margin-top: 0.6rem;
+        font-size: 0.74rem;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      .season-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.32rem;
+        margin-bottom: 0.55rem;
+      }
+
+      .season-btn {
+        appearance: none;
+        padding: 0.3rem 0.35rem;
+        border-radius: 0.45rem;
+        background: rgba(30, 41, 59, 0.75);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        color: #cbd5e1;
+        font: inherit;
+        font-size: 0.7rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .season-btn.active {
+        border-color: #38bdf8;
+        background: rgba(56, 189, 248, 0.22);
+        color: #fff;
+      }
+
+      @keyframes pulseDash {
+        to {
+          stroke-dashoffset: -28;
+        }
+      }
+
+      .anim-flow {
+        animation: pulseDash 1.6s linear infinite;
+      }
+
+      @media (max-width: 900px) {
+        .matrix-panel,
+        .idea-card {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="build-badge" aria-hidden="true">2026-12-10 09:35</div>
+
+    <main>
+      <nav class="top-nav" aria-label="Breadcrumb">
+        <a class="nav-pill" href="public/index.html">← Back to yamper Hub</a>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <a class="nav-pill" href="public/warrior-clans/index.html">▶ Standard</a>
+          <a class="nav-pill" href="public/warrior-clans-pixel/index.html">▶ Pixel</a>
+          <a class="nav-pill" href="public/warrior-clans-realistic/index.html">▶ Realistic</a>
+        </div>
+      </nav>
+
+      <section class="hero">
+        <div class="eyebrow">Gameplay Review &amp; Visual Design Roadmap</div>
+        <h1>Warrior Clans · 10 Gameplay Improvements</h1>
+        <p class="hero-lede">
+          A systemic analysis of the current <strong>Warrior Clans</strong> experience across all three editions (Standard, Pixel, Realistic — build <code>2026-12-10 09:30</code>), identifying where player decisions plateau and illustrating 10 high-impact mechanics with interactive diagrams.
+        </p>
+
+        <div class="diagnosis-grid">
+          <div class="diag-box">
+            <h3 style="color:#4ade80">✓ What Already Works Well</h3>
+            <ul>
+              <li><strong>Strong Core Fantasy:</strong> Character creator, 4 asymmetric Clan perks, and Apprentice → Warrior → Deputy → 9-Lived Leader progression.</li>
+              <li><strong>3D Spatial Verticality:</strong> Sculpted highlands, solid collisions, climbable trees with canopy parkour &amp; <code>2.8×</code> aerial ambushes.</li>
+              <li><strong>Living Camp &amp; Fieldcraft:</strong> Medicine Cat herb healing, Nursery kit-to-warrior lifecycle, and <code>B/V/Z/R</code> burrows, fences &amp; traps.</li>
+            </ul>
+          </div>
+          <div class="diag-box">
+            <h3 style="color:#fb7185">⚠ Current Gameplay Bottlenecks</h3>
+            <ul>
+              <li><strong>Static Time &amp; Borders:</strong> Weather/seasons never cycle during a run, and winning border fights never shifts territory lines.</li>
+              <li><strong>Sight-Only Hunting &amp; Un-telegraphed Hits:</strong> Stealth ignores wind/scent direction, and heavy mobs deal instant radial damage without dodge telegraphs.</li>
+              <li><strong>Mid/Endgame Drops Off:</strong> Mentorship ends once you graduate, camps are 100% immune to raids, and death wipes your clan’s entire history.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="matrix-panel" aria-label="Impact vs Effort Matrix">
+        <div>
+          <h2>Priority Matrix: Gameplay Depth vs. Implementation Effort</h2>
+          <p>
+            Every proposal below reuses existing Three.js primitives in our single-file architecture (vertex terrain deformation, instanced particles, `worldObstacles`, and NPC state machines) so we get maximum tactical payoff without adding build steps.
+          </p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;font-size:0.8rem;color:#cbd5e1">
+            <div style="padding:0.55rem 0.7rem;border-radius:0.6rem;background:rgba(20,83,45,0.3);border:1px solid rgba(74,222,128,0.35)">
+              <b style="color:#86efac">Quick High-Impact Wins:</b><br />#2 Scent Trails, #8 Combat Telegraphs, #9 Biome Herbs
+            </div>
+            <div style="padding:0.55rem 0.7rem;border-radius:0.6rem;background:rgba(30,58,138,0.35);border:1px solid rgba(56,189,248,0.35)">
+              <b style="color:#7dd3fc">Endgame Pillars:</b><br />#1 Four Seasons, #3 Territory Tug-of-War, #4 Apprentice Squads, #7 Kit Dynasty
+            </div>
+          </div>
+        </div>
+        <div class="visual-frame" style="padding:0.75rem">
+          <svg viewBox="0 0 360 210" role="img" aria-label="Impact versus effort scatter chart">
+            <rect width="360" height="210" rx="10" fill="#070d1a" />
+            <line x1="44" y1="176" x2="340" y2="176" stroke="#334155" stroke-width="1.5" />
+            <line x1="44" y1="20" x2="44" y2="176" stroke="#334155" stroke-width="1.5" />
+            <line x1="192" y1="20" x2="192" y2="176" stroke="#1e293b" stroke-dasharray="4 4" />
+            <line x1="44" y1="98" x2="340" y2="98" stroke="#1e293b" stroke-dasharray="4 4" />
+            <text x="192" y="198" fill="#94a3b8" font-size="10" text-anchor="middle">Implementation Effort (Low → High)</text>
+            <text x="15" y="100" fill="#94a3b8" font-size="10" text-anchor="middle" transform="rotate(-90 15 100)">Gameplay Impact</text>
+            <text x="118" y="34" fill="#4ade80" font-size="9.5" font-weight="700" text-anchor="middle">FAST WINS</text>
+            <text x="268" y="34" fill="#38bdf8" font-size="9.5" font-weight="700" text-anchor="middle">MAJOR EXPANSIONS</text>
+
+            <g font-size="9.5" font-weight="700" fill="#0f172a">
+              <circle cx="96" cy="52" r="11" fill="#4ade80" /><text x="96" y="55" text-anchor="middle">#8</text>
+              <circle cx="130" cy="44" r="11" fill="#4ade80" /><text x="130" y="47" text-anchor="middle">#2</text>
+              <circle cx="152" cy="70" r="11" fill="#4ade80" /><text x="152" y="73" text-anchor="middle">#9</text>
+              <circle cx="176" cy="86" r="11" fill="#fbbf24" /><text x="176" y="89" text-anchor="middle">#6</text>
+              <circle cx="215" cy="50" r="11" fill="#38bdf8" /><text x="215" y="53" text-anchor="middle">#1</text>
+              <circle cx="246" cy="42" r="11" fill="#38bdf8" /><text x="246" y="45" text-anchor="middle">#3</text>
+              <circle cx="232" cy="74" r="11" fill="#38bdf8" /><text x="232" y="77" text-anchor="middle">#4</text>
+              <circle cx="272" cy="64" r="11" fill="#c084fc" /><text x="272" y="67" text-anchor="middle">#5</text>
+              <circle cx="305" cy="48" r="11" fill="#f59e0b" /><text x="305" y="51" text-anchor="middle">#7</text>
+              <circle cx="286" cy="92" r="11" fill="#fb7185" /><text x="286" y="95" text-anchor="middle">#10</text>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <div class="filter-bar" role="tablist" aria-label="Filter gameplay ideas">
+        <button type="button" class="filter-btn active" data-filter="all">All 10 Ideas</button>
+        <button type="button" class="filter-btn" data-filter="world">🌦️ World &amp; Survival (3)</button>
+        <button type="button" class="filter-btn" data-filter="combat">⚔️ Stealth &amp; Combat (2)</button>
+        <button type="button" class="filter-btn" data-filter="clan">👑 Clan, AI &amp; Progression (5)</button>
+      </div>
+
+      <section class="ideas-stack" id="ideasStack">
+        <!-- IDEA 1 -->
+        <article class="idea-card" data-cat="world">
+          <div class="idea-body">
+            <div class="idea-meta">
+              <span class="idea-num">IDEA #1</span>
+              <span class="tag impact-high">High Impact</span>
+              <span class="tag">World &amp; Survival</span>
+            </div>
+            <h2>Living Four-Season Cycle (Newleaf → Leaf-bare) &amp; Lunar Day/Night</h2>
+            <div class="problem-box">
+              <strong>Current Limitation:</strong> Prey abundance ("Greenleaf" / "Leaf-bare") and sky lighting are static settings locked at character creation, so survival pressure never evolves during a playthrough.
+            </div>
+            <p>
+              Drive the world with a continuous 12-minute seasonal wheel (<strong>Newleaf → Greenleaf → Leaf-fall → Leaf-bare</strong>) paired with a day-to-moonhigh sky cycle so players must stockpile the Fresh-Kill Pile and Medicine Den before winter hits.
+            </p>
+            <ul class="mechanics-list">
+              <li><strong>Leaf-bare Frozen Rivers:</strong> Deep rivers freeze into slippery ice sheets — non-RiverClan cats can cross anywhere with momentum drift, while RiverClan must smash breathing holes to fish trout.</li>
+              <li><strong>Seasonal Illness &amp; Shelter:</strong> Cold blizzards drain hunger <code>1.4×</code> faster outside Burrows/Dens and can trigger <em>Whitecough</em> unless your Medicine Den has Catmint stocked.</li>
+              <li><strong>Organic Lunar Gatherings:</strong> Every 3rd night is a glowing <strong>Full Moon</strong> that automatically calls all four Clans to Fourtrees under StarClan’s Truce, while nocturnal Owls &amp; Mice surge at night.</li>
+            </ul>
+          </div>
+          <div class="visual-frame">
+            <div>
+              <div class="season-tabs" id="seasonTabs">
+                <button type="button" class="season-btn" data-season="newleaf">🌱 Newleaf</button>
+                <button type="button" class="season-btn active" data-season="greenleaf">☀️ Greenleaf</button>
+                <button type="button" class="season-btn" data-season="leaffall">🍂 Leaf-fall</button>
+                <button type="button" class="season-btn" data-season="leafbare">❄️ Leaf-bare</button>
+              </div>
+              <svg viewBox="0 0 380 215" id="seasonSvg" role="img" aria-label="Interactive four-season terrain illustration">
+                <rect id="sSky" width="380" height="215" fill="#132946" />
+                <circle id="sSun" cx="315" cy="44" r="20" fill="#fde047" opacity="0.9" />
+                <path id="sHillBack" d="M0 140 Q95 88 195 128 T380 112 L380 215 L0 215 Z" fill="#1e4620" />
+                <path id="sHillFront" d="M0 156 Q110 132 220 158 T380 145 L380 215 L0 215 Z" fill="#2d6a30" />
+                <!-- River / Ice -->
+                <path id="sRiver" d="M135 147 Q175 175 152 215 L228 215 Q245 175 202 149 Z" fill="#0ea5e9" />
+                <text id="sRiverLbl" x="190" y="192" fill="#e0f2fe" font-size="9.5" font-weight="700" text-anchor="middle">Deep River (Swim Only)</text>
+                <!-- Tree -->
+                <rect x="64" y="108" width="12" height="48" fill="#5c3d24" />
+                <circle id="sCanopy" cx="70" cy="96" r="28" fill="#3b8236" />
+                <!-- Stats HUD overlay -->
+                <rect x="12" y="12" width="188" height="62" rx="8" fill="rgba(8,14,26,0.84)" stroke="#38bdf8" stroke-width="1" />
+                <text id="sTitle" x="22" y="30" fill="#fde68a" font-size="11" font-weight="700">☀️ Greenleaf (Summer)</text>
+                <text id="sStat1" x="22" y="47" fill="#cbd5e1" font-size="9.5">Prey: 130% · Herbs: Lush</text>
+                <text id="sStat2" x="22" y="62" fill="#7dd3fc" font-size="9.5">River: Open · Full Moon in 1:40</text>
+              </svg>
+            </div>
+            <div class="visual-caption">Click any season tab above to preview how river crossings, foliage, and survival stats shift.</div>
+          </div>
+        </article>
+
+        <!-- IDEA 2 -->
+        <article class="idea-card" data-cat="combat">
+          <div class="idea-body">
+            <div class="idea-meta">
+              <span class="idea-num">IDEA #2</span>
+              <span class="tag impact-high">High Impact · Fast Win</span>
+              <span class="tag">Stealth &amp; Hunting</span>
+            </div>
+            <h2>Wind-Direction Stealth &amp; "Hunter’s Nose" Scent Trails (<kbd>Tab</kbd>)</h2>
+            <div class="problem-box">
+              <strong>Current Limitation:</strong> Prey spook detection is a flat circle (<code>4.6u</code> crouching vs <code>11.5u</code> standing), ignoring wind direction and forcing players to hunt purely by camera sight.
+            </div>
+            <p>
+              In <em>Warrior Cats</em>, cats part their jaws to taste the air. Adding a live <strong>Wind Direction Vector</strong> and a toggleable <strong>Scent Sense (<kbd>Tab</kbd>)</strong> transforms hunting and tracking into genuine feline stealth.
+            </p>
+            <ul class="mechanics-list">
+              <li><strong>Upwind vs. Downwind Cone:</strong> Your cat’s scent drifts with the wind. Stalking <em>upwind</em> (wind blowing from prey toward you) shrinks prey spook range by <code>60%</code>; running <em>downwind</em> alerts rabbits &amp; deer from far away!</li>
+              <li><strong>Color-Coded Scent Ribbons:</strong> Pressing <kbd>Tab</kbd> sends a 4-second sensory pulse revealing <strong>Golden</strong> prey tracks through tall grass, <strong>Emerald</strong> wild herb plumes, and <strong>Crimson/Clan-tinted</strong> intruder trails.</li>
+              <li><strong>Water &amp; Mud Masking:</strong> Wading through shallows or rolling in garlic/peat moss temporarily masks your scent plume for border infiltration.</li>
+            </ul>
+          </div>
+          <div class="visual-frame">
+            <svg viewBox="0 0 380 225" role="img" aria-label="Upwind versus downwind scent cone stealth diagram">
+              <rect width="380" height="225" rx="8" fill="#08121e" />
+              <!-- Wind Banner -->
+              <rect x="110" y="10" width="160" height="22" rx="11" fill="#0f243d" stroke="#38bdf8" />
+              <text x="190" y="24" fill="#7dd3fc" font-size="10" font-weight="700" text-anchor="middle">🌬️ WIND DIRECTION ➔ (West to East)</text>
+
+              <!-- Top Row: Bad Approach (Up-breeze / Downwind drift into prey) -->
+              <rect x="14" y="42" width="352" height="78" rx="8" fill="rgba(244,63,94,0.08)" stroke="rgba(251,113,133,0.35)" />
+              <text x="24" y="58" fill="#fda4af" font-size="10" font-weight="700">✗ BAD: Approaching with Wind at Your Back (Scent Blows Into Prey)</text>
+              <!-- Scent plume blowing right -->
+              <polygon points="75,88 235,62 235,114" fill="rgba(251,113,133,0.24)" stroke="#fb7185" stroke-dasharray="4 3" />
+              <circle cx="72" cy="88" r="11" fill="#d96b27" />
+              <text x="72" y="91" fill="#fff" font-size="8.5" font-weight="700" text-anchor="middle">CAT</text>
+              <circle cx="222" cy="88" r="9" fill="#cab396" />
+              <text x="278" y="91" fill="#fb7185" font-size="10" font-weight="800">❗ SPOOKED (14u)</text>
+
+              <!-- Bottom Row: Good Approach (Into the wind) -->
+              <rect x="14" y="132" width="352" height="80" rx="8" fill="rgba(34,197,94,0.08)" stroke="rgba(74,222,128,0.4)" />
+              <text x="24" y="148" fill="#86efac" font-size="10" font-weight="700">✓ IDEAL: Stalking Into the Wind + [Tab] Golden Prey Scent Trail</text>
+              <!-- Cat on right stalking left; cat's scent blows right away from prey! -->
+              <path d="M115 178 Q165 162 225 178" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="6 4" class="anim-flow" />
+              <circle cx="110" cy="178" r="9" fill="#cab396" />
+              <text x="64" y="182" fill="#fde047" font-size="9.5" font-weight="700">🐇 Unaware</text>
+              <polygon points="240,178 350,158 350,198" fill="rgba(148,163,184,0.18)" />
+              <circle cx="236" cy="178" r="11" fill="#d96b27" stroke="#4ade80" stroke-width="2" />
+              <text x="236" y="181" fill="#fff" font-size="8.5" font-weight="700" text-anchor="middle">CAT</text>
+              <text x="304" y="181" fill="#94a3b8" font-size="8.5" text-anchor="middle">Scent drifts away ➔</text>
+            </svg>
+            <div class="visual-caption">Wind carries your scent cone east; stalking westward into the breeze lets you follow golden prey trails undetected.</div>
+          </div>
+        </article>
+
+        <!-- IDEA 3 -->
+        <article class="idea-card" data-cat="world">
+          <div class="idea-body">
+            <div class="idea-meta">
+              <span class="idea-num">IDEA #3</span>
+              <span class="tag impact-high">High Impact</span>
+              <span class="tag">World &amp; Strategy</span>
+            </div>
+            <h2>Dynamic Territory Borders &amp; Contested Landmarks (Sunningrocks Tug-of-War)</h2>
+            <div class="problem-box">
+              <strong>Current Limitation:</strong> Territory quadrants are hardcoded at <code>(0, 0)</code>. Defeating enemy patrols or marking Cairns grants XP, but your Clan’s borders never expand or contract.
+            </div>
+            <p>
+              Divide the wilderness into <strong>16 Contestable Border Sectors</strong> anchored by Scent Cairns and iconic landmarks so border patrols become a living strategic tug-of-war across the map.
+            </p>
+            <ul class="mechanics-list">
+              <li><strong>Scent-Marking Claim Meter:</strong> Refreshing border Cairns (<kbd>E</kbd>) and defeating rival patrols shifts sector control toward your Clan, visibly moving the glowing border line on both the 3D ground and minimap.</li>
+              <li><strong>Strategic Landmark Boons:</strong> Holding <strong>Sunningrocks</strong> boosts Clan HP regen &amp; reptile/prey spawns by <code>+25%</code>; holding <strong>Twoleg Fence Ruins</strong> supplies Cobwebs &amp; Catmint; holding <strong>Fourtrees Ford</strong> taxes river crossings.</li>
+              <li><strong>Rival Retaliation Raids:</strong> Annexing a rival sector raises border tension, prompting that Clan’s Deputy to lead a coordinated counter-patrol + Bramble Fence push to reclaim it.</li>
+            </ul>
+          </div>
+          <div class="visual-frame">
+            <svg viewBox="0 0 380 225" role="img" aria-label="Contested territory border map around Sunningrocks">
+              <rect width="380" height="225" rx="8" fill="#0a131f" />
+              <!-- 4 Quadrants -->
+              <rect x="20" y="16" width="165" height="92" fill="#231c35" />
+              <rect x="185" y="16" width="175" height="92" fill="#324120" />
+              <rect x="20" y="108" width="165" height="100" fill="#153c3d" />
+              <rect x="185" y="108" width="175" height="100" fill="#1f4421" />
+              <!-- Bulging ThunderClan border annexing Sunningrocks -->
+              <path d="M185 108 Q112 118 118 158 Q126 196 185 208 L360 208 L360 108 Z" fill="rgba(245,158,11,0.22)" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 4" class="anim-flow" />
+              <!-- Labels -->
+              <text x="40" y="36" fill="#c084fc" font-size="10" font-weight="700">SHADOWCLAN</text>
+              <text x="275" y="36" fill="#4ade80" font-size="10" font-weight="700">WINDCLAN</text>
+              <text x="36" y="196" fill="#38bdf8" font-size="10" font-weight="700">RIVERCLAN</text>
+              <text x="262" y="196" fill="#fbbf24" font-size="10" font-weight="700">THUNDERCLAN</text>
+              <!-- Fourtrees center -->
+              <circle cx="185" cy="108" r="11" fill="#fde047" />
+              <text x="185" y="91" fill="#fef08a" font-size="8.5" font-weight="700" text-anchor="middle">Fourtrees</text>
+              <!-- Contested Sunningrocks -->
+              <circle cx="144" cy="154" r="15" fill="rgba(245,158,11,0.35)" stroke="#fde047" stroke-width="2" />
+              <text x="144" y="157" fill="#fff" font-size="9" font-weight="700" text-anchor="middle">☀️</text>
+              <text x="144" y="182" fill="#fde68a" font-size="9" font-weight="700" text-anchor="middle">Sunningrocks (+25% Prey)</text>
+              <!-- RiverClan Counter-attack arrow -->
+              <path d="M82 162 L124 156" stroke="#38bdf8" stroke-width="2.5" />
+              <polygon points="126,156 118,152 119,161" fill="#38bdf8" />
+              <text x="80" y="148" fill="#7dd3fc" font-size="8.5" font-weight="700">⚔ Counter-Patrol</text>
+            </svg>
+            <div class="visual-caption">ThunderClan’s amber scent-border bulges west across the river to annex Sunningrocks, triggering a RiverClan counter-patrol.</div>
+          </div>
+        </article>
+
+        <!-- IDEA 4 -->
+        <article class="idea-card" data-cat="clan">
+          <div class="idea-body">
+            <div class="idea-meta">
+              <span class="idea-num">IDEA #4</span>
+              <span class="tag impact-high">High Impact</span>
+              <span class="tag">Clan, AI &amp; Progression</span>
+            </div>
+            <h2>Mentor Your Own Apprentice &amp; Tactical Squad Commands</h2>
+            <div class="problem-box">
+              <strong>Current Limitation:</strong> Mentorship completely disappears the moment you pass your Warrior Assessment, even though the Nursery continuously produces new Apprentices!
+            </div>
+            <p>
+              Complete the Warrior Cats circle of life: once you earn your Warrior name (and high Popularity), the Clan Leader assigns one of the Nursery’s newly aged <code>-paw</code> apprentices to <strong>you</strong> to train, alongside a 4-order tactical patrol wheel.
+            </p>
+            <ul class="mechanics-list">
+              <li><strong>Train Your Apprentice:</strong> Bring your apprentice on hunts and border skirmishes. They mirror your stance (crouching when you hold <code>Shift</code>, climbing trees with you) and gain proficiency in Hunting, Combat, and Fieldcraft.</li>
+              <li><strong>Quick Patrol Orders (<kbd>4</kbd>–<kbd>7</kbd>):</strong> Command your apprentice (or full Deputy/Leader patrol) to <strong>Flank Target</strong>, <strong>Hold Ambush in Bush/Tree</strong>, <strong>Haul Caught Prey to Camp Pile</strong> (freeing you from running back every 2 catches!), or <strong>Retreat to Medicine Den</strong>.</li>
+              <li><strong>Graduation Bonus:</strong> When your apprentice passes their Warrior Ceremony, they become a permanent loyal sworn ally (+20% Popularity toward Deputy selection!).</li>
+            </ul>
+          </div>
+          <div class="visual-frame">
+            <svg viewBox="0 0 380 225" role="img" aria-label="Tactical patrol command wheel and apprentice progress">
+              <rect width="380" height="225" rx="8" fill="#08101d" />
+              <!-- Left: Apprentice Card -->
+              <rect x="14" y="20" width="154" height="185" rx="10" fill="#111c30" stroke="#475569" />
+              <text x="26" y="42" fill="#fde047" font-size="10.5" font-weight="800">★ YOUR APPRENTICE</text>
+              <text x="26" y="60" fill="#f8fafc" font-size="13" font-weight="800">Mosspaw</text>
+              <text x="26" y="75" fill="#94a3b8" font-size="9">Trait: Eager · Follows Stance</text>
+
+              <text x="26" y="100" fill="#cbd5e1" font-size="8.5">Hunting Mastery (80%)</text>
+              <rect x="26" y="105" width="128" height="7" rx="3.5" fill="#1e293b" />
+              <rect x="26" y="105" width="102" height="7" rx="3.5" fill="#4ade80" />
+
+              <text x="26" y="128" fill="#cbd5e1" font-size="8.5">Battle Claws (65%)</text>
+              <rect x="26" y="133" width="128" height="7" rx="3.5" fill="#1e293b" />
+              <rect x="26" y="133" width="84" height="7" rx="3.5" fill="#f97316" />
+
+              <text x="26" y="156" fill="#cbd5e1" font-size="8.5">Tree &amp; Fieldcraft (50%)</text>
+              <rect x="26" y="161" width="128" height="7" rx="3.5" fill="#1e293b" />
+              <rect x="26" y="161" width="64" height="7" rx="3.5" fill="#38bdf8" />
+
+              <rect x="26" y="179" width="128" height="18" rx="5" fill="rgba(250,204,21,0.18)" stroke="#facc15" />
+              <text x="90" y="191" fill="#fef08a" font-size="8.5" font-weight="700" text-anchor="middle">Ceremony Ready at 100%!</text>
+
+              <!-- Right: Radial Squad Wheel -->
+              <circle cx="274" cy="112" r="76" fill="rgba(15,23,42,0.9)" stroke="#38bdf8" stroke-width="1.5" />
+              <line x1="220" y1="58" x2="328" y2="166" stroke="#334155" />
+              <line x1="328" y1="58" x2="220" y2="166" stroke="#334155" />
+              <circle cx="274" cy="112" r="22" fill="#0f172a" stroke="#fbbf24" stroke-width="2" />
+              <text x="274" y="115" fill="#fde68a" font-size="8.5" font-weight="800" text-anchor="middle">SQUAD</text>
+
+              <text x="274" y="56" fill="#f87171" font-size="9.5" font-weight="700" text-anchor="middle">[4] ⚔ Flank</text>
+              <text x="328" y="115" fill="#4ade80" font-size="9" font-weight="700" text-anchor="middle">[6] 🐇 Haul</text>
+              <text x="274" y="174" fill="#7dd3fc" font-size="9.5" font-weight="700" text-anchor="middle">[7] 🌿 Heal</text>
+              <text x="218" y="115" fill="#fde047" font-size="9" font-weight="700" text-anchor="middle">[5] 🌲 Hide</text>
+            </svg>
+            <div class="visual-caption">Ordering Mosspaw to <code>[6] Haul Prey</code> lets you keep hunting at the border while your apprentice ferries catches to the Camp Pile.</div>
+          </div>
+        </article>
+
+        <!-- IDEA 5 -->
+        <article class="idea-card" data-cat="clan">
+          <div class="idea-body">
+            <div class="idea-meta">
+              <span class="idea-num">IDEA #5</span>
+              <span class="tag impact-high">High Impact</span>
+              <span class="tag">Fieldcraft &amp; World Events</span>
+            </div>
+            <h2>Camp Sieges &amp; Emergency Disasters (Where Fieldcraft Truly Matters)</h2>
+            <div class="problem-box">
+              <strong>Current Limitation:</strong> Camps have an invisible <code>15.5u</code> immunity bubble where enemies stop chasing you, so building Bramble Fences, Thorn Traps, and Burrows around camp has no defensive purpose.
+            </div>
+            <p>
+              Introduce telegraphed <strong>Clan Crisis Events</strong> (every ~6–8 minutes, with a 45-second warning scout yowl!) that test how well you and your Clan fortified your camp approaches.
+            </p>
+            <ul class="mechanics-list">
+              <li><strong>Midnight Badger / Dog Pack Siege:</strong> A 45s warning lets you weave <strong>Bramble Fences (<kbd>V</kbd>)</strong> across the camp gap, lay <strong>Thorn Snare Pits (<kbd>Z</kbd>)</strong> in the kill-zone, and perch archers/pouncers in overhanging trees to protect the Nursery &amp; Fresh-Kill Pile!</li>
+              <li><strong>Burrow Evacuation Tunnels (<kbd>B</kbd>/<kbd>F</kbd>):</strong> Linking an interior camp Burrow to an exterior forest Burrow lets Queens &amp; Kits evacuate safely during a raid or <em>Greenleaf Brushfire</em>, preventing kit casualties.</li>
+              <li><strong>Heroic Defense Rewards:</strong> Repelling a siege without losing a clanmate awards massive Clan Popularity, XP, and rare Badger-Fang trophies.</li>
+            </ul>
+          </div>
+          <div class="visual-frame">
+            <svg viewBox="0 0 380 225" role="img" aria-label="Camp siege defense blueprint with fences, traps, and burrows">
+              <rect width="380" height="225" rx="8" fill="#09131c" />
+              <!-- Camp Bramble Ring with Entrance on Left -->
+              <path d="M135 72 A78 78 0 1 1 135 154" fill="rgba(34,197,94,0.07)" stroke="#5c4028" stroke-width="10" stroke-linecap="round" />
+              <text x="235" y="56" fill="#fde68a" font-size="10" font-weight="800" text-anchor="middle">THUNDERCLAN CAMP</text>
+              <!-- Nursery -->
+              <circle cx="278" cy="112" r="18" fill="#7c5533" stroke="#cbd5e1" />
+              <text x="278" y="115" fill="#fff" font-size="8.5" font-weight="700" text-anchor="middle">Nursery</text>
+              <!-- Burrow Tunnel Escape -->
+              <circle cx="242" cy="138" r="8" fill="#1e1b18" stroke="#facc15" stroke-width="2" />
+              <circle cx="344" cy="184" r="8" fill="#1e1b18" stroke="#facc15" stroke-width="2" />
+              <path d="M250 142 Q302 178 336 184" fill="none" stroke="#facc15" stroke-width="2" stroke-dasharray="4 3" class="anim-flow" />
+              <text x="292" y="196" fill="#fde047" font-size="8.5" font-weight="700">[B] Kit Escape Tunnel ➔</text>
+
+              <!-- Player Bramble Fences funneling Camp Entrance -->
+              <line x1="115" y1="78" x2="148" y2="98" stroke="#84cc16" stroke-width="5" stroke-linecap="round" />
+              <line x1="115" y1="148" x2="148" y2="128" stroke="#84cc16" stroke-width="5" stroke-linecap="round" />
+              <text x="128" y="65" fill="#bef264" font-size="8.5" font-weight="700">[V] Funnel Fences</text>
+
+              <!-- Thorn Traps in Chokepoint -->
+              <circle cx="152" cy="113" r="8" fill="rgba(239,68,68,0.28)" stroke="#fb923c" stroke-width="2" />
+              <circle cx="174" cy="113" r="8" fill="rgba(239,68,68,0.28)" stroke="#fb923c" stroke-width="2" />
+              <text x="172" y="96" fill="#fdba74" font-size="8.5" font-weight="700">[Z] Snare Killzone</text>
+
+              <!-- Badger Raid Wave -->
+              <circle cx="44" cy="96" r="12" fill="#ef4444" />
+              <circle cx="44" cy="130" r="12" fill="#ef4444" />
+              <text x="44" y="100" fill="#fff" font-size="9" font-weight="800" text-anchor="middle">🦡</text>
+              <text x="44" y="134" fill="#fff" font-size="9" font-weight="800" text-anchor="middle">🦡</text>
+              <path d="M62 102 L134 111 M62 124 L134 115" stroke="#ef4444" stroke-width="2.2" />
+              <text x="56" y="164" fill="#fca5a5" font-size="9" font-weight="700">⚠ Badger Raid!</text>
+            </svg>
+            <div class="visual-caption">Angled <code>[V]</code> Bramble Fences funnel raiders directly into <code>[Z]</code> Thorn Snares while <code>[B]</code> Burrows evacuate kits.</div>
+          </div>
+        </article>
+
+        <!-- IDEA 6 -->
+        <article class="idea-card" data-cat="clan">
+          <div class="idea-body">
+            <div class="idea-meta">
+              <span class="idea-num">IDEA #6</span>
+              <span class="tag">Lore &amp; Boss Trials</span>
+              <span class="tag">Clan, AI &amp; Progression</span>
+            </div>
+            <h2>Den Sleep, StarClan Dream Prophecies &amp; Dark Forest Trials</h2>
+            <div class="problem-box">
+              <strong>Current Limitation:</strong> Camp Dens are passive proximity regen pads (<code>+8 HP/s</code>); you cannot enter or sleep in them, and StarClan only appears once during the Moonpool ceremony.
+            </div>
+            <p>
+              Allow pressing <kbd>E</kbd> at your rank’s Den to <strong>Curl Up &amp; Sleep</strong> (fully healing and advancing dusk to dawn). While asleep, dreams transport your cat into one of two mystical realms:
+            </p>
+            <ul class="mechanics-list">
+              <li><strong>StarClan Prophecy Quests:</strong> Starry ancestors deliver procedural 3-step riddles (<em>"Seek the amber stone where river meets bluff before moonhigh…"</em>) rewarding permanent <strong>StarClan Constellation Perks</strong> (+10% jump reach, silent pawsteps, or +1 extra prey jaw carry!).</li>
+              <li><strong>The Place of No Stars (Dark Forest Duels):</strong> Optional high-risk 1v1 boss arena in crimson fog against legendary phantom warriors with telegraphed multi-phase attacks to unlock signature martial moves.</li>
+            </ul>
+          </div>
+          <div class="visual-frame">
+            <svg viewBox="0 0 380 225" role="img" aria-label="Split StarClan prophecy dream versus Dark Forest boss trial">
+              <defs>
+                <linearGradient id="starGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0f1738" />
+                  <stop offset="100%" stop-color="#1e1b4b" />
+                </linearGradient>
+                <linearGradient id="darkGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1c0910" />
+                  <stop offset="100%" stop-color="#380d16" />
+                </linearGradient>
+              </defs>
+              <rect x="0" y="0" width="188" height="225" rx="8" fill="url(#starGrad)" />
+              <rect x="192" y="0" width="188" height="225" rx="8" fill="url(#darkGrad)" />
+
+              <!-- Left: StarClan Constellation -->
+              <text x="94" y="26" fill="#bae6fd" font-size="10.5" font-weight="800" text-anchor="middle">✨ STARCLAN DREAM</text>
+              <g stroke="#7dd3fc" stroke-width="1.4" opacity="0.85">
+                <line x1="48" y1="88" x2="88" y2="66" />
+                <line x1="88" y1="66" x2="132" y2="82" />
+                <line x1="132" y1="82" x2="112" y2="122" />
+                <line x1="112" y1="122" x2="66" y2="118" />
+                <line x1="66" y1="118" x2="48" y2="88" />
+              </g>
+              <g fill="#fef08a">
+                <circle cx="48" cy="88" r="3.5" /><circle cx="88" cy="66" r="4.5" /><circle cx="132" cy="82" r="3.5" />
+                <circle cx="112" cy="122" r="4" /><circle cx="66" cy="118" r="3.5" />
+              </g>
+              <text x="94" y="158" fill="#e0f2fe" font-size="9" font-style="italic" text-anchor="middle">"Shadows gather at Fourtrees…"</text>
+              <rect x="24" y="174" width="140" height="26" rx="6" fill="rgba(56,189,248,0.2)" stroke="#38bdf8" />
+              <text x="94" y="191" fill="#7dd3fc" font-size="9" font-weight="700" text-anchor="middle">Reward: Lion’s Jaw (Carry 3 Prey)</text>
+
+              <!-- Right: Dark Forest Duel -->
+              <text x="286" y="26" fill="#fda4af" font-size="10.5" font-weight="800" text-anchor="middle">🩸 DARK FOREST TRIAL</text>
+              <circle cx="286" cy="96" r="34" fill="rgba(239,68,68,0.16)" stroke="#ef4444" stroke-dasharray="5 3" />
+              <polygon points="270,88 278,74 282,88" fill="#ef4444" />
+              <polygon points="290,88 294,74 302,88" fill="#ef4444" />
+              <circle cx="286" cy="98" r="16" fill="#111827" stroke="#f87171" stroke-width="1.5" />
+              <circle cx="280" cy="96" r="2.6" fill="#ef4444" />
+              <circle cx="292" cy="96" r="2.6" fill="#ef4444" />
+              <text x="286" y="158" fill="#fecdd3" font-size="9" text-anchor="middle">1v1 Phantom Boss Arena</text>
+              <rect x="216" y="174" width="140" height="26" rx="6" fill="rgba(244,63,94,0.2)" stroke="#fb7185" />
+              <text x="286" y="191" fill="#fda4af" font-size="9" font-weight="700" text-anchor="middle">Unlock: Sky-Drop Bleed Combo</text>
+            </svg>
+            <div class="visual-caption">Sleeping in your Den (<kbd>E</kbd>) triggers cosmic Prophecy quests or optional Dark Forest boss duels.</div>
+          </div>
+        </article>
+
+        <!-- IDEA 7 -->
+        <article class="idea-card" data-cat="clan">
+          <div class="idea-body">
+            <div class="idea-meta">
+              <span class="idea-num">IDEA #7</span>
+              <span class="tag impact-high">High Impact · Roguelite Loop</span>
+              <span class="tag">Clan, AI &amp; Progression</span>
+            </div>
+            <h2>Kinship Bonds &amp; "Continue as Your Kit" Generational Dynasty</h2>
+            <div class="problem-box">
+              <strong>Current Limitation:</strong> Dying (or losing your 9th life as Leader) triggers a hard Game Over that deletes all built Burrows/Fences, clanmates, and territory progress.
+            </div>
+            <p>
+              Connect the existing <strong>Nursery Lifecycle</strong> directly to player succession! Build Affinity with a fellow Warrior by sharing fresh-kill and fighting side-by-side to raise a litter of Kits in your Clan’s Nursery.
+            </p>
+            <ul class="mechanics-list">
+              <li><strong>Pass the Torch in the Same World:</strong> When your cat finally walks with StarClan, choose <strong>"Reincarnate as Your Kit"</strong> instead of wiping the map — keeping all built Burrows, Fences, Clan borders, and living clanmates intact!</li>
+              <li><strong>Inherited Genetics &amp; Traits:</strong> Offspring blend both parents’ coat/eye colors and inherit 1 passive <strong>Bloodline Trait</strong> (+10% movement speed, +15% starting Popularity, or an early Lv.2 unlock).</li>
+              <li><strong>Your Previous Cat Becomes a StarClan Guide:</strong> Your fallen ancestor visibly appears at the Moonpool to grant one of your next Leader’s 9 lives!</li>
+            </ul>
+          </div>
+          <div class="visual-frame">
+            <svg viewBox="0 0 380 225" role="img" aria-label="Generational dynasty family tree and persistent world succession">
+              <rect width="380" height="225" rx="8" fill="#09111e" />
+              <!-- Gen 1 Parents -->
+              <rect x="28" y="20" width="136" height="52" rx="8" fill="#17253d" stroke="#f59e0b" stroke-width="2" />
+              <circle cx="48" cy="46" r="11" fill="#d96b27" />
+              <text x="66" y="42" fill="#fde68a" font-size="10" font-weight="800">Firestar (Gen 1)</text>
+              <text x="66" y="56" fill="#94a3b8" font-size="8.5">Fell in Badger Siege</text>
+
+              <rect x="216" y="20" width="136" height="52" rx="8" fill="#17253d" stroke="#64748b" />
+              <circle cx="236" cy="46" r="11" fill="#eab308" />
+              <text x="254" y="42" fill="#f8fafc" font-size="10" font-weight="700">Sandstorm (Mate)</text>
+              <text x="254" y="56" fill="#94a3b8" font-size="8.5">Senior Clan Warrior</text>
+
+              <!-- Lineage Connector -->
+              <line x1="164" y1="46" x2="216" y2="46" stroke="#fb7185" stroke-width="2" />
+              <line x1="190" y1="46" x2="190" y2="104" stroke="#facc15" stroke-width="2.5" stroke-dasharray="4 3" class="anim-flow" />
+
+              <!-- Gen 2 Playable Offspring -->
+              <rect x="44" y="104" width="134" height="62" rx="9" fill="rgba(34,197,94,0.14)" stroke="#4ade80" stroke-width="2" />
+              <circle cx="64" cy="134" r="11" fill="#e07a32" />
+              <text x="82" y="127" fill="#86efac" font-size="10" font-weight="800">▶ Play Squirrelpaw</text>
+              <text x="82" y="142" fill="#cbd5e1" font-size="8.5">Trait: +15% Speed</text>
+              <text x="82" y="155" fill="#fde047" font-size="8">Fighter Calling</text>
+
+              <rect x="202" y="104" width="134" height="62" rx="9" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" />
+              <circle cx="222" cy="134" r="11" fill="#c28e5c" />
+              <text x="240" y="127" fill="#7dd3fc" font-size="10" font-weight="800">▶ Play Leafpaw</text>
+              <text x="240" y="142" fill="#cbd5e1" font-size="8.5">Trait: Herbalist</text>
+              <text x="240" y="155" fill="#fde047" font-size="8">Medicine Calling</text>
+
+              <!-- Persistent World Footer -->
+              <rect x="28" y="182" width="324" height="28" rx="6" fill="#101c30" stroke="#334155" />
+              <text x="190" y="200" fill="#bae6fd" font-size="9.5" font-weight="700" text-anchor="middle">🌍 World Persists: Burrows, Fences, Annexed Borders &amp; StarClan Ancestors Kept!</text>
+            </svg>
+            <div class="visual-caption">Upon death, continue your Clan’s story as one of your grown Nursery kits in the exact same persistent world.</div>
+          </div>
+        </article>
+
+        <!-- IDEA 8 -->
+        <article class="idea-card" data-cat="combat">
+          <div class="idea-body">
+            <div class="idea-meta">
+              <span class="idea-num">IDEA #8</span>
+              <span class="tag impact-high">High Impact · Fast Win</span>
+              <span class="tag">Stealth &amp; Combat</span>
+            </div>
+            <h2>Enemy Ground Telegraphs, Perfect-Dodge Riposte &amp; Pounce Pinning</h2>
+            <div class="problem-box">
+              <strong>Current Limitation:</strong> Enemies deal instant unavoidable damage every <code>~1.0s</code> whenever within <code>2.35u</code>, so <code>[C] Dash</code> and <code>[Space] Jump</code> feel reactive rather than skill-based.
+            </div>
+            <p>
+              Give wild predators and rival Leaders distinct <strong>3D Ground Telegraph Shapes</strong> (`0.55s` wind-up) and reward agile feline positioning with counter-windows and pounce grapples:
+            </p>
+            <ul class="mechanics-list">
+              <li><strong>Readable Threat Geometry:</strong> <strong>Wild Boars</strong> project a crimson charge corridor (sidestep with <kbd>C</kbd> so they crash into a tree/rock and stun themselves!); <strong>Badgers</strong> wind up an orange 360° ground-slam ring (jump over it with <kbd>Space</kbd>!); <strong>Hawks/Owls</strong> cast a shrinking shadow bullseye before diving.</li>
+              <li><strong>Perfect-Dodge Riposte:</strong> Dashing through a telegraph in the final <code>0.25s</code> resets your Claw cooldown and empowers your next strike for <code>2.0×</code> critical counter damage.</li>
+              <li><strong>Pounce Pinning:</strong> Landing a <code>2.8×</code> Tree Ambush or charged <kbd>Q</kbd> Pounce pins same-size foes for <code>1.4s</code> of rapid front-paw rakes!</li>
+            </ul>
+          </div>
+          <div class="visual-frame">
+            <svg viewBox="0 0 380 225" role="img" aria-label="Combat ground telegraphs and perfect dodge riposte diagram">
+              <rect width="380" height="225" rx="8" fill="#09101c" />
+              <!-- Tree obstacle -->
+              <circle cx="322" cy="86" r="18" fill="#3b7a2e" stroke="#86efac" stroke-width="2" />
+              <text x="322" y="90" fill="#fff" font-size="9.5" font-weight="700" text-anchor="middle">🌲 Tree</text>
+
+              <!-- Boar Charge Corridor -->
+              <rect x="74" y="64" width="228" height="44" rx="4" fill="rgba(239,68,68,0.22)" stroke="#ef4444" stroke-width="2" stroke-dasharray="6 4" class="anim-flow" />
+              <circle cx="62" cy="86" r="16" fill="#45271d" stroke="#fb923c" stroke-width="2" />
+              <text x="62" y="90" fill="#fff" font-size="11" text-anchor="middle">🐗</text>
+              <text x="184" y="89" fill="#fca5a5" font-size="9.5" font-weight="800" text-anchor="middle">CRIMSON CHARGE TELEGRAPH (0.55s) ➔</text>
+
+              <!-- Player Cat Dashing Out + Riposte Arc -->
+              <circle cx="188" cy="86" r="9" fill="rgba(56,189,248,0.3)" stroke="#7dd3fc" stroke-dasharray="3 2" />
+              <path d="M188 95 L208 148" stroke="#38bdf8" stroke-width="3" />
+              <circle cx="212" cy="156" r="12" fill="#d96b27" stroke="#38bdf8" stroke-width="2.5" />
+              <text x="212" y="159" fill="#fff" font-size="8.5" font-weight="800" text-anchor="middle">CAT</text>
+              <path d="M204 142 Q154 128 134 98" fill="none" stroke="#fde047" stroke-width="2.2" stroke-dasharray="4 3" />
+              <text x="284" y="158" fill="#7dd3fc" font-size="9.5" font-weight="800">💨 [C] Perfect Dodge!</text>
+              <text x="284" y="173" fill="#fde047" font-size="9" font-weight="700">⚡ 2.0× Riposte Ready</text>
+              <text x="190" y="206" fill="#86efac" font-size="9" font-weight="700" text-anchor="middle">💥 Boar slams into 🌲 Tree = 3.0s Self-Stun!</text>
+            </svg>
+            <div class="visual-caption">Baiting a Wild Boar’s telegraphed charge into a solid tree trunk stuns the beast and opens a <code>2.0×</code> Riposte window.</div>
+          </div>
+        </article>
+
+        <!-- IDEA 9 -->
+        <article class="idea-card" data-cat="world">
+          <div class="idea-body">
+            <div class="idea-meta">
+              <span class="idea-num">IDEA #9</span>
+              <span class="tag impact-high">Fast Win · Lore Rich</span>
+              <span class="tag">World &amp; Crafting</span>
+            </div>
+            <h2>Biome-Specific Wild Herbs &amp; Portable Poultice Crafting</h2>
+            <div class="problem-box">
+              <strong>Current Limitation:</strong> Herbs are a single generic counter (<code>clanHerbs</code>) and <code>[H] Herb Heal</code> triggers on a cooldown without foraging any actual plants in the world.
+            </div>
+            <p>
+              Populate each Clan’s biome with <strong>5 distinct 3D harvestable plants</strong> so exploring rival borders or trading at Gatherings unlocks tactical field poultices and trap coatings:
+            </p>
+            <ul class="mechanics-list">
+              <li><strong>🌼 Marigold &amp; 🕸️ Cobwebs</strong> (Oak glades &amp; Hollow Logs): Craft <em>Staunching Poultice</em> (instant <code>+55 HP</code> &amp; clears bleed).</li>
+              <li><strong>🌿 Catmint &amp; 💧 Watermint</strong> (Twoleg Fence Ruins &amp; Riverbanks): Cures <em>Leaf-bare Whitecough</em> in camp and masks your scent plume for 40s.</li>
+              <li><strong>🫐 Deathberry / Yew Coating</strong> (ShadowClan Dark Bog): Coat your <strong>Thorn Pit Traps (<kbd>Z</kbd>)</strong> with weakening venom that slows trapped Badgers or Rival Leaders by <code>40%</code>!</li>
+            </ul>
+          </div>
+          <div class="visual-frame">
+            <svg viewBox="0 0 380 225" role="img" aria-label="Biome herb compendium and poultice crafting diagram">
+              <rect width="380" height="225" rx="8" fill="#08131d" />
+              <!-- 4 Herb Cards -->
+              <rect x="14" y="16" width="168" height="62" rx="8" fill="#132234" stroke="#f59e0b" />
+              <circle cx="38" cy="47" r="13" fill="rgba(245,158,11,0.22)" />
+              <text x="38" y="51" font-size="13" text-anchor="middle">🌼</text>
+              <text x="58" y="38" fill="#fde68a" font-size="10" font-weight="800">Marigold + Cobweb</text>
+              <text x="58" y="52" fill="#94a3b8" font-size="8.5">Found: ThunderClan Logs</text>
+              <text x="58" y="65" fill="#4ade80" font-size="8.5" font-weight="700">➔ +55 HP Poultice [H]</text>
+
+              <rect x="198" y="16" width="168" height="62" rx="8" fill="#132234" stroke="#38bdf8" />
+              <circle cx="222" cy="47" r="13" fill="rgba(56,189,248,0.22)" />
+              <text x="222" y="51" font-size="13" text-anchor="middle">🌿</text>
+              <text x="242" y="38" fill="#bae6fd" font-size="10" font-weight="800">Catmint &amp; Watermint</text>
+              <text x="242" y="52" fill="#94a3b8" font-size="8.5">Found: Twoleg Fence &amp; River</text>
+              <text x="242" y="65" fill="#7dd3fc" font-size="8.5" font-weight="700">➔ Cures Camp Cough + Stealth</text>
+
+              <rect x="14" y="90" width="168" height="62" rx="8" fill="#132234" stroke="#a855f7" />
+              <circle cx="38" cy="121" r="13" fill="rgba(168,85,247,0.22)" />
+              <text x="38" y="125" font-size="13" text-anchor="middle">🫐</text>
+              <text x="58" y="112" fill="#e9d5ff" font-size="10" font-weight="800">Shadow Bog Yew Sap</text>
+              <text x="58" y="126" fill="#94a3b8" font-size="8.5">Found: ShadowClan Pines</text>
+              <text x="58" y="139" fill="#c084fc" font-size="8.5" font-weight="700">➔ Venom-Coated [Z] Traps</text>
+
+              <rect x="198" y="90" width="168" height="62" rx="8" fill="#132234" stroke="#4ade80" />
+              <circle cx="222" cy="121" r="13" fill="rgba(74,222,128,0.22)" />
+              <text x="222" y="125" font-size="13" text-anchor="middle">🌱</text>
+              <text x="242" y="112" fill="#bbf7d0" font-size="10" font-weight="800">Traveling Herbs</text>
+              <text x="242" y="126" fill="#94a3b8" font-size="8.5">Found: WindClan High Moor</text>
+              <text x="242" y="139" fill="#86efac" font-size="8.5" font-weight="700">➔ Zero Hunger Drain (90s)</text>
+
+              <!-- Pouch Bar -->
+              <rect x="14" y="166" width="352" height="44" rx="8" fill="#0d1828" stroke="#334155" />
+              <text x="190" y="185" fill="#e2e8f0" font-size="9.5" font-weight="700" text-anchor="middle">🎒 Herb Pouch (3 Slots): Combine 2 Herbs at Medicine Den or Field-Wrap on the Run</text>
+              <text x="190" y="200" fill="#94a3b8" font-size="8.5" text-anchor="middle">Creates natural reasons to sneak across rival borders for biome-exclusive plants!</text>
+            </svg>
+            <div class="visual-caption">Biome-exclusive herbs turn cross-border stealth excursions into meaningful foraging missions.</div>
+          </div>
+        </article>
+
+        <!-- IDEA 10 -->
+        <article class="idea-card" data-cat="clan">
+          <div class="idea-body">
+            <div class="idea-meta">
+              <span class="idea-num">IDEA #10</span>
+              <span class="tag">Endgame Leadership</span>
+              <span class="tag">Clan, AI &amp; Progression</span>
+            </div>
+            <h2>Living 4-Clan Diplomacy &amp; Interactive Fourtrees Gatherings</h2>
+            <div class="problem-box">
+              <strong>Current Limitation:</strong> All 3 rival Clans share identical permanent hostility, and the Full-Moon Gathering at Fourtrees is a single <code>[E]</code> press for <code>+20%</code> Popularity.
+            </div>
+            <p>
+              Give Deputies and nine-lived Clan Leaders true political agency! Track a dynamic <strong>4-Clan Standing Matrix (Allied / Truce / Tense / War)</strong> shaped by trespassing, border claims, and choices made atop the Great Rock during Gatherings:
+            </p>
+            <ul class="mechanics-list">
+              <li><strong>Interactive Great Rock Summit:</strong> Choose how to address the Clans — <strong>Gift Surplus Fresh-Kill or Catmint</strong> to earn an Alliance, <strong>Demand a Contested Landmark</strong>, or <strong>Denounce an Aggressive Rival</strong> (Beware: starting violence at Fourtrees angers StarClan, covering the moon in storm clouds and stripping buffs!).</li>
+              <li><strong>Joint Clan Alliances:</strong> An Allied Clan lets you cross their territory peacefully and sends 2 relief warriors when your camp faces a Badger Siege or Rogue Coalition!</li>
+            </ul>
+          </div>
+          <div class="visual-frame">
+            <svg viewBox="0 0 380 225" role="img" aria-label="Four-Clan diplomacy relationship web and Gathering choices">
+              <rect width="380" height="225" rx="8" fill="#08101c" />
+              <!-- Relationship Web Left -->
+              <line x1="92" y1="54" x2="168" y2="112" stroke="#4ade80" stroke-width="2.5" />
+              <line x1="92" y1="54" x2="32" y2="112" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="4 3" />
+              <line x1="32" y1="112" x2="92" y2="170" stroke="#f59e0b" stroke-width="2" />
+              <line x1="168" y1="112" x2="92" y2="170" stroke="#4ade80" stroke-width="2.5" />
+              <line x1="92" y1="54" x2="92" y2="170" stroke="#f97316" stroke-width="2" />
+
+              <circle cx="92" cy="54" r="19" fill="#1e293b" stroke="#f59e0b" stroke-width="2.5" />
+              <text x="92" y="57" fill="#fde68a" font-size="8.5" font-weight="800" text-anchor="middle">THUNDER</text>
+
+              <circle cx="168" cy="112" r="18" fill="#1e293b" stroke="#4ade80" stroke-width="2" />
+              <text x="168" y="115" fill="#86efac" font-size="8.5" font-weight="800" text-anchor="middle">WIND</text>
+
+              <circle cx="32" cy="112" r="18" fill="#1e293b" stroke="#a855f7" stroke-width="2" />
+              <text x="32" y="115" fill="#d8b4fe" font-size="8" font-weight="800" text-anchor="middle">SHADOW</text>
+
+              <circle cx="92" cy="170" r="18" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+              <text x="92" y="173" fill="#7dd3fc" font-size="8.5" font-weight="800" text-anchor="middle">RIVER</text>
+
+              <text x="144" y="74" fill="#4ade80" font-size="8" font-weight="700">🤝 Allied</text>
+              <text x="36" y="74" fill="#f87171" font-size="8" font-weight="700">⚔ War</text>
+              <text x="98" y="128" fill="#fb923c" font-size="8" font-weight="700">⚠ Tense</text>
+
+              <!-- Right: Gathering Dialogue Card -->
+              <rect x="204" y="20" width="162" height="185" rx="10" fill="#111b2e" stroke="#fde047" stroke-width="1.5" />
+              <text x="285" y="42" fill="#fef08a" font-size="10" font-weight="800" text-anchor="middle">🌕 GREAT ROCK SUMMIT</text>
+              <text x="285" y="58" fill="#94a3b8" font-size="8.2" text-anchor="middle">Choose Leader Decree:</text>
+
+              <rect x="214" y="70" width="142" height="34" rx="6" fill="rgba(34,197,94,0.16)" stroke="#4ade80" />
+              <text x="285" y="85" fill="#86efac" font-size="8.5" font-weight="700" text-anchor="middle">🎁 Gift 3 Prey to WindClan</text>
+              <text x="285" y="97" fill="#cbd5e1" font-size="7.8" text-anchor="middle">+35 Trust · Siege Aid Unlocked</text>
+
+              <rect x="214" y="112" width="142" height="34" rx="6" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" />
+              <text x="285" y="127" fill="#7dd3fc" font-size="8.5" font-weight="700" text-anchor="middle">🌿 Trade Marigold for Trout</text>
+              <text x="285" y="139" fill="#cbd5e1" font-size="7.8" text-anchor="middle">RiverClan Truce (3 Days)</text>
+
+              <rect x="214" y="154" width="142" height="34" rx="6" fill="rgba(244,63,94,0.16)" stroke="#fb7185" />
+              <text x="285" y="169" fill="#fda4af" font-size="8.5" font-weight="700" text-anchor="middle">🔥 Claim Sunningrocks</text>
+              <text x="285" y="181" fill="#cbd5e1" font-size="7.8" text-anchor="middle">+15% Clan Pop · Border Clash</text>
+            </svg>
+            <div class="visual-caption">Full-Moon Gatherings become an interactive summit where alliances, herb trades, and border rivalries play out.</div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        // Category filter pills
+        const filterBtns = document.querySelectorAll(".filter-btn");
+        const cards = document.querySelectorAll(".idea-card");
+        filterBtns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const f = btn.getAttribute("data-filter");
+            filterBtns.forEach((b) => b.classList.toggle("active", b === btn));
+            cards.forEach((c) => {
+              c.classList.toggle("hidden", f !== "all" && c.getAttribute("data-cat") !== f);
+            });
+          });
+        });
+
+        // Interactive Idea #1 Season Previewer
+        const SEASONS = {
+          newleaf: {
+            sky: "#153252",
+            sun: "#fef08a",
+            back: "#235a2c",
+            front: "#3d8b40",
+            river: "#38bdf8",
+            riverLbl: "Thawing River (Fast Current)",
+            canopy: "#4ade80",
+            title: "🌱 Newleaf (Spring)",
+            stat1: "Prey: 110% · Herbs: Sprouting (+2×)",
+            stat2: "River: Swollen · Kits Born Faster",
+          },
+          greenleaf: {
+            sky: "#132946",
+            sun: "#fde047",
+            back: "#1e4620",
+            front: "#2d6a30",
+            river: "#0ea5e9",
+            riverLbl: "Deep River (Swim Only)",
+            canopy: "#3b8236",
+            title: "☀️ Greenleaf (Summer)",
+            stat1: "Prey: 130% · Herbs: Lush",
+            stat2: "River: Open · Full Moon in 1:40",
+          },
+          leaffall: {
+            sky: "#241d38",
+            sun: "#fb923c",
+            back: "#5c2d16",
+            front: "#7c3f1c",
+            river: "#0284c7",
+            riverLbl: "Chilled River (Slows Non-River)",
+            canopy: "#ea580c",
+            title: "🍂 Leaf-fall (Autumn)",
+            stat1: "Prey: 85% · Stockpile Pile Now!",
+            stat2: "Wind: Gusty (Longer Scent Cones)",
+          },
+          leafbare: {
+            sky: "#1e293b",
+            sun: "#e2e8f0",
+            back: "#94a3b8",
+            front: "#cbd5e1",
+            river: "#bae6fd",
+            riverLbl: "❄️ FROZEN ICE BRIDGE (All Walk!)",
+            canopy: "#e2e8f0",
+            title: "❄️ Leaf-bare (Winter)",
+            stat1: "Prey: 45% · Hunger Drain 1.4×",
+            stat2: "River: Frozen Solid · Whitecough Risk",
+          },
+        };
+
+        document.querySelectorAll(".season-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const key = btn.getAttribute("data-season");
+            const s = SEASONS[key];
+            if (!s) return;
+            document.querySelectorAll(".season-btn").forEach((b) => b.classList.toggle("active", b === btn));
+            document.getElementById("sSky").setAttribute("fill", s.sky);
+            document.getElementById("sSun").setAttribute("fill", s.sun);
+            document.getElementById("sHillBack").setAttribute("fill", s.back);
+            document.getElementById("sHillFront").setAttribute("fill", s.front);
+            document.getElementById("sRiver").setAttribute("fill", s.river);
+            document.getElementById("sRiverLbl").textContent = s.riverLbl;
+            document.getElementById("sRiverLbl").setAttribute("fill", key === "leafbare" ? "#0f172a" : "#e0f2fe");
+            document.getElementById("sCanopy").setAttribute("fill", s.canopy);
+            document.getElementById("sTitle").textContent = s.title;
+            document.getElementById("sStat1").textContent = s.stat1;
+            document.getElementById("sStat2").textContent = s.stat2;
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

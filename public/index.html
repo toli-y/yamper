@@ -366,7 +366,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 09:30</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 09:35</div>
     <main>
       <header>
         <div class="eyebrow">Three.js Arcade</div>
@@ -376,7 +376,8 @@
         </p>
         <div class="header-meta">
           <p class="byline">Made by <strong>Rama Yevtushenko</strong></p>
-          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-10 09:30</button>
+          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-10 09:35</button>
+          <a class="rn-chip" href="gameplay_ideas.html" style="text-decoration:none">💡 Warrior Clans: 10 Gameplay Ideas</a>
         </div>
       </header>
       <section class="grid" aria-label="Projects">
@@ -436,7 +437,7 @@
       <div class="rn-modal">
         <div class="rn-header">
           <h2 id="rnTitle">📋 Release Notes</h2>
-          <span class="rn-ver-pill" id="rnCurrentVer">2026-12-10 09:30</span>
+          <span class="rn-ver-pill" id="rnCurrentVer">2026-12-10 09:35</span>
         </div>
         <p class="rn-sub" id="rnSub"></p>
         <div class="rn-list" id="rnList"></div>
@@ -449,9 +450,16 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-10 09:30";
+        const CURRENT_VERSION = "2026-12-10 09:35";
         const STORAGE_KEY = "yamper:hub:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-10 09:35",
+            title: "Warrior Clans · Illustrated 10 Gameplay Ideas Roadmap",
+            items: [
+              "Added an illustrated Gameplay Analysis & 10 Feature Proposals page (gameplay_ideas.html) with interactive season previews, scent-cone stealth diagrams, territory tug-of-war maps, camp siege blueprints, and combat telegraph visuals.",
+            ],
+          },
           {
             version: "2026-12-10 09:30",
             title: "Timestamp Version Numbers & Smart Release Notes",
