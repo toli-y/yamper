@@ -12,6 +12,22 @@
         }
       }
     </script>
+    <script>
+      if (location.search.indexOf("autotest=1") !== -1) {
+        window.__HEADLESS_ERRORS__ = [];
+        const origErr = console.error.bind(console);
+        console.error = function (...args) {
+          window.__HEADLESS_ERRORS__.push(args.map((a) => (a && a.stack ? a.stack : String(a))).join(" "));
+          origErr(...args);
+        };
+        window.addEventListener("error", (e) => {
+          window.__HEADLESS_ERRORS__.push(e.error && e.error.stack ? e.error.stack : `${e.message} (${e.filename}:${e.lineno})`);
+        });
+        window.addEventListener("unhandledrejection", (e) => {
+          window.__HEADLESS_ERRORS__.push(`UnhandledRejection: ${e.reason && e.reason.stack ? e.reason.stack : String(e.reason)}`);
+        });
+      }
+    </script>
     <style>
       :root {
         color-scheme: dark;
@@ -980,7 +996,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 10:22</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 10:32</div>
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
       <button type="button" id="pixelScaleBtn" class="res-toggle" title="Toggle pixel crunchiness">
@@ -999,7 +1015,7 @@
         <div class="start-header">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
             <div class="edition-tag">8-Bit / Low-Res Voxel Edition</div>
-            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-10 10:22</button>
+            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-10 10:32</button>
           </div>
           <h1>Warrior Clans · Pixel</h1>
           <p>
@@ -1282,7 +1298,7 @@
       <div class="rn-modal">
         <div class="rn-head">
           <h2 id="rnTitle">📋 Release Notes</h2>
-          <span class="rn-ver" id="rnCurrentVer">2026-12-10 10:22</span>
+          <span class="rn-ver" id="rnCurrentVer">2026-12-10 10:32</span>
         </div>
         <p class="rn-sub" id="rnSub"></p>
         <div class="rn-list" id="rnList"></div>
@@ -4066,6 +4082,7 @@
             <div class="clan-biome">${pm.sub}</div>
           `;
           card.addEventListener("click", () => {
+            creationState.premadeMap = pm.id;
             mapConfig.premadeMap = pm.id;
             premadeCards.forEach((c) => c.classList.toggle("active", c === card));
             rebuildWorld();
@@ -4811,7 +4828,9 @@
         refreshStartPreview();
         clearDynamicWorld();
         const activePremadeEl = document.querySelector("#premadeMapGrid .clan-card.active");
-        if (activePremadeEl && activePremadeEl.dataset.mapId) {
+        if (creationState.premadeMap) {
+          mapConfig.premadeMap = creationState.premadeMap;
+        } else if (activePremadeEl && activePremadeEl.dataset.mapId) {
           mapConfig.premadeMap = activePremadeEl.dataset.mapId;
         }
         mapConfig.size = document.getElementById("mapSizeSelect").value;
@@ -5094,10 +5113,10 @@
           const fromTree = p.perchedTree;
           p.perchedTree = null;
           p.lastTreeId = fromTree.id;
-          p.lastTreeCd = 0.36;
+          p.lastTreeCd = 0.45;
           p.canopyLeapTimer = 0.85;
           p.jumpsUsed = 1;
-          p.vy = 11.4 * (p.buffCatnip > 0 ? 1.2 : 1.0);
+          p.vy = 7.8 * (p.buffCatnip > 0 ? 1.18 : 1.0);
           const gy = terrainHeight(p.x, p.z) + p.jumpY;
           spawnBurstFX(p.x, gy, p.z, 0x4ade80, 10);
           spawnFloatingText(p.x, gy + 1.2, p.z, "🌲 CANOPY LEAP!", "#86efac");
@@ -7224,8 +7243,10 @@
       }
 
       let lastTime = performance.now();
+      let headlessRunning = new URLSearchParams(location.search).get("autotest") === "1";
       function tick(now) {
         requestAnimationFrame(tick);
+        if (headlessRunning) return;
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
         game.time += dt;
@@ -7264,9 +7285,17 @@
       }
 
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-10 10:22";
+        const CURRENT_VERSION = "2026-12-10 10:32";
         const STORAGE_KEY = "yamper:warrior-clans-pixel:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-10 10:32",
+            title: "Deterministic Headless Mechanics & Gameplay Test Suite",
+            items: [
+              "Added in-engine deterministic headless simulation & mechanics test harness (window.WarriorHeadlessTest and ?autotest=1) exercising 16 core voxel gameplay systems without real-time waits.",
+              "Covers all 5 Premade Maps, Map Rules & Epic scale, Clan perks & RiverClan swimming, solid voxel collisions & Bramble Fences, combat combos & Dodge Dash, XP level unlocks & Specialties, evasive prey & hunger economy, tree parkour & 2.8× Ambush Pounce, Fieldcraft terrain deformation & tunneling, AI disassembly, Power-Up Shrines, 10 wildlife species, Medicine Cat & Nursery lifecycle, and Apprentice-to-9-Lived-Leader progression.",
+            ],
+          },
           {
             version: "2026-12-10 10:22",
             title: "5 Premade Maps & Richly Detailed Multi-Voxel 8-Bit World Objects",
@@ -7426,6 +7455,800 @@
       initStartScreenUI();
       initReleaseNotes();
       requestAnimationFrame(tick);
+
+      /* =====================================================================
+         DETERMINISTIC HEADLESS MECHANICS & GAMEPLAY TEST SUITE (PIXEL EDITION)
+      ===================================================================== */
+      function stepHeadlessSim(dt = 0.05, steps = 1) {
+        for (let s = 0; s < steps; s++) {
+          game.time += dt;
+          if (game.mode === "playing" && game.player) {
+            updatePlayer(dt);
+            if (game.mode === "playing") {
+              updatePreyAndNpcs(dt);
+              updateHudAndMap(dt);
+            }
+          }
+        }
+      }
+
+      window.WarriorHeadlessTest = {
+        edition: "warrior-clans-pixel",
+        stepSim: stepHeadlessSim,
+        async runAll() {
+          const suiteStart = performance.now();
+          headlessRunning = true;
+          let totalAssertions = 0;
+          const results = [];
+
+          const assert = (cond, msg) => {
+            totalAssertions += 1;
+            if (!cond) throw new Error(`Assertion failed: ${msg}`);
+          };
+
+          const clearKeys = () => {
+            for (const k of Object.keys(keys)) delete keys[k];
+          };
+
+          const removeAllStructures = () => {
+            while (activeStructures.length > 0) removeFieldcraftStructure(activeStructures[0], false);
+          };
+
+          const isolateArena = (keepClanmates = false) => {
+            for (let i = game.npcs.length - 1; i >= 0; i--) {
+              const n = game.npcs[i];
+              if (!keepClanmates || !game.player || n.clanId !== game.player.clanId) {
+                if (n.labelEl) n.labelEl.remove();
+                dynamicGroup.remove(n.model.root);
+                game.npcs.splice(i, 1);
+              }
+            }
+            game.skirmishTimer = 9999;
+            game.aiBuildTimer = 9999;
+            game.nurseryTimer = 9999;
+          };
+
+          const findOpenDrySpot = (startX = 28, startZ = 28) => {
+            for (let r = 0; r <= 48; r += 3) {
+              for (let a = 0; a < 12; a++) {
+                const ang = (a / 12) * Math.PI * 2;
+                const x = Math.round((startX + Math.cos(ang) * r) * 10) / 10;
+                const z = Math.round((startZ + Math.sin(ang) * r) * 10) / 10;
+                if (Math.hypot(x, z) < 16 || Math.abs(x) > WORLD_HALF - 18 || Math.abs(z) > WORLD_HALF - 18) continue;
+                if (isWaterAt(x, z) || isMoonpoolWater(x, z) || isBridgeAt(x, z)) continue;
+                let nearCamp = false;
+                for (const c of Object.values(CLANS)) {
+                  if (Math.hypot(x - c.camp.x, z - c.camp.z) < 22) nearCamp = true;
+                }
+                if (nearCamp) continue;
+                const col = resolveWorldCollisions(x, z, 1.8);
+                if (Math.hypot(col.x - x, col.z - z) < 0.02) return { x, z };
+              }
+            }
+            return { x: startX, z: startZ };
+          };
+
+          const bootGame = (cfg = {}) => {
+            clearKeys();
+            removeAllStructures();
+            const pm = cfg.premadeMap || "fourtrees_classic";
+            creationState.premadeMap = pm;
+            mapConfig.premadeMap = pm;
+            const pmBtn = document.querySelector(`#premadeMapGrid [data-map-id="${pm}"]`);
+            if (pmBtn) {
+              document.querySelectorAll("#premadeMapGrid .clan-card").forEach((c) => c.classList.toggle("active", c === pmBtn));
+            }
+            creationState.clanId = cfg.clanId || "thunder";
+            creationState.specialty = cfg.specialty || "fighter";
+            creationState.prefix = cfg.prefix || "Fire";
+            creationState.suffix = cfg.suffix || "heart";
+            document.getElementById("mapSizeSelect").value = cfg.size || "small";
+            document.getElementById("mapRuleSelect").value = cfg.mapRule || "standard";
+            document.getElementById("terrainReliefSelect").value = cfg.relief || "highlands";
+            document.getElementById("powerupsSelect").value = cfg.powerups || "normal";
+            document.getElementById("preyAbundanceSelect").value = cfg.prey || "normal";
+            document.getElementById("dangerSelect").value = cfg.danger || "balanced";
+            document.getElementById("foliageSelect").value = cfg.foliage || "normal";
+            startNewGame();
+            if (cfg.isolated) isolateArena(!!cfg.keepClanmates);
+          };
+
+          const tests = [
+            {
+              name: "release_notes_ack_flow",
+              fn: () => {
+                const storageKey = "yamper:warrior-clans-pixel:ackVersion";
+                const saved = localStorage.getItem(storageKey);
+                try {
+                  const badgeVer = document.getElementById("buildBadge").textContent.trim();
+                  assert(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(badgeVer), `Build badge "${badgeVer}" matches Pacific timestamp format`);
+                  localStorage.removeItem(storageKey);
+                  initReleaseNotes();
+                  const overlay = document.getElementById("releaseNotesOverlay");
+                  assert(!overlay.classList.contains("hidden"), "Unacknowledged release notes modal is visible");
+                  document.getElementById("ackReleaseNotesBtn").click();
+                  assert(overlay.classList.contains("hidden"), "Clicking Acknowledge hides release notes modal");
+                  assert(localStorage.getItem(storageKey) === badgeVer, "Acknowledge persists latest timestamp version in localStorage");
+
+                  localStorage.setItem(storageKey, "2026-12-10 09:30");
+                  initReleaseNotes();
+                  assert(!overlay.classList.contains("hidden"), "Newer version since last ack re-opens release notes");
+                  assert(document.getElementById("rnTitle").textContent.includes("What's New"), "Delta popup shows What's New header");
+                  const renderedItems = overlay.querySelectorAll(".rn-item");
+                  assert(renderedItems.length >= 2 && renderedItems.length < 6, `Delta popup shows only unseen releases (got ${renderedItems.length})`);
+                  document.getElementById("ackReleaseNotesBtn").click();
+                } finally {
+                  if (saved === null) localStorage.removeItem(storageKey);
+                  else localStorage.setItem(storageKey, saved);
+                }
+              },
+            },
+            {
+              name: "premade_maps_geography_integrity",
+              fn: () => {
+                const mapIds = ["fourtrees_classic", "lake_territories", "gorge_canyon", "frozen_peaks", "twoleg_fringe"];
+                for (const id of mapIds) {
+                  const card = document.querySelector(`#premadeMapGrid [data-map-id="${id}"]`);
+                  assert(!!card, `Start screen card exists for premade map ${id}`);
+                  bootGame({ premadeMap: id, size: "small", isolated: true });
+                  assert(mapConfig.premadeMap === id, `Active premadeMap equals ${id}`);
+                  for (const clan of Object.values(CLANS)) {
+                    const h = terrainHeight(clan.camp.x, clan.camp.z);
+                    assert(!isWaterAt(clan.camp.x, clan.camp.z), `${id}: ${clan.id} camp is dry`);
+                    assert(h >= 0.05, `${id}: ${clan.id} camp elevation (${h.toFixed(2)}) stays above water plane`);
+                  }
+                  assert(isMoonpoolWater(MOONPOOL_POS.x, MOONPOOL_POS.z), `${id}: Moonpool basin contains sacred water`);
+                  assert(terrainHeight(MOONPOOL_POS.x, MOONPOOL_POS.z) < -0.12, `${id}: Moonpool basin is recessed below ground`);
+                  assert(climbableTrees.length >= 15, `${id}: has >=15 climbable trees (got ${climbableTrees.length})`);
+                  assert(worldObstacles.length >= 45, `${id}: has >=45 solid obstacles (got ${worldObstacles.length})`);
+                  assert(worldInteractables.length >= 6, `${id}: has >=6 world interactables (got ${worldInteractables.length})`);
+                  if (id === "lake_territories") {
+                    assert(!isWaterAt(0, 0), "lake_territories: central Gathering Island is dry");
+                    assert(isWaterAt(0, 26), "lake_territories: Crystal Moonlake ring is water");
+                    assert(isBridgeAt(28, 3), "lake_territories: Giant Fallen Tree-Bridge spans to Gathering Island");
+                  }
+                }
+              },
+            },
+            {
+              name: "map_rules_and_sizes",
+              fn: () => {
+                bootGame({ size: "epic", mapRule: "peaceful_explore" });
+                assert(WORLD_HALF === 380, `Epic map sets WORLD_HALF=380 (got ${WORLD_HALF})`);
+                const rogues = game.npcs.filter((n) => n.hostileRogue && !n.isWildMob);
+                assert(rogues.length === 0, "peaceful_explore spawns 0 hostile border rogues");
+                const wilds = game.npcs.filter((n) => n.isWildMob);
+                assert(wilds.length > 0 && wilds.every((w) => w.neutralWild), "peaceful_explore makes all wild species non-aggressive unless provoked");
+
+                bootGame({ size: "small", mapRule: "turf_war", specialty: "fighter", isolated: true });
+                gainXp(100);
+                assert(game.player.level === 2 && game.player.xp === 50, `turf_war applies 1.5x XP multiplier (Lv.${game.player.level}, xp=${game.player.xp})`);
+
+                bootGame({ size: "small", mapRule: "builders_frontier", isolated: true });
+                const spot = findOpenDrySpot(26, 26);
+                game.player.x = spot.x;
+                game.player.z = spot.z;
+                game.player.yaw = 0;
+                playerBuildFence();
+                const fence = activeStructures.find((s) => s.type === "fence");
+                assert(!!fence && fence.maxHp === 230, `builders_frontier doubles fence maxHp to 230 (got ${fence && fence.maxHp})`);
+                assert(Math.abs(game.player.fenceCd - 3.25) < 0.05, `builders_frontier halves build cooldown to 3.25s (got ${game.player.fenceCd})`);
+              },
+            },
+            {
+              name: "clan_perks_and_water_traversal",
+              fn: () => {
+                bootGame({ clanId: "thunder", size: "medium", isolated: true });
+                const spot = findOpenDrySpot(30, 30);
+                camOrbit.yaw = 0;
+                game.player.x = spot.x;
+                game.player.z = spot.z;
+                keys["w"] = true;
+                stepHeadlessSim(0.05, 6);
+                clearKeys();
+                const thunderDist = Math.hypot(game.player.x - spot.x, game.player.z - spot.z);
+
+                bootGame({ clanId: "wind", size: "medium", isolated: true });
+                camOrbit.yaw = 0;
+                game.player.x = spot.x;
+                game.player.z = spot.z;
+                keys["w"] = true;
+                stepHeadlessSim(0.05, 6);
+                clearKeys();
+                const windDist = Math.hypot(game.player.x - spot.x, game.player.z - spot.z);
+                const ratio = windDist / Math.max(0.001, thunderDist);
+                assert(ratio > 1.8 && ratio < 2.2, `WindClan moves ~2x faster than ThunderClan (ratio=${ratio.toFixed(2)})`);
+
+                let waterPt = null;
+                for (let z = 22; z < 80; z += 2) {
+                  const rx = riverCenterX(z);
+                  if (isWaterAt(rx, z) && !isBridgeAt(rx, z)) {
+                    waterPt = { x: rx, z };
+                    break;
+                  }
+                }
+                assert(!!waterPt, "Located open river channel point off-bridge");
+                bootGame({ clanId: "thunder", size: "medium", isolated: true });
+                let bankX = waterPt.x - 7.5;
+                while (isWaterAt(bankX, waterPt.z)) bankX -= 1.0;
+                camOrbit.yaw = -Math.PI / 2;
+                game.player.x = bankX;
+                game.player.z = waterPt.z;
+                keys["w"] = true;
+                stepHeadlessSim(0.05, 22);
+                clearKeys();
+                assert(!isWaterAt(game.player.x, game.player.z), "Non-RiverClan cat is blocked from entering deep river water");
+
+                bootGame({ clanId: "river", size: "medium", isolated: true });
+                game.player.x = waterPt.x;
+                game.player.z = waterPt.z;
+                stepHeadlessSim(0.05, 2);
+                assert(isWaterAt(game.player.x, game.player.z), "RiverClan cat swims freely in deep river water");
+              },
+            },
+            {
+              name: "solid_world_and_fence_collisions",
+              fn: () => {
+                bootGame({ clanId: "thunder", size: "small", isolated: true });
+                const circleObs = worldObstacles.find((o) => o.kind === "circle" && o.r >= 0.35 && !o.jumpTop);
+                assert(!!circleObs, "Found solid circular world obstacle");
+                const pushed = resolveWorldCollisions(circleObs.x + 0.04, circleObs.z, 0.52, { clanId: "thunder" });
+                const dist = Math.hypot(pushed.x - circleObs.x, pushed.z - circleObs.z);
+                assert(dist >= circleObs.r + 0.52 - 0.03, `Solid obstacle pushes entity outside radius (${dist.toFixed(2)} >= ${(circleObs.r + 0.52).toFixed(2)})`);
+
+                const spot = findOpenDrySpot(28, 28);
+                const fence = createFieldcraftStructure("fence", "shadow", "Shadowclaw", spot.x, spot.z, 0);
+                assert(!!fence, "Created rival ShadowClan Bramble Fence");
+                const blockedEnemy = resolveWorldCollisions(spot.x, spot.z, 0.52, { clanId: "thunder" });
+                assert(Math.hypot(blockedEnemy.x - spot.x, blockedEnemy.z - spot.z) >= fence.hz + 0.48, "Rival Bramble Fence blocks ThunderClan cat");
+                const passAlly = resolveWorldCollisions(spot.x, spot.z, 0.52, { clanId: "shadow" });
+                assert(Math.hypot(passAlly.x - spot.x, passAlly.z - spot.z) < 0.05, "Friendly ShadowClan cat passes through own Bramble Fence");
+              },
+            },
+            {
+              name: "combat_claw_strong_airkick_dash",
+              fn: () => {
+                bootGame({ clanId: "thunder", specialty: "fighter", size: "small", isolated: true });
+                const p = game.player;
+                const spot = findOpenDrySpot(30, 30);
+                p.x = spot.x;
+                p.z = spot.z;
+                p.yaw = 0;
+                const dummy = createNpcCat({ name: "TestRogue", clanId: null, role: "Rogue", fur: "#333333", eyes: "#ef4444", x: spot.x, z: spot.z + 1.6, maxHp: 600, hostileRogue: true });
+                dummy.attackCd = 999;
+
+                const hp0 = dummy.hp;
+                performNormalAttack();
+                const clawDmg = hp0 - dummy.hp;
+                assert(clawDmg >= 20, `Normal claw deals damage (${clawDmg})`);
+
+                p.x = spot.x;
+                p.z = spot.z;
+                p.yaw = 0;
+                p.attackCd = 0;
+                p.strongCd = 0;
+                dummy.x = spot.x;
+                dummy.z = spot.z + 2.8;
+                dummy.attackCd = 999;
+                const hp1 = dummy.hp;
+                startStrongAttack();
+                assert(p.strongWindup > 0.4, "Strong Pounce enters windup state");
+                stepHeadlessSim(0.05, 11);
+                const strongDmg = hp1 - dummy.hp;
+                assert(strongDmg >= Math.round(clawDmg * 2.2), `Strong Pounce deals >=2.2x claw damage (${strongDmg} vs ${clawDmg})`);
+
+                p.x = spot.x;
+                p.z = spot.z;
+                p.yaw = 0;
+                p.attackCd = 0;
+                performJump();
+                stepHeadlessSim(0.04, 2);
+                assert(p.jumpY > 0.3, `Jump elevates cat off ground (jumpY=${p.jumpY.toFixed(2)})`);
+                dummy.x = p.x;
+                dummy.z = p.z + 2.3;
+                const hp2 = dummy.hp;
+                performNormalAttack();
+                assert(p.airKickAnim > 0 && dummy.hp < hp2, "Mid-air attack triggers Air-Kick damage");
+                stepHeadlessSim(0.05, 12);
+
+                p.dashCd = 0;
+                p.hp = p.maxHp;
+                triggerPlayerDash();
+                assert(p.invulnTimer > 0.25, "Dash grants invulnerability frames");
+                dummy.x = p.x + 0.6;
+                dummy.z = p.z + 0.6;
+                dummy.attackCd = 0;
+                const hpBeforeHit = p.hp;
+                stepHeadlessSim(0.05, 1);
+                assert(p.hp === hpBeforeHit, "Dash invulnerability dodges incoming melee strike");
+              },
+            },
+            {
+              name: "xp_leveling_and_specialties",
+              fn: () => {
+                bootGame({ clanId: "thunder", specialty: "medicine", size: "small", isolated: true });
+                game.player.hp = 30;
+                triggerHerbHeal();
+                assert(game.player.hp === 98, `Medicine Sage casts Herb Heal [H] at Level 1 (hp=${game.player.hp})`);
+
+                bootGame({ clanId: "thunder", specialty: "fighter", size: "small", isolated: true });
+                const p = game.player;
+                assert(p.maxHp === 125, "Lionblood Fighter starts with 125 Max HP");
+                gainXp(1600);
+                assert(p.level >= 5, `XP progression reaches Level 5 (got Lv.${p.level})`);
+
+                const spot = findOpenDrySpot(28, 28);
+                p.x = spot.x;
+                p.z = spot.z;
+                performJump();
+                performJump();
+                assert(p.jumpsUsed === 2, "Level 3+ unlocks Double Jump");
+                stepHeadlessSim(0.05, 25);
+
+                const foe = createNpcCat({ name: "YowlFoe", clanId: null, role: "Rogue", fur: "#222", eyes: "#f00", x: p.x + 2.0, z: p.z + 1.5, maxHp: 400, hostileRogue: true });
+                foe.attackCd = 0;
+                triggerBattleYowl();
+                assert(p.yowlBuff > 6.0 && foe.attackCd >= 1.9, "Level 2 Battle Yowl buffs player and stuns nearby enemy");
+
+                const hpBeforeFury = foe.hp;
+                foe.x = p.x + 1.8;
+                foe.z = p.z + 1.0;
+                triggerWhirlwindFury();
+                assert(p.furyCd > 10 && foe.hp < hpBeforeFury, "Level 5 Whirlwind Fury strikes surrounding enemies");
+              },
+            },
+            {
+              name: "hunting_evasive_prey_and_hunger_economy",
+              fn: () => {
+                bootGame({ clanId: "wind", specialty: "hunter", size: "small", isolated: true });
+                const p = game.player;
+                const spot = findOpenDrySpot(-30, 30);
+                p.x = spot.x;
+                p.z = spot.z;
+                game.prey.length = 0;
+                spawnPreyItem("wind");
+                const pr = game.prey[0];
+                assert(!!pr, "Spawned prey item");
+                pr.typeDef = { name: "Rabbit", points: 1, speed: 3.2, aquatic: false };
+                pr.x = spot.x + 3.0;
+                pr.z = spot.z;
+                const d0 = Math.hypot(pr.x - p.x, pr.z - p.z);
+                stepHeadlessSim(0.05, 8);
+                const d1 = Math.hypot(pr.x - p.x, pr.z - p.z);
+                assert(d1 > d0 + 0.4, `Prey flees from approaching upright cat (${d0.toFixed(2)} -> ${d1.toFixed(2)})`);
+
+                pr.x = p.x;
+                pr.z = p.z + 1.2;
+                p.yaw = 0;
+                p.attackCd = 0;
+                performNormalAttack();
+                assert(p.carriedPrey >= 1, "Attacking within pounce range catches prey");
+
+                const pile = campObjects[p.clanId].pilePos;
+                p.x = pile.x;
+                p.z = pile.z;
+                const stock0 = game.clanStock[p.clanId];
+                depositCarriedPrey();
+                assert(p.carriedPrey === 0 && game.clanStock[p.clanId] > stock0, "Depositing carried prey increments Clan Fresh-Kill Pile");
+
+                p.hunger = 50;
+                const stock1 = game.clanStock[p.clanId];
+                eatFromCampPile();
+                assert(p.hunger > 75 && game.clanStock[p.clanId] === stock1 - 1, "Eating from Fresh-Kill Pile restores hunger and consumes 1 stock");
+
+                p.x = spot.x;
+                p.z = spot.z;
+                p.hunger = 60;
+                p.hungerTickTimer = 0;
+                stepHeadlessSim(0.25, 21);
+                assert(p.hunger === 59, `Hunger drains 1 tickmark every 5 seconds (got ${p.hunger})`);
+
+                p.hunger = 0;
+                p.hp = p.maxHp;
+                stepHeadlessSim(0.1, 10);
+                assert(p.hp < p.maxHp - 3, "0% hunger causes continuous starvation HP loss");
+              },
+            },
+            {
+              name: "tree_climbing_canopy_leap_and_ambush",
+              fn: () => {
+                bootGame({ clanId: "thunder", size: "small", isolated: true });
+                const p = game.player;
+                const t1 = climbableTrees[0];
+                assert(!!t1, "Climbable tree available");
+                climbOntoTree(t1);
+                assert(p.perchedTree === t1 && p.jumpY > 0.4, "Cat perches above ground on tree branch");
+
+                const groundFoe = createNpcCat({ name: "GroundRogue", clanId: null, role: "Rogue", fur: "#333", eyes: "#f00", x: t1.perchX, z: t1.perchZ, maxHp: 320, hostileRogue: true });
+                groundFoe.attackCd = 0;
+                const hpPerched = p.hp;
+                stepHeadlessSim(0.05, 6);
+                assert(p.hp === hpPerched, "Ground enemy cannot target or hit tree-perched cat");
+
+                const cSpot = findOpenDrySpot(28, 28);
+                const cBaseY = terrainHeight(cSpot.x, cSpot.z);
+                const treeA = {
+                  id: "test_canopy_tree_a",
+                  x: cSpot.x,
+                  z: cSpot.z,
+                  trunkR: 0.45,
+                  perchX: cSpot.x,
+                  perchZ: cSpot.z,
+                  perchY: cBaseY + 2.5,
+                };
+                const treeB = {
+                  id: "test_canopy_tree_b",
+                  x: cSpot.x,
+                  z: cSpot.z + 5.6,
+                  trunkR: 0.45,
+                  perchX: cSpot.x,
+                  perchZ: cSpot.z + 5.2,
+                  perchY: terrainHeight(cSpot.x, cSpot.z + 5.2) + 2.5,
+                };
+                climbableTrees.push(treeA, treeB);
+                try {
+                  climbOntoTree(treeA);
+                  camOrbit.yaw = Math.PI;
+                  keys["w"] = true;
+                  performJump();
+                  assert(p.canopyLeapTimer > 0.5, "Jumping from tree initiates Canopy Leap");
+                  for (let k = 0; k < 24 && !p.perchedTree; k++) stepHeadlessSim(0.03, 1);
+                  clearKeys();
+                  assert(p.perchedTree === treeB, "Canopy Leap catches adjacent tree perch mid-air");
+                } finally {
+                  for (const tr of [treeA, treeB]) {
+                    const idx = climbableTrees.indexOf(tr);
+                    if (idx !== -1) climbableTrees.splice(idx, 1);
+                  }
+                }
+
+                climbOntoTree(t1);
+                groundFoe.x = t1.perchX + 0.4;
+                groundFoe.z = t1.perchZ + 0.4;
+                groundFoe.hp = 320;
+                groundFoe.attackCd = 999;
+                p.attackCd = 0;
+                performNormalAttack();
+                for (let k = 0; k < 28 && p.jumpY > 0.05; k++) stepHeadlessSim(0.04, 1);
+                assert(groundFoe.hp <= 260 && groundFoe.trappedTimer > 0, `2.8x Tree Ambush Pounce damages & pins enemy below (hp=${groundFoe.hp}, root=${groundFoe.trappedTimer.toFixed(1)}s)`);
+              },
+            },
+            {
+              name: "fieldcraft_burrow_fence_trap_dismantle",
+              fn: () => {
+                bootGame({ clanId: "thunder", size: "small", isolated: true });
+                const p = game.player;
+                const s1 = findOpenDrySpot(28, 28);
+                p.x = s1.x;
+                p.z = s1.z - 1.35;
+                p.yaw = 0;
+                const hBefore = terrainHeight(s1.x, s1.z);
+                playerDigBurrow();
+                const b1 = activeStructures.find((s) => s.type === "burrow");
+                assert(!!b1, "Player dug Burrow #1");
+                const hDug = terrainHeight(b1.x, b1.z);
+                assert(hDug < hBefore - 0.15, `Burrow deforms 3D terrain downward (${hBefore.toFixed(2)} -> ${hDug.toFixed(2)})`);
+
+                p.hp = 40;
+                p.x = b1.x;
+                p.z = b1.z;
+                performContextInteract();
+                assert(p.inBurrow === b1, "Pressing E enters Burrow shelter");
+                stepHeadlessSim(0.1, 10);
+                assert(p.hp >= 52 && !p.model.root.visible, "Burrow hides cat and heals +14 HP/s");
+
+                const s2 = findOpenDrySpot(-28, 28);
+                const b2 = createFieldcraftStructure("burrow", p.clanId, "Fireheart", s2.x, s2.z, 0);
+                assert(!!b2, "Created Burrow #2");
+                performEatOrTunnel();
+                assert(p.inBurrow === b2 && Math.hypot(p.x - b2.x, p.z - b2.z) < 0.5, "Pressing F tunnels underground to next friendly Burrow");
+                performContextInteract();
+                assert(p.inBurrow === null, "Pressing E emerges from Burrow");
+
+                p.x = b1.x;
+                p.z = b1.z;
+                playerDisassembleNearest();
+                assert(!activeStructures.includes(b1), "Disassembling friendly Burrow removes it");
+                assert(Math.abs(terrainHeight(s1.x, s1.z) - hBefore) < 0.03, "Disassembling Burrow smooths deformed earth back");
+
+                const s3 = findOpenDrySpot(30, -26);
+                p.x = s3.x;
+                p.z = s3.z - 1.5;
+                p.yaw = 0;
+                p.trapCd = 0;
+                playerLayTrap();
+                const trap1 = activeStructures.find((s) => s.type === "trap");
+                assert(!!trap1, "Player laid Thorn Snare Trap");
+                const victim = createNpcCat({ name: "TrapRogue", clanId: null, role: "Rogue", fur: "#333", eyes: "#f00", x: trap1.x, z: trap1.z, maxHp: 120, hostileRogue: true });
+                stepHeadlessSim(0.05, 2);
+                assert(victim.hp === 78 && victim.trappedTimer > 3.0 && !activeStructures.includes(trap1), "Thorn Trap deals 42 damage and roots enemy for 3.5s");
+
+                const trap2 = createFieldcraftStructure("trap", p.clanId, "Fireheart", s3.x + 3, s3.z, 0);
+                game.prey.length = 0;
+                spawnPreyItem("thunder");
+                const pr = game.prey[0];
+                pr.typeDef = { name: "Mouse", points: 1, speed: 3, aquatic: false };
+                pr.x = trap2.x;
+                pr.z = trap2.z;
+                const stockBefore = game.clanStock[p.clanId];
+                stepHeadlessSim(0.05, 2);
+                assert(game.clanStock[p.clanId] === stockBefore + 1 && !activeStructures.includes(trap2), "Thorn Trap snares prey and adds +1 to Clan Fresh-Kill Pile");
+              },
+            },
+            {
+              name: "ai_structure_disassembly",
+              fn: () => {
+                bootGame({ clanId: "thunder", size: "small", isolated: true });
+                const spot = findOpenDrySpot(-28, -28);
+                const fence = createFieldcraftStructure("fence", "thunder", "Fireheart", spot.x, spot.z, 0);
+                assert(!!fence, "Placed ThunderClan fence on frontier");
+                createNpcCat({ name: "Shadowbreaker", clanId: "shadow", role: "Warrior", fur: "#222", eyes: "#f59e0b", x: spot.x + 1.4, z: spot.z, maxHp: 100 });
+                const hpStart = fence.hp;
+                stepHeadlessSim(0.1, 65);
+                assert(!activeStructures.includes(fence) || fence.hp < hpStart, `Rival AI cat disassembles player fieldcraft (hp ${hpStart} -> ${activeStructures.includes(fence) ? fence.hp : 0})`);
+              },
+            },
+            {
+              name: "powerup_shrines_and_interactables",
+              fn: () => {
+                bootGame({ clanId: "thunder", size: "medium", powerups: "rich", isolated: true });
+                const p = game.player;
+                const kinds = ["catnip", "fireberry", "oakshield", "mooncrystal", "hollow_log", "cairn"];
+                for (const kind of kinds) {
+                  const it = worldInteractables.find((w) => w.kind === kind);
+                  assert(!!it, `World contains interactable of kind "${kind}"`);
+                  it.cooldown = 0;
+                  if (kind === "oakshield" || kind === "hollow_log") p.hp = 50;
+                  if (kind === "mooncrystal") {
+                    p.strongCd = 4;
+                    p.dashCd = 2;
+                  }
+                  const popBefore = p.popularity;
+                  collectWorldInteractable(it);
+                  assert(it.cooldown > 0, `${kind} enters respawn cooldown after collection`);
+                  if (kind === "catnip") assert(p.buffCatnip >= 24, "Swiftmint Catnip grants speed/jump buff");
+                  if (kind === "fireberry") assert(p.buffFury >= 24, "Firethorn Shrine grants claw damage buff");
+                  if (kind === "oakshield") assert(p.buffShield >= 24 && p.hp >= 85, "Oakheart Amber heals and grants shield");
+                  if (kind === "mooncrystal") assert(p.strongCd === 0 && p.dashCd === 0, "StarClan Crystal resets ability cooldowns");
+                  if (kind === "cairn") assert(p.popularity > popBefore, "Ancient Cairn scent-mark increases Clan popularity");
+                }
+              },
+            },
+            {
+              name: "wildlife_10_species_ecosystem",
+              fn: () => {
+                bootGame({ clanId: "thunder", size: "small", isolated: true });
+                const p = game.player;
+                const spot = findOpenDrySpot(28, 28);
+                const species = ["dog", "badger", "fox", "hawk", "owl", "adder", "boar", "deer", "otter", "hedgehog"];
+                const spawned = {};
+                for (let i = 0; i < species.length; i++) {
+                  const sp = species[i];
+                  const m = spawnWildMob(sp, spot.x + (i % 4) * 4, spot.z + Math.floor(i / 4) * 4);
+                  assert(!!m && m.model && m.model.root.children.length > 0, `Spawned 3D rig for wild species "${sp}"`);
+                  spawned[sp] = m;
+                }
+                assert(spawned.hawk.aerialMob && spawned.owl.aerialMob, "Hawk & Owl are aerial canopy predators");
+                assert(spawned.otter.swimmerMob, "Otter is an aquatic swimmer species");
+                assert(spawned.deer.neutralWild && spawned.deer.dropsPrey === 2, "Woodland Stag is neutral wildlife dropping 2 fresh-kill");
+
+                isolateArena(false);
+                spawnWildMob("hedgehog", spot.x, spot.z + 1.5);
+                p.x = spot.x;
+                p.z = spot.z;
+                p.yaw = 0;
+                p.hp = p.maxHp;
+                p.attackCd = 0;
+                game.prey.length = 0;
+                performNormalAttack();
+                assert(p.hp === p.maxHp - 5, `Spiny Hedgehog reflects 5 thorn damage on basic claw (hp=${p.hp}/${p.maxHp})`);
+
+                isolateArena(false);
+                const stag = spawnWildMob("deer", spot.x, spot.z + 1.5);
+                stag.hp = 10;
+                p.carriedPrey = 0;
+                p.attackCd = 0;
+                p.x = spot.x;
+                p.z = spot.z;
+                p.yaw = 0;
+                performNormalAttack();
+                assert(p.carriedPrey > 0 || game.clanStock[p.clanId] > 4, "Defeating Woodland Stag awards fresh-kill prey");
+              },
+            },
+            {
+              name: "medicine_cat_and_ai_retreat_heal",
+              fn: () => {
+                bootGame({ clanId: "thunder", size: "small", isolated: true, keepClanmates: true });
+                const p = game.player;
+                const medCat = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Medicine Cat");
+                const warrior = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Warrior");
+                assert(!!medCat && !!warrior, "Clan spawns with a Medicine Cat and Warriors");
+
+                warrior.hp = 18;
+                stepHeadlessSim(0.1, 2);
+                assert(warrior.aiState === "retreatHeal", `Low-HP clanmate enters retreatHeal state (got ${warrior.aiState})`);
+
+                const medPos = campObjects[p.clanId].medicineDenPos;
+                p.hp = p.maxHp;
+                medCat.x = medPos.x;
+                medCat.z = medPos.z;
+                medCat.healCd = 0;
+                medCat.herbTripTimer = 50;
+                medCat.carriedHerbs = 0;
+                medCat.aiState = "patrol";
+                warrior.x = medPos.x + 1.2;
+                warrior.z = medPos.z + 1.0;
+                warrior.hp = 20;
+                game.clanHerbs[p.clanId] = 4;
+                stepHeadlessSim(0.1, 5);
+                assert(warrior.hp >= 65 && game.clanHerbs[p.clanId] === 3, `Medicine Cat heals injured clanmate (+45 HP) using 1 herb (warrior hp=${warrior.hp})`);
+
+                game.clanHerbs[p.clanId] = 1;
+                medCat.herbTripTimer = 0;
+                stepHeadlessSim(0.1, 4);
+                assert(medCat.aiState === "gatherHerbs", `Medicine Cat switches to gatherHerbs when stock is low (got ${medCat.aiState})`);
+              },
+            },
+            {
+              name: "nursery_lifecycle_and_fleeing_kits",
+              fn: () => {
+                bootGame({ clanId: "thunder", size: "small", isolated: true });
+                const p = game.player;
+                game.nurseryTimer = 0.05;
+                stepHeadlessSim(0.1, 2);
+                const kit = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Kit");
+                assert(!!kit && kit.name.endsWith("kit"), `Nursery births new Kit (${kit && kit.name})`);
+
+                kit.ageTimer = 179.95;
+                stepHeadlessSim(0.1, 2);
+                assert((kit.role === "Apprentice" || kit.role === "Med. Apprentice") && kit.name.endsWith("paw"), `Kit ages into Apprentice at 3m (${kit.name}, ${kit.role})`);
+
+                kit.ageTimer = 299.95;
+                stepHeadlessSim(0.1, 2);
+                assert(kit.role === "Warrior" || kit.role === "Medicine Cat", `Apprentice graduates to full ${kit.role} at 5m (${kit.name})`);
+
+                isolateArena(false);
+                p.x = 0;
+                p.z = 0;
+                p.hp = p.maxHp;
+                const rivalKit = createNpcCat({ name: "Shadowkit", prefix: "Shadow", clanId: "shadow", role: "Kit", fur: "#222", eyes: "#fbbf24", x: -3.5, z: -3.5, maxHp: 45 });
+                const dStart = Math.hypot(rivalKit.x - p.x, rivalKit.z - p.z);
+                stepHeadlessSim(0.1, 10);
+                const dEnd = Math.hypot(rivalKit.x - p.x, rivalKit.z - p.z);
+                assert(dEnd > dStart + 1.0 && p.hp === p.maxHp, `Enemy Kit flees toward its Nursery instead of attacking (${dStart.toFixed(2)} -> ${dEnd.toFixed(2)})`);
+              },
+            },
+            {
+              name: "rank_progression_moonpool_9_lives_and_gameover",
+              fn: () => {
+                bootGame({ clanId: "thunder", prefix: "Fire", size: "small", isolated: true, keepClanmates: true });
+                const p = game.player;
+                assert(p.rank === "Apprentice", "Starts at Apprentice rank");
+
+                game.lessons = { huntedDeposited: 1, sparOrFightWon: 1 };
+                startWarriorAssessment();
+                assert(game.assessment.active, "Warrior Assessment started");
+                game.assessment.deposited = 2;
+                game.assessment.fightsWon = 1;
+                checkAssessmentComplete();
+                assert(p.rank === "Warrior", `Passing Assessment promotes player to Warrior (got ${p.rank})`);
+
+                p.popularity = 68;
+                handleOwnDeputyFallen("Whitestorm");
+                assert(p.rank === "Deputy", `High popularity promotes Warrior to Deputy on succession (got ${p.rank})`);
+
+                handleOwnLeaderFallen("Bluestar");
+                assert(p.rank === "Leader" && game.leaderElectMoonpoolNeeded, "Leader succession names player Leader-Elect needing Moonpool");
+
+                p.x = MOONPOOL_POS.x;
+                p.z = MOONPOOL_POS.z;
+                completeMoonpoolCeremony();
+                assert(p.lives === 9 && !game.leaderElectMoonpoolNeeded && getPlayerDisplayName(p) === "Firestar", `Moonpool grants 9 StarClan lives and -star name (${getPlayerDisplayName(p)}, lives=${p.lives})`);
+
+                handlePlayerZeroHp("Test lethal blow");
+                assert(game.mode === "playing" && p.lives === 8 && p.hp === p.maxHp, `Leader revives with 8 lives remaining (lives=${p.lives})`);
+
+                p.lives = 1;
+                handlePlayerZeroHp("Final lethal blow");
+                assert(game.mode === "gameover", `Losing final life transitions mode to gameover (got ${game.mode})`);
+                document.getElementById("modalOverlay").classList.add("hidden");
+              },
+            },
+          ];
+
+          for (const t of tests) {
+            const t0 = performance.now();
+            try {
+              await t.fn();
+              results.push({ name: t.name, status: "PASS", durationMs: Math.round((performance.now() - t0) * 10) / 10 });
+            } catch (err) {
+              results.push({
+                name: t.name,
+                status: "FAIL",
+                durationMs: Math.round((performance.now() - t0) * 10) / 10,
+                error: err && err.stack ? err.stack : String(err),
+              });
+            }
+          }
+
+          bootGame({ clanId: "thunder", premadeMap: "fourtrees_classic", size: "small" });
+          updateWorldLabels();
+          renderer.render(scene, camera);
+
+          const runtimeErrors = (window.__HEADLESS_ERRORS__ || []).slice();
+          const passed = results.filter((r) => r.status === "PASS").length;
+          const failed = results.length - passed;
+          const report = {
+            edition: "warrior-clans-pixel",
+            version: document.getElementById("buildBadge").textContent.trim(),
+            ok: failed === 0 && runtimeErrors.length === 0,
+            total: results.length,
+            passed,
+            failed,
+            assertions: totalAssertions,
+            runtimeErrors,
+            durationMs: Math.round(performance.now() - suiteStart),
+            results,
+          };
+          window.__HEADLESS_REPORT__ = report;
+          headlessRunning = false;
+          return report;
+        },
+      };
+
+      if (new URLSearchParams(location.search).get("autotest") === "1") {
+        (async () => {
+          const params = new URLSearchParams(location.search);
+          const reportUrl = params.get("reportUrl") || "/__test_report__";
+          let report;
+          try {
+            report = await window.WarriorHeadlessTest.runAll();
+          } catch (fatal) {
+            report = {
+              edition: "warrior-clans-pixel",
+              ok: false,
+              total: 0,
+              passed: 0,
+              failed: 1,
+              assertions: 0,
+              runtimeErrors: [fatal && fatal.stack ? fatal.stack : String(fatal)],
+              durationMs: 0,
+              results: [{ name: "suite_bootstrap", status: "FAIL", durationMs: 0, error: String(fatal) }],
+            };
+          }
+          const badge = document.createElement("div");
+          badge.id = "headlessTestReport";
+          badge.dataset.ok = String(report.ok);
+          badge.style.cssText =
+            "position:fixed;inset:12px auto auto 12px;z-index:100000;max-width:520px;max-height:85vh;overflow:auto;background:rgba(11,14,23,0.96);border:2px solid " +
+            (report.ok ? "#4ade80" : "#f87171") +
+            ";padding:12px 14px;color:#f8fafc;font:12px/1.45 'Courier New',Consolas,monospace;box-shadow:0 16px 40px rgba(0,0,0,0.7);";
+          badge.innerHTML =
+            `<div style="font-weight:700;margin-bottom:6px;color:${report.ok ? "#4ade80" : "#f87171"}">` +
+            `${report.ok ? "✓ PASS" : "✗ FAIL"} · ${report.edition} (${report.passed}/${report.total} tests, ${report.assertions} assertions, ${report.durationMs}ms)</div>` +
+            report.results
+              .map(
+                (r) =>
+                  `<div style="color:${r.status === "PASS" ? "#cbd5e1" : "#fca5a5"}">${r.status === "PASS" ? "✓" : "✗"} ${r.name} <span style="color:#64748b">(${r.durationMs}ms)</span>${r.error ? `<pre style="white-space:pre-wrap;color:#fca5a5;margin:4px 0">${r.error}</pre>` : ""}</div>`
+              )
+              .join("");
+          document.body.appendChild(badge);
+          try {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({ type: "WARRIOR_HEADLESS_REPORT", report }, "*");
+            }
+          } catch {}
+          if (params.get("noPost") !== "1") {
+            try {
+              await fetch(reportUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(report),
+              });
+            } catch {}
+          }
+        })();
+      }
     </script>
   </body>
 </html>

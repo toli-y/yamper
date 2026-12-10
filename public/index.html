@@ -366,7 +366,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 10:22</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 10:32</div>
     <main>
       <header>
         <div class="eyebrow">Three.js Arcade</div>
@@ -376,8 +376,9 @@
         </p>
         <div class="header-meta">
           <p class="byline">Made by <strong>Rama Yevtushenko</strong></p>
-          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-10 10:22</button>
+          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-10 10:32</button>
           <a class="rn-chip" href="gameplay_ideas.html" style="text-decoration:none">💡 Warrior Clans: 10 Gameplay Ideas</a>
+          <a class="rn-chip" href="warrior-clans-tests/index.html" style="text-decoration:none">🧪 Warrior Clans: Headless Tests</a>
         </div>
       </header>
       <section class="grid" aria-label="Projects">
@@ -430,6 +431,13 @@
           </div>
           <a class="play-link" href="pac-man/index.html">Play <span aria-hidden="true">→</span></a>
         </article>
+        <article class="card">
+          <div>
+            <h2>Warrior Clans · Headless Tests</h2>
+            <p>Deterministic headless simulation runner verifying 16 mechanics &amp; gameplay suites (48 tests) across Standard, Pixel, and Realistic Editions.</p>
+          </div>
+          <a class="play-link" href="warrior-clans-tests/index.html">Run Suite <span aria-hidden="true">→</span></a>
+        </article>
       </section>
     </main>
 
@@ -450,9 +458,17 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-10 10:22";
+        const CURRENT_VERSION = "2026-12-10 10:32";
         const STORAGE_KEY = "yamper:hub:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-10 10:32",
+            title: "Warrior Clans · Headless Mechanics & Gameplay Test Suite",
+            items: [
+              "Added deterministic in-engine headless simulation suites (window.WarriorHeadlessTest & ?autotest=1) across Standard, Pixel, and Realistic Editions (48 tests covering maps, rules, collisions, combat, hunting, tree parkour, fieldcraft, AI, shrines, 10 wildlife species, Medicine Cat, Nursery, and 9-lived leadership).",
+              "Added standalone PowerShell + Headless Chrome CLI test runner (scripts/test-headless.ps1) and browser test dashboard (warrior-clans-tests/index.html).",
+            ],
+          },
           {
             version: "2026-12-10 10:22",
             title: "Warrior Clans · 5 Premade Maps & Richly Detailed 3D World Objects",

@@ -115,3 +115,14 @@ Every game landing page (and the hub) must keep an ordered `RELEASE_NOTES` array
 
 - **Show until acknowledged** — compare each entry's `version` against the user's last acknowledged timestamp stored in `localStorage` (e.g. `yamper:<slug>:ackVersion`). If there are unacknowledged entries (`!ackVersion || entry.version > ackVersion`), automatically display the Release Notes modal/panel until the user clicks **Acknowledge**.
 - **Only new features after acknowledgment** — once the user acknowledges a version, store the latest `YYYY-MM-DD HH:MM` version in `localStorage`. On future iterations, append a new entry to `RELEASE_NOTES` with the new timestamp version so returning users are automatically shown **only** the new features added after their last acknowledged version (`entry.version > ackVersion`).
+
+## Headless mechanics & gameplay testing
+
+Games expose an in-engine deterministic headless simulation & mechanics test harness (`window.WarriorHeadlessTest` and `?autotest=1`) that steps the real simulation loop (`stepSim(dt, steps)`) synchronously without relying on wall-clock timers or adding Node/`package.json`/bundlers:
+
+- **CLI headless runner (Windows PowerShell 5.1 + Headless Chrome/Edge):**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\scripts\test-headless.ps1
+  ```
+  Starts an ephemeral local loopback HTTP server over `public/`, launches headless Chromium against `?autotest=1` for each edition (`warrior-clans`, `warrior-clans-pixel`, `warrior-clans-realistic`), verifies all assertions and zero runtime/console errors, and exits `0` on 100% pass (`1` on any failure). Filter a single edition with `-Edition warrior-clans` or export JSON results with `-JsonOut report.json`.
+- **Browser headless runner dashboard:** open `public/warrior-clans-tests/index.html` (or `/warrior-clans-tests/` on Cloudflare) to execute all 48 headless tests across all three editions inside hidden iframes via `postMessage`.
