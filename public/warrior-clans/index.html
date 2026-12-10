@@ -843,7 +843,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v6 2026-12-09 08:12</div>
+    <div class="build-badge" aria-hidden="true">v7 2026-12-09 20:24</div>
     <a class="back-pill" href="../index.html">← All projects</a>
 
     <canvas id="scene"></canvas>
@@ -1464,10 +1464,11 @@
         const stoneMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
         const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.88 });
 
+        const cCoord = MAP_SIZE_PRESETS[mapConfig.size].campCoord;
         const bridgeDefs = [
           { x: riverCenterX(-4), z: -4, axis: "x", label: "Fourtrees Ford" },
-          { x: riverCenterX(54), z: 54, axis: "x", label: "River Crossing" },
-          { x: -54, z: riverCenterZ(-54), axis: "z", label: "Stepping Stones" },
+          { x: riverCenterX(cCoord), z: cCoord, axis: "x", label: "River Crossing" },
+          { x: -cCoord, z: riverCenterZ(-cCoord), axis: "z", label: "Stepping Stones" },
         ];
 
         for (const b of bridgeDefs) {
@@ -2193,27 +2194,148 @@
         tailPivot.add(tailMesh);
         bodyPivot.add(tailPivot);
 
+        const heldHerb = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.18, 0),
+          new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 0.45 })
+        );
+        heldHerb.position.set(0, -0.17, 0.42);
+        heldHerb.visible = false;
+        headGrp.add(heldHerb);
+
         root.scale.setScalar(scale);
-        return { root, bodyPivot, headGrp, legs, tailPivot, heldPrey, furMat, eyeMat };
+        return { root, bodyPivot, headGrp, legs, tailPivot, heldPrey, heldHerb, furMat, eyeMat };
       }
 
       function createPreyMesh(typeDef) {
         const g = new THREE.Group();
-        const mat = new THREE.MeshStandardMaterial({ color: typeDef.color, roughness: 0.75 });
-        if (typeDef.aquatic) {
-          const body = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 7), mat);
+        const mat = new THREE.MeshStandardMaterial({ color: typeDef.color, roughness: 0.72 });
+        const darkEye = new THREE.MeshBasicMaterial({ color: 0x111827 });
+        const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6 });
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });
+        const nm = (typeDef.name || "").toLowerCase();
+
+        if (typeDef.aquatic || nm.includes("trout")) {
+          // Streamlined Silver Trout with dorsal & V-tail fin
+          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.38, 6, 10), mat);
           body.rotation.x = Math.PI / 2;
-          body.position.y = 0.12;
+          body.scale.set(0.65, 1.0, 1.15);
+          body.position.y = 0.1;
           g.add(body);
-        } else {
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 7), mat);
-          body.scale.set(0.85, 0.78, 1.35);
-          body.position.y = 0.15;
+          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.24, 4), mat);
+          tail.rotation.x = Math.PI / 2;
+          tail.scale.set(0.25, 1, 1);
+          tail.position.set(0, 0.1, -0.32);
+          g.add(tail);
+          const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 4), mat);
+          dorsal.scale.set(0.25, 1, 1);
+          dorsal.position.set(0, 0.22, -0.02);
+          g.add(dorsal);
+        } else if (nm.includes("rabbit") || nm.includes("hare")) {
+          // Plump Rabbit with tall upright ears & white cotton tail!
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.21, 9, 8), mat);
+          body.scale.set(0.88, 0.85, 1.25);
+          body.position.set(0, 0.18, 0);
           body.castShadow = true;
           g.add(body);
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 7, 6), mat);
-          head.position.set(0, 0.2, 0.24);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 7), mat);
+          head.position.set(0, 0.28, 0.22);
           g.add(head);
+          for (const s of [-1, 1]) {
+            const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.22, 4, 6), mat);
+            ear.position.set(s * 0.065, 0.48, 0.18);
+            ear.rotation.x = -0.18;
+            ear.rotation.z = -s * 0.15;
+            g.add(ear);
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 5, 5), darkEye);
+            eye.position.set(s * 0.08, 0.31, 0.31);
+            g.add(eye);
+          }
+          const cottontail = new THREE.Mesh(new THREE.SphereGeometry(0.095, 7, 6), whiteMat);
+          cottontail.position.set(0, 0.18, -0.26);
+          g.add(cottontail);
+        } else if (nm.includes("squirrel")) {
+          // Red Squirrel with big upright fluffy curled tail!
+          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.26, 6, 8), mat);
+          body.rotation.x = Math.PI / 2;
+          body.position.set(0, 0.14, 0);
+          body.castShadow = true;
+          g.add(body);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 7), mat);
+          head.position.set(0, 0.23, 0.22);
+          g.add(head);
+          for (const s of [-1, 1]) {
+            const ear = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.09, 5), mat);
+            ear.position.set(s * 0.065, 0.34, 0.2);
+            g.add(ear);
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 5, 5), darkEye);
+            eye.position.set(s * 0.07, 0.25, 0.3);
+            g.add(eye);
+          }
+          const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.34, 6, 8), mat);
+          tail.position.set(0, 0.34, -0.22);
+          tail.rotation.x = 0.35;
+          g.add(tail);
+        } else if (nm.includes("frog")) {
+          // Marsh Frog with bulging top eyes & folded hind legs
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.19, 8, 7), mat);
+          body.scale.set(1.1, 0.65, 1.15);
+          body.position.set(0, 0.12, 0);
+          g.add(body);
+          for (const s of [-1, 1]) {
+            const eyeBump = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), whiteMat);
+            eyeBump.position.set(s * 0.085, 0.24, 0.12);
+            g.add(eyeBump);
+            const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.028, 5, 5), darkEye);
+            pupil.position.set(s * 0.088, 0.25, 0.16);
+            g.add(pupil);
+            const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.14, 4, 6), mat);
+            leg.rotation.x = Math.PI / 2;
+            leg.position.set(s * 0.17, 0.08, -0.08);
+            g.add(leg);
+          }
+        } else if (nm.includes("pipit") || nm.includes("bird")) {
+          // Meadow Pipit with wings & yellow beak
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 7), mat);
+          body.scale.set(0.85, 0.85, 1.35);
+          body.position.set(0, 0.18, 0);
+          g.add(body);
+          const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 5), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+          beak.rotation.x = Math.PI / 2;
+          beak.position.set(0, 0.2, 0.22);
+          g.add(beak);
+          for (const s of [-1, 1]) {
+            const wing = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 0.16), mat);
+            wing.position.set(s * 0.16, 0.2, -0.02);
+            wing.rotation.z = s * 0.22;
+            g.add(wing);
+          }
+        } else {
+          // Wood Mouse / Vole with round ears, pink nose & long thin tail!
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 7), mat);
+          body.scale.set(0.85, 0.78, 1.28);
+          body.position.set(0, 0.13, 0);
+          body.castShadow = true;
+          g.add(body);
+          const head = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 7), mat);
+          head.rotation.x = Math.PI / 2;
+          head.position.set(0, 0.15, 0.22);
+          g.add(head);
+          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 5, 5), pinkMat);
+          nose.position.set(0, 0.15, 0.33);
+          g.add(nose);
+          for (const s of [-1, 1]) {
+            const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 8), pinkMat);
+            ear.rotation.x = Math.PI / 2;
+            ear.position.set(s * 0.085, 0.24, 0.15);
+            g.add(ear);
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 5, 5), darkEye);
+            eye.position.set(s * 0.055, 0.18, 0.24);
+            g.add(eye);
+          }
+          const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.022, 0.42, 5), pinkMat);
+          tail.rotation.x = Math.PI / 2 + 0.18;
+          tail.position.set(0, 0.1, -0.32);
+          g.add(tail);
         }
         g.scale.setScalar(typeDef.scale || 1);
         return g;
@@ -3531,11 +3653,12 @@
           }, 22000);
         }
 
-        // Keep rogue population alive
+        // Keep rogue population alive (slower 65s respawn so clearing rogues feels rewarding!)
         if (npc.hostileRogue && !npc.isWildMob && game.mode === "playing" && p) {
           setTimeout(() => {
-            if (game.mode === "playing") spawnRogueNearClan(p.clanId);
-          }, 9000);
+            const curRogues = game.npcs.filter((n) => n.hostileRogue && !n.isWildMob).length;
+            if (game.mode === "playing" && curRogues < 3) spawnRogueNearClan(p.clanId);
+          }, 65000);
         }
       }
 
@@ -4300,7 +4423,7 @@
           banner.textContent =
             !game.assessment.active && game.lessons.huntedDeposited >= 1 && game.lessons.sparOrFightWon >= 1
               ? `🌟 Press E — Start Warrior Assessment with ${mentor.name}`
-              : `Press E — Ask ${mentor.name} for Tip · Press Space to Spar`;
+              : `Press E — Ask ${mentor.name} for Tip · Click/1 to Spar`;
           banner.classList.remove("hidden");
         } else {
           banner.classList.add("hidden");
@@ -4310,7 +4433,8 @@
       function updatePrey(dt) {
         const p = game.player;
         const playerStalking = p && keys["shift"];
-        const spookDist = (playerStalking ? 3.4 : 7.2) * (p && p.specialty === "hunter" ? 0.5 : 1.0);
+        const spookDist = (playerStalking ? 4.6 : 11.5) * (p && p.specialty === "hunter" ? 0.55 : 1.0);
+        const bound = WORLD_HALF - 6;
 
         for (const pr of game.prey) {
           pr.hopTimer -= dt;
@@ -4320,22 +4444,27 @@
             fleeX = pr.x - p.x;
             fleeZ = pr.z - p.z;
           }
+          let fleeing = false;
           if (fleeX !== 0 || fleeZ !== 0) {
-            const a = Math.atan2(fleeX, fleeZ);
+            fleeing = true;
+            // Evasive zig-zag juke away from the hunter!
+            const a = Math.atan2(fleeX, fleeZ) + Math.sin(game.time * 5 + pr.x) * 0.35;
             pr.yaw = a;
-            const spd = 4.6;
-            const nx = THREE.MathUtils.clamp(pr.x + Math.sin(a) * spd * dt, -86, 86);
-            const nz = THREE.MathUtils.clamp(pr.z + Math.cos(a) * spd * dt, -86, 86);
+            const spd = 8.2;
+            const nx = THREE.MathUtils.clamp(pr.x + Math.sin(a) * spd * dt, -bound, bound);
+            const nz = THREE.MathUtils.clamp(pr.z + Math.cos(a) * spd * dt, -bound, bound);
             if (pr.typeDef.aquatic === isWaterAt(nx, nz)) {
               pr.x = nx;
               pr.z = nz;
+            } else {
+              pr.yaw += 1.4;
             }
           } else if (pr.hopTimer <= 0) {
             pr.hopTimer = 1.2 + Math.random() * 2.4;
             pr.yaw += (Math.random() - 0.5) * 2.2;
           } else {
-            const nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 1.4 * dt, -86, 86);
-            const nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 1.4 * dt, -86, 86);
+            const nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 1.8 * dt, -bound, bound);
+            const nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 1.8 * dt, -bound, bound);
             if (pr.typeDef.aquatic === isWaterAt(nx, nz)) {
               pr.x = nx;
               pr.z = nz;
@@ -4343,7 +4472,8 @@
               pr.yaw += Math.PI * 0.7;
             }
           }
-          const y = pr.typeDef.aquatic ? -0.06 : terrainHeight(pr.x, pr.z) + Math.abs(Math.sin(game.time * 7 + pr.x)) * 0.08;
+          const hopH = fleeing ? Math.abs(Math.sin(game.time * 15 + pr.x)) * 0.24 : Math.abs(Math.sin(game.time * 7 + pr.x)) * 0.08;
+          const y = pr.typeDef.aquatic ? -0.06 : terrainHeight(pr.x, pr.z) + hopH;
           pr.mesh.position.set(pr.x, y, pr.z);
           pr.mesh.rotation.y = pr.yaw;
         }
@@ -4366,7 +4496,15 @@
 
           const truceHere = game.gathering.active && Math.hypot(npc.x, npc.z) < 14.5 && !npc.hostileRogue;
 
-          if (!truceHere && npc.role !== "Mentor") {
+          // Smart AI Retreat: Injured Clan cats (<35% HP) flee combat to their Medicine Cat for healing!
+          const isClanCat = !!clan && !npc.hostileRogue && npc.role !== "Kit" && npc.role !== "Medicine Cat" && npc.role !== "Med. Apprentice";
+          if (isClanCat && npc.hp < npc.maxHp * 0.35) {
+            npc.aiState = "retreatHeal";
+          } else if (npc.aiState === "retreatHeal" && npc.hp >= npc.maxHp * 0.78) {
+            npc.aiState = "patrol";
+          }
+
+          if (!truceHere && npc.role !== "Mentor" && npc.role !== "Kit" && npc.role !== "Medicine Cat" && npc.role !== "Med. Apprentice" && npc.aiState !== "retreatHeal") {
             // Check player as target if hostile to player
             if (p && npc.clanId !== p.clanId) {
               // Rival clan cats attack if player trespasses in their territory or gets very close, or rogues always attack
@@ -4395,7 +4533,18 @@
           let moveGoalX = npc.targetX;
           let moveGoalZ = npc.targetZ;
 
-          if (enemyTarget && npc.carriedPrey === 0) {
+          if (npc.aiState === "retreatHeal" && clan) {
+            // Flee rapidly to Clan Medicine Cat / Medicine Den to get healed!
+            const medCat = game.npcs.find((m) => m.clanId === clan.id && (m.role === "Medicine Cat" || m.role === "Med. Apprentice"));
+            const medPos = medCat ? { x: medCat.x, z: medCat.z } : campObjects[clan.id].medicineDenPos;
+            moveGoalX = medPos.x;
+            moveGoalZ = medPos.z;
+            speed *= 1.25;
+            if (Math.hypot(npc.x - campObjects[clan.id].medicineDenPos.x, npc.z - campObjects[clan.id].medicineDenPos.z) < 4.5) {
+              npc.hp = Math.min(npc.maxHp, npc.hp + dt * 5);
+              updateNpcLabel(npc);
+            }
+          } else if (enemyTarget && npc.carriedPrey === 0) {
             // Pack coordination: alert nearby packmates to rally on the same cat!
             if (npc.packId) {
               for (const mate of game.npcs) {
@@ -4505,11 +4654,11 @@
               if (Math.hypot(npc.x - medPos.x, npc.z - medPos.z) < 2.8) {
                 game.clanHerbs[clan.id] += npc.carriedHerbs;
                 npc.carriedHerbs = 0;
-                npc.model.heldPrey.visible = false;
+                if (npc.model.heldHerb) npc.model.heldHerb.visible = false;
                 npc.aiState = "patrol";
-                npc.herbTripTimer = 32 + Math.random() * 18;
+                npc.herbTripTimer = 38 + Math.random() * 18;
                 if (p && clan.id === p.clanId) {
-                  spawnFloatingText(medPos.x, 1.8, medPos.z, `🌿 +2 Herbs (${game.clanHerbs[clan.id]})`, "#4ade80");
+                  spawnFloatingText(medPos.x, 1.8, medPos.z, `🌿 +3 Herbs (${game.clanHerbs[clan.id]})`, "#4ade80");
                 }
               }
             } else if (npc.aiState === "gatherHerbs" || game.clanHerbs[clan.id] < 2 || npc.herbTripTimer <= 0) {
@@ -4520,19 +4669,24 @@
               }
               moveGoalX = npc.targetX;
               moveGoalZ = npc.targetZ;
-              if (Math.hypot(npc.x - moveGoalX, npc.z - moveGoalZ) < 2.6) {
-                npc.carriedHerbs = 2;
-                npc.model.heldPrey.visible = true;
-                spawnBurstFX(npc.x, terrainHeight(npc.x, npc.z) + 0.5, npc.z, 0x4ade80, 8);
+              if (Math.hypot(npc.x - moveGoalX, npc.z - moveGoalZ) < 2.8) {
+                npc.carriedHerbs = 3;
+                if (npc.model.heldHerb) npc.model.heldHerb.visible = true;
+                spawnBurstFX(npc.x, terrainHeight(npc.x, npc.z) + 0.5, npc.z, 0x4ade80, 10);
               }
             } else {
-              // Look for injured clanmate (or player!) to heal
+              // Walk around camp & heal injured clanmates OR the player if nearby!
               let patient = null;
-              if (p && p.clanId === clan.id && p.hp < p.maxHp * 0.88 && Math.hypot(p.x - clan.camp.x, p.z - clan.camp.z) < 28) {
+              if (
+                p &&
+                p.clanId === clan.id &&
+                p.hp < p.maxHp * 0.92 &&
+                (Math.hypot(p.x - clan.camp.x, p.z - clan.camp.z) < 34 || Math.hypot(p.x - npc.x, p.z - npc.z) < 18)
+              ) {
                 patient = { isPlayer: true, ref: p, x: p.x, z: p.z };
               } else {
                 for (const mate of game.npcs) {
-                  if (mate.clanId === clan.id && mate !== npc && mate.hp < mate.maxHp * 0.85 && Math.hypot(mate.x - clan.camp.x, mate.z - clan.camp.z) < 28) {
+                  if (mate.clanId === clan.id && mate !== npc && mate.hp < mate.maxHp * 0.88 && Math.hypot(mate.x - clan.camp.x, mate.z - clan.camp.z) < 32) {
                     patient = { isPlayer: false, ref: mate, x: mate.x, z: mate.z };
                     break;
                   }
@@ -4541,8 +4695,9 @@
               if (patient && game.clanHerbs[clan.id] > 0) {
                 moveGoalX = patient.x;
                 moveGoalZ = patient.z;
-                if (Math.hypot(npc.x - patient.x, npc.z - patient.z) < 2.5 && npc.healCd <= 0) {
-                  npc.healCd = 4.5;
+                speed = 7.8;
+                if (Math.hypot(npc.x - patient.x, npc.z - patient.z) < 2.8 && npc.healCd <= 0) {
+                  npc.healCd = 4.0;
                   game.clanHerbs[clan.id] -= 1;
                   patient.ref.hp = Math.min(patient.ref.maxHp, patient.ref.hp + 45);
                   spawnBurstFX(patient.x, terrainHeight(patient.x, patient.z) + 0.8, patient.z, 0x4ade80, 14);
@@ -4551,21 +4706,49 @@
                   else updateNpcLabel(patient.ref);
                 }
               } else {
-                moveGoalX = medPos.x + Math.sin(game.time * 0.5 + i) * 2.2;
-                moveGoalZ = medPos.z + Math.cos(game.time * 0.5 + i) * 2.2;
+                // Patrol gently around camp dens (Medicine Den -> Warriors Den -> Apprentice Den -> Nursery)
+                if (npc.stateTimer <= 0) {
+                  npc.stateTimer = 4 + Math.random() * 3;
+                  const co = campObjects[clan.id];
+                  const stops = [co.medicineDenPos, co.warriorsDenPos, co.apprenticeDenPos, co.nurseryDenPos, co.pilePos];
+                  const pick = stops[Math.floor(Math.random() * stops.length)];
+                  npc.targetX = pick.x + (Math.random() - 0.5) * 3;
+                  npc.targetZ = pick.z + (Math.random() - 0.5) * 3;
+                }
+                moveGoalX = npc.targetX;
+                moveGoalZ = npc.targetZ;
+                speed = 3.8;
               }
             }
           } else if (npc.role === "Kit" && clan) {
-            // Kits play happily around the Nursery
+            // Kits NEVER attack! If an enemy cat or wild mob comes near, they flee in panic toward their Nursery!
             const np = campObjects[clan.id].nurseryDenPos;
-            speed = 3.2;
-            if (npc.stateTimer <= 0) {
-              npc.stateTimer = 2 + Math.random() * 2.5;
-              npc.targetX = np.x + (Math.random() - 0.5) * 6.5;
-              npc.targetZ = np.z + (Math.random() - 0.5) * 6.5;
+            let threat = null;
+            if (p && p.clanId !== clan.id && Math.hypot(p.x - npc.x, p.z - npc.z) < 13) threat = p;
+            if (!threat) {
+              for (const other of game.npcs) {
+                if (other.clanId !== clan.id && Math.hypot(other.x - npc.x, other.z - npc.z) < 11) {
+                  threat = other;
+                  break;
+                }
+              }
             }
-            moveGoalX = npc.targetX;
-            moveGoalZ = npc.targetZ;
+            if (threat) {
+              // Flee away from threat & back toward Nursery
+              const awayA = Math.atan2(npc.x - threat.x, npc.z - threat.z);
+              moveGoalX = (np.x + (npc.x + Math.sin(awayA) * 8)) * 0.5;
+              moveGoalZ = (np.z + (npc.z + Math.cos(awayA) * 8)) * 0.5;
+              speed = 7.4;
+            } else {
+              speed = 3.2;
+              if (npc.stateTimer <= 0) {
+                npc.stateTimer = 2 + Math.random() * 2.5;
+                npc.targetX = np.x + (Math.random() - 0.5) * 6.5;
+                npc.targetZ = np.z + (Math.random() - 0.5) * 6.5;
+              }
+              moveGoalX = npc.targetX;
+              moveGoalZ = npc.targetZ;
+            }
           } else {
             // Clanmates hunt prey & patrol territory!
             if (clan && npc.role === "Warrior") {
@@ -4617,8 +4800,9 @@
           let stepLen = 0;
           if (distGoal > 0.65) {
             npc.yaw = Math.atan2(dx, dz);
-            const nx = THREE.MathUtils.clamp(npc.x + (dx / distGoal) * speed * dt, -88, 88);
-            const nz = THREE.MathUtils.clamp(npc.z + (dz / distGoal) * speed * dt, -88, 88);
+            const npcBound = WORLD_HALF - 4;
+            const nx = THREE.MathUtils.clamp(npc.x + (dx / distGoal) * speed * dt, -npcBound, npcBound);
+            const nz = THREE.MathUtils.clamp(npc.z + (dz / distGoal) * speed * dt, -npcBound, npcBound);
             const deepWater = isWaterAt(nx, nz) && !isBridgeAt(nx, nz);
             if (!deepWater || npc.clanId === "river") {
               stepLen = Math.hypot(nx - npc.x, nz - npc.z);
@@ -4947,23 +5131,23 @@
         mctx.fillStyle = "#254d23";
         mctx.fillRect(W / 2, H / 2, W / 2, H / 2); // Thunder SE
 
-        // Rivers
+        // Rivers (scaled dynamically to WORLD_HALF)
         mctx.strokeStyle = "#1d84b5";
         mctx.lineWidth = 4;
         mctx.beginPath();
-        for (let z = -68; z <= 92; z += 6) {
+        for (let z = MOONPOOL_POS.z + 14; z <= WORLD_HALF; z += 6) {
           const px = toX(riverCenterX(z));
           const py = toY(z);
-          if (z === -68) mctx.moveTo(px, py);
+          if (z === MOONPOOL_POS.z + 14) mctx.moveTo(px, py);
           else mctx.lineTo(px, py);
         }
         mctx.stroke();
 
         mctx.beginPath();
-        for (let x = -92; x <= -14; x += 6) {
+        for (let x = -WORLD_HALF; x <= -14; x += 6) {
           const px = toX(x);
           const py = toY(riverCenterZ(x));
-          if (x === -92) mctx.moveTo(px, py);
+          if (x === -WORLD_HALF) mctx.moveTo(px, py);
           else mctx.lineTo(px, py);
         }
         mctx.stroke();

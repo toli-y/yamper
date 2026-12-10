@@ -829,7 +829,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" aria-hidden="true">v5 2026-12-09 08:12</div>
+    <div class="build-badge" aria-hidden="true">v6 2026-12-09 20:19</div>
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
       <button type="button" id="skyLightingBtn" class="sky-btn" title="Change natural sky lighting">
@@ -1588,10 +1588,11 @@
         // Natural Stone & Timber Bridges
         const stoneMat = new THREE.MeshStandardMaterial({ color: 0x7c8594, bumpMap: BARK_BUMP, bumpScale: 0.04, roughness: 0.82 });
         const timberMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24, bumpMap: BARK_BUMP, bumpScale: 0.06, roughness: 0.86 });
+        const cCoord = MAP_SIZE_PRESETS[mapConfig.size].campCoord;
         for (const b of [
           { x: riverCenterX(-4), z: -4, axis: "x" },
-          { x: riverCenterX(54), z: 54, axis: "x" },
-          { x: -54, z: riverCenterZ(-54), axis: "z" },
+          { x: riverCenterX(cCoord), z: cCoord, axis: "x" },
+          { x: -cCoord, z: riverCenterZ(-cCoord), axis: "z" },
         ]) {
           const grp = new THREE.Group();
           grp.position.set(b.x, 0, b.z);
@@ -2224,6 +2225,19 @@
         heldPrey.visible = false;
         headGrp.add(heldPrey);
 
+        // Held Healing Herbs in Jaws (for Medicine Cats)
+        const heldHerb = new THREE.Group();
+        const herbMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65 });
+        const herbLeafA = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.32, 6), herbMat);
+        herbLeafA.rotation.z = 1.25;
+        const herbLeafB = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 6), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.65 }));
+        herbLeafB.rotation.z = -1.1;
+        herbLeafB.position.set(0.02, 0.03, 0.02);
+        heldHerb.add(herbLeafA, herbLeafB);
+        heldHerb.position.set(0, -0.16, 0.35);
+        heldHerb.visible = false;
+        headGrp.add(heldHerb);
+
         // 4 Anatomically Tapered Legs + Rounded Paws
         const legs = [];
         for (const [lx, ly, lz] of [
@@ -2278,29 +2292,161 @@
         bodyPivot.add(tailPivot);
 
         root.scale.setScalar(scale);
-        return { root, bodyPivot, headGrp, legs, tailPivot, tailSegments, heldPrey, furMat, eyeMat };
+        return { root, bodyPivot, headGrp, legs, tailPivot, tailSegments, heldPrey, heldHerb, furMat, eyeMat };
       }
 
       function createPreyMesh(typeDef) {
         const g = new THREE.Group();
         const mat = new THREE.MeshStandardMaterial({ color: typeDef.color, map: FUR_TEX.map, roughness: 0.72 });
-        if (typeDef.aquatic) {
-          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.34, 6, 10), mat);
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25 });
+        const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6 });
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });
+        const nm = (typeDef.name || "").toLowerCase();
+
+        if (typeDef.aquatic || nm.includes("trout") || nm.includes("fish")) {
+          const fishMat = new THREE.MeshStandardMaterial({ color: typeDef.color, roughness: 0.25, metalness: 0.35 });
+          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.34, 6, 12), fishMat);
           body.rotation.x = Math.PI / 2;
-          body.scale.set(0.75, 1, 1.15);
-          body.position.y = 0.08;
+          body.scale.set(0.7, 1, 1.15);
+          body.position.y = 0.09;
           g.add(body);
-        } else {
-          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.22, 8, 12), mat);
+          const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 4), fishMat);
+          dorsal.position.set(0, 0.19, -0.02);
+          dorsal.rotation.x = -0.35;
+          g.add(dorsal);
+          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 4), fishMat);
+          tail.rotation.x = Math.PI / 2;
+          tail.scale.set(0.35, 1, 1.1);
+          tail.position.set(0, 0.09, -0.32);
+          g.add(tail);
+          for (const s of [-1, 1]) {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), darkMat);
+            eye.position.set(s * 0.055, 0.11, 0.19);
+            g.add(eye);
+          }
+        } else if (nm.includes("rabbit") || nm.includes("hare")) {
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), mat);
+          body.scale.set(0.95, 0.88, 1.32);
+          body.position.set(0, 0.18, 0);
+          body.castShadow = true;
+          g.add(body);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), mat);
+          head.position.set(0, 0.31, 0.24);
+          g.add(head);
+          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), pinkMat);
+          nose.position.set(0, 0.3, 0.36);
+          g.add(nose);
+          for (const s of [-1, 1]) {
+            const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.22, 4, 8), mat);
+            ear.position.set(s * 0.065, 0.5, 0.2);
+            ear.rotation.x = -0.18;
+            ear.rotation.z = -s * 0.1;
+            g.add(ear);
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), darkMat);
+            eye.position.set(s * 0.095, 0.33, 0.31);
+            g.add(eye);
+            const foot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), mat);
+            foot.scale.set(0.8, 0.5, 1.5);
+            foot.position.set(s * 0.14, 0.05, -0.12);
+            g.add(foot);
+          }
+          const cottontail = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), whiteMat);
+          cottontail.position.set(0, 0.22, -0.27);
+          g.add(cottontail);
+        } else if (nm.includes("squirrel")) {
+          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.24, 8, 10), mat);
           body.rotation.x = Math.PI / 2;
           body.position.y = 0.14;
           body.castShadow = true;
           g.add(body);
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), mat);
-          head.position.set(0, 0.18, 0.22);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), mat);
+          head.position.set(0, 0.22, 0.23);
           g.add(head);
+          const tail1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.22, 6, 8), mat);
+          tail1.position.set(0, 0.28, -0.24);
+          tail1.rotation.x = -0.35;
+          g.add(tail1);
+          const tail2 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), mat);
+          tail2.scale.set(0.85, 1.15, 1.15);
+          tail2.position.set(0, 0.45, -0.18);
+          g.add(tail2);
+          for (const s of [-1, 1]) {
+            const ear = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.08, 5), mat);
+            ear.position.set(s * 0.06, 0.32, 0.2);
+            g.add(ear);
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), darkMat);
+            eye.position.set(s * 0.08, 0.24, 0.29);
+            g.add(eye);
+          }
+        } else if (nm.includes("frog")) {
+          const frogMat = new THREE.MeshStandardMaterial({ color: typeDef.color, roughness: 0.35 });
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), frogMat);
+          body.scale.set(1.15, 0.72, 1.1);
+          body.position.y = 0.12;
+          g.add(body);
+          for (const s of [-1, 1]) {
+            const eyeBump = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 }));
+            eyeBump.position.set(s * 0.09, 0.21, 0.11);
+            g.add(eyeBump);
+            const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), darkMat);
+            pupil.position.set(s * 0.09, 0.22, 0.15);
+            g.add(pupil);
+            const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.12, 4, 6), frogMat);
+            leg.rotation.x = Math.PI / 2;
+            leg.position.set(s * 0.16, 0.06, -0.05);
+            g.add(leg);
+          }
+        } else if (nm.includes("pipit") || nm.includes("bird") || nm.includes("thrush")) {
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), mat);
+          body.scale.set(0.85, 0.85, 1.3);
+          body.position.y = 0.17;
+          g.add(body);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), mat);
+          head.position.set(0, 0.26, 0.16);
+          g.add(head);
+          const beak = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.12, 5), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 }));
+          beak.rotation.x = Math.PI / 2;
+          beak.position.set(0, 0.25, 0.27);
+          g.add(beak);
+          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 4), mat);
+          tail.rotation.x = -Math.PI / 2 + 0.25;
+          tail.position.set(0, 0.19, -0.2);
+          g.add(tail);
+          for (const s of [-1, 1]) {
+            const wing = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 }));
+            wing.scale.set(0.35, 0.75, 1.5);
+            wing.position.set(s * 0.11, 0.19, -0.01);
+            g.add(wing);
+          }
+        } else {
+          // Mouse / Vole / Shrew
+          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.18, 8, 10), mat);
+          body.rotation.x = Math.PI / 2;
+          body.position.y = 0.11;
+          body.castShadow = true;
+          g.add(body);
+          const snout = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.2, 8), mat);
+          snout.rotation.x = Math.PI / 2;
+          snout.position.set(0, 0.12, 0.22);
+          g.add(snout);
+          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), pinkMat);
+          nose.position.set(0, 0.12, 0.32);
+          g.add(nose);
+          for (const s of [-1, 1]) {
+            const ear = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), pinkMat);
+            ear.scale.set(0.85, 1.0, 0.35);
+            ear.position.set(s * 0.085, 0.2, 0.14);
+            g.add(ear);
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), darkMat);
+            eye.position.set(s * 0.06, 0.14, 0.23);
+            g.add(eye);
+          }
+          const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.008, 0.44, 6), pinkMat);
+          tail.rotation.x = Math.PI / 2;
+          tail.position.set(0, 0.07, -0.34);
+          g.add(tail);
         }
-        g.scale.setScalar(typeDef.scale || 1);
+        g.scale.setScalar((typeDef.scale || 1) * 1.12);
         return g;
       }
 
@@ -3437,8 +3583,11 @@
         }
         if (npc.hostileRogue && game.mode === "playing" && p) {
           setTimeout(() => {
-            if (game.mode === "playing") spawnRogueNearClan(p.clanId);
-          }, 10000);
+            if (game.mode === "playing") {
+              const activeRogues = game.npcs.filter((n) => n.hostileRogue && !n.isWildMob).length;
+              if (activeRogues < 3) spawnRogueNearClan(p.clanId);
+            }
+          }, 65000);
         }
       }
 
@@ -3759,7 +3908,7 @@
             titleEl.textContent = "Level 1 · Apprentice Training";
             const d1 = Math.min(1, game.lessons.huntedDeposited);
             const d2 = Math.min(1, game.lessons.sparOrFightWon);
-            bodyEl.innerHTML = `• Hunt prey &amp; drop in Fresh-Kill Pile (<kbd>E</kbd>): <b>${d1}/1</b><br>• Spar Mentor or defeat intruder (<kbd>Space</kbd>): <b>${d2}/1</b>`;
+            bodyEl.innerHTML = `• Hunt prey &amp; drop in Fresh-Kill Pile (<kbd>E</kbd>): <b>${d1}/1</b><br>• Spar Mentor or defeat intruder (<kbd>Click/1</kbd>): <b>${d2}/1</b>`;
             if (d1 >= 1 && d2 >= 1) addBtn("🌟 Start Warrior Assessment", startWarriorAssessment, true);
           }
           addBtn("💬 Mentor Tip (T)", cycleMentorTip);
@@ -4030,36 +4179,44 @@
           banner.textContent =
             !game.assessment.active && game.lessons.huntedDeposited >= 1 && game.lessons.sparOrFightWon >= 1
               ? `🌟 Press E — Start Warrior Assessment with ${mentor.name}`
-              : `Press E — Ask ${mentor.name} for Tip · Press Space to Spar`;
+              : `Press E — Ask ${mentor.name} for Tip · Click/1 to Spar`;
           banner.classList.remove("hidden");
         } else banner.classList.add("hidden");
       }
 
       function updatePreyAndNpcs(dt) {
         const p = game.player;
-        const spook = p && keys["shift"] ? 3.4 : 7.0;
+        const preyBound = WORLD_HALF - 6;
+        const npcBound = WORLD_HALF - 4;
+        const spook = (p && keys["shift"] ? 4.6 : 11.5) * (p && p.specialty === "hunter" ? 0.55 : 1);
         for (const pr of game.prey) {
           pr.hopTimer -= dt;
+          let fleeing = false;
           if (p && Math.hypot(pr.x - p.x, pr.z - p.z) < spook) {
-            pr.yaw = Math.atan2(pr.x - p.x, pr.z - p.z);
-            const nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 4.5 * dt, -86, 86);
-            const nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 4.5 * dt, -86, 86);
+            fleeing = true;
+            const juke = Math.sin(game.time * 7.2 + pr.hopTimer * 3.1) * 0.45;
+            pr.yaw = Math.atan2(pr.x - p.x, pr.z - p.z) + juke;
+            const nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 8.2 * dt, -preyBound, preyBound);
+            const nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 8.2 * dt, -preyBound, preyBound);
             if (pr.typeDef.aquatic === isWaterAt(nx, nz)) {
               pr.x = nx;
               pr.z = nz;
+            } else {
+              pr.yaw += 1.4;
             }
           } else if (pr.hopTimer <= 0) {
             pr.hopTimer = 1.4 + Math.random() * 2;
             pr.yaw += (Math.random() - 0.5) * 2;
           } else {
-            const nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 1.4 * dt, -86, 86);
-            const nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 1.4 * dt, -86, 86);
+            const nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 1.4 * dt, -preyBound, preyBound);
+            const nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 1.4 * dt, -preyBound, preyBound);
             if (pr.typeDef.aquatic === isWaterAt(nx, nz)) {
               pr.x = nx;
               pr.z = nz;
             } else pr.yaw += 2;
           }
-          pr.mesh.position.set(pr.x, pr.typeDef.aquatic ? -0.06 : terrainHeight(pr.x, pr.z), pr.z);
+          const hopY = fleeing && !pr.typeDef.aquatic ? Math.abs(Math.sin(game.time * 16 + pr.x)) * 0.35 : 0;
+          pr.mesh.position.set(pr.x, (pr.typeDef.aquatic ? -0.06 : terrainHeight(pr.x, pr.z)) + hopY, pr.z);
           pr.mesh.rotation.y = pr.yaw;
         }
 
@@ -4069,13 +4226,30 @@
           npc.attackCd = Math.max(0, npc.attackCd - dt);
           npc.stateTimer -= dt;
           const clan = npc.clanId ? CLANS[npc.clanId] : null;
-          const spd = npc.clanId === "wind" ? 8.5 : 5.4;
+          let spd = npc.clanId === "wind" ? 8.5 : 5.4;
+
+          // Smart AI retreat when injured
+          const canRetreatHeal =
+            clan && !npc.isWildMob && npc.role !== "Kit" && npc.role !== "Medicine Cat" && npc.role !== "Med. Apprentice" && npc.role !== "Mentor";
+          if (canRetreatHeal && npc.hp < npc.maxHp * 0.35 && npc.aiState !== "retreatHeal") {
+            npc.aiState = "retreatHeal";
+            spawnFloatingText(npc.x, terrainHeight(npc.x, npc.z) + 1.8, npc.z, "🩹 Retreating!", "#fca5a5");
+          }
+          if (npc.aiState === "retreatHeal" && npc.hp >= npc.maxHp * 0.78) {
+            npc.aiState = "patrol";
+          }
 
           let target = null;
           let bestD = 9.0;
           const truce = game.gathering.active && Math.hypot(npc.x, npc.z) < 14.5 && !npc.hostileRogue;
+          const isNonCombatant =
+            npc.role === "Mentor" ||
+            npc.role === "Kit" ||
+            npc.role === "Medicine Cat" ||
+            npc.role === "Med. Apprentice" ||
+            npc.aiState === "retreatHeal";
 
-          if (!truce && npc.role !== "Mentor") {
+          if (!truce && !isNonCombatant) {
             if (p && npc.clanId !== p.clanId) {
               const pInCamp = Math.hypot(p.x - CLANS[p.clanId].camp.x, p.z - CLANS[p.clanId].camp.z) < 15.5;
               if (!pInCamp) {
@@ -4089,7 +4263,7 @@
               }
             }
             for (const other of game.npcs) {
-              if (other === npc || other.clanId === npc.clanId || other.role === "Mentor") continue;
+              if (other === npc || other.clanId === npc.clanId || other.role === "Mentor" || other.role === "Kit") continue;
               const d = Math.hypot(other.x - npc.x, other.z - npc.z);
               if (d < Math.min(bestD, 7.5)) {
                 bestD = d;
@@ -4101,7 +4275,17 @@
           let gx = npc.targetX;
           let gz = npc.targetZ;
 
-          if (target && npc.carriedPrey === 0) {
+          if (npc.aiState === "retreatHeal" && clan) {
+            const medCat = game.npcs.find((n) => n.clanId === clan.id && (n.role === "Medicine Cat" || n.role === "Med. Apprentice"));
+            const medPos = campObjects[clan.id].medicineDenPos;
+            gx = medCat ? medCat.x : medPos.x;
+            gz = medCat ? medCat.z : medPos.z;
+            spd *= 1.25;
+            if (Math.hypot(npc.x - medPos.x, npc.z - medPos.z) < 5.5) {
+              npc.hp = Math.min(npc.maxHp, npc.hp + 4.5 * dt);
+              updateNpcLabel(npc);
+            }
+          } else if (target && npc.carriedPrey === 0) {
             if (npc.packId) {
               for (const mate of game.npcs) {
                 if (mate !== npc && mate.packId === npc.packId && Math.hypot(mate.x - npc.x, mate.z - npc.z) < 28) {
@@ -4190,45 +4374,61 @@
             npc.healCd = Math.max(0, (npc.healCd || 0) - dt);
             npc.herbTripTimer = (npc.herbTripTimer || 25) - dt;
             const medPos = campObjects[clan.id].medicineDenPos;
+            const setHerbVis = (v) => {
+              if (npc.model.heldHerb) npc.model.heldHerb.visible = v;
+              if (npc.model.heldPrey) npc.model.heldPrey.visible = false;
+            };
             if (npc.carriedHerbs > 0) {
+              setHerbVis(true);
               gx = medPos.x;
               gz = medPos.z;
               if (Math.hypot(npc.x - medPos.x, npc.z - medPos.z) < 2.8) {
                 game.clanHerbs[clan.id] += npc.carriedHerbs;
                 npc.carriedHerbs = 0;
-                npc.model.heldPrey.visible = false;
+                setHerbVis(false);
                 npc.aiState = "patrol";
-                npc.herbTripTimer = 32 + Math.random() * 18;
+                npc.herbTripTimer = 35 + Math.random() * 18;
+                if (p && clan.id === p.clanId) showToast(`🌿 ${npc.name} stocked herbs at the Medicine Den!`, "#4ade80");
               }
             } else if (npc.aiState === "gatherHerbs" || game.clanHerbs[clan.id] < 2 || npc.herbTripTimer <= 0) {
+              setHerbVis(false);
               if (npc.aiState !== "gatherHerbs") {
                 npc.aiState = "gatherHerbs";
-                npc.targetX = clan.quad.sx * (22 + Math.random() * (WORLD_HALF - 36));
-                npc.targetZ = clan.quad.sz * (22 + Math.random() * (WORLD_HALF - 36));
+                npc.targetX = clan.quad.sx * (22 + Math.random() * Math.max(24, WORLD_HALF - 38));
+                npc.targetZ = clan.quad.sz * (22 + Math.random() * Math.max(24, WORLD_HALF - 38));
               }
               gx = npc.targetX;
               gz = npc.targetZ;
               if (Math.hypot(npc.x - gx, npc.z - gz) < 2.6) {
-                npc.carriedHerbs = 2;
-                npc.model.heldPrey.visible = true;
+                npc.carriedHerbs = 3;
+                setHerbVis(true);
                 spawnBurstFX(npc.x, terrainHeight(npc.x, npc.z) + 0.5, npc.z, 0x4ade80, 8);
               }
             } else {
+              setHerbVis(false);
               let pat = null;
-              if (p && p.clanId === clan.id && p.hp < p.maxHp * 0.88 && Math.hypot(p.x - clan.camp.x, p.z - clan.camp.z) < 28) pat = { isP: true, ref: p, x: p.x, z: p.z };
-              else {
+              if (
+                p &&
+                p.clanId === clan.id &&
+                p.hp < p.maxHp * 0.92 &&
+                (Math.hypot(p.x - clan.camp.x, p.z - clan.camp.z) < 34 || Math.hypot(p.x - npc.x, p.z - npc.z) < 18)
+              ) {
+                pat = { isP: true, ref: p, x: p.x, z: p.z };
+              } else {
+                let worstPct = 0.88;
                 for (const m of game.npcs) {
-                  if (m.clanId === clan.id && m !== npc && m.hp < m.maxHp * 0.85 && Math.hypot(m.x - clan.camp.x, m.z - clan.camp.z) < 28) {
+                  if (m.clanId === clan.id && m !== npc && m.hp < m.maxHp * worstPct && Math.hypot(m.x - clan.camp.x, m.z - clan.camp.z) < 34) {
+                    worstPct = m.hp / m.maxHp;
                     pat = { isP: false, ref: m, x: m.x, z: m.z };
-                    break;
                   }
                 }
               }
               if (pat && game.clanHerbs[clan.id] > 0) {
                 gx = pat.x;
                 gz = pat.z;
-                if (Math.hypot(npc.x - pat.x, npc.z - pat.z) < 2.5 && npc.healCd <= 0) {
-                  npc.healCd = 4.5;
+                spd *= 1.15;
+                if (Math.hypot(npc.x - pat.x, npc.z - pat.z) < 2.8 && npc.healCd <= 0) {
+                  npc.healCd = 4.2;
                   game.clanHerbs[clan.id] -= 1;
                   pat.ref.hp = Math.min(pat.ref.maxHp, pat.ref.hp + 45);
                   spawnBurstFX(pat.x, terrainHeight(pat.x, pat.z) + 0.8, pat.z, 0x4ade80, 12);
@@ -4237,19 +4437,61 @@
                   else updateNpcLabel(pat.ref);
                 }
               } else {
-                gx = medPos.x + Math.sin(game.time * 0.5 + i) * 2.0;
-                gz = medPos.z + Math.cos(game.time * 0.5 + i) * 2.0;
+                // Walk around camp checking on dens
+                if (npc.stateTimer <= 0) {
+                  npc.stateTimer = 4.5 + Math.random() * 3.5;
+                  const campSpots = [
+                    medPos,
+                    campObjects[clan.id].nurseryDenPos,
+                    campObjects[clan.id].pilePos,
+                    { x: clan.camp.x + 5, z: clan.camp.z + 5 },
+                    { x: clan.camp.x - 5, z: clan.camp.z - 5 },
+                  ];
+                  const pick = campSpots[Math.floor(Math.random() * campSpots.length)];
+                  npc.targetX = pick.x + (Math.random() - 0.5) * 3.5;
+                  npc.targetZ = pick.z + (Math.random() - 0.5) * 3.5;
+                }
+                gx = npc.targetX;
+                gz = npc.targetZ;
               }
             }
           } else if (npc.role === "Kit" && clan) {
             const np = campObjects[clan.id].nurseryDenPos;
-            if (npc.stateTimer <= 0) {
-              npc.stateTimer = 2 + Math.random() * 2.5;
-              npc.targetX = np.x + (Math.random() - 0.5) * 6;
-              npc.targetZ = np.z + (Math.random() - 0.5) * 6;
+            let threat = null;
+            let bestT = 13.0;
+            if (p && p.clanId !== clan.id) {
+              const dp = Math.hypot(p.x - npc.x, p.z - npc.z);
+              if (dp < bestT) {
+                bestT = dp;
+                threat = { x: p.x, z: p.z };
+              }
             }
-            gx = npc.targetX;
-            gz = npc.targetZ;
+            for (const other of game.npcs) {
+              if (other === npc || other.clanId === clan.id || other.role === "Kit") continue;
+              const d = Math.hypot(other.x - npc.x, other.z - npc.z);
+              if (d < bestT) {
+                bestT = d;
+                threat = { x: other.x, z: other.z };
+              }
+            }
+            if (threat) {
+              spd = 7.4;
+              const awayA = Math.atan2(npc.x - threat.x, npc.z - threat.z);
+              gx = (npc.x + Math.sin(awayA) * 7 + np.x) * 0.5;
+              gz = (npc.z + Math.cos(awayA) * 7 + np.z) * 0.5;
+              if (npc.stateTimer <= 0) {
+                npc.stateTimer = 2.6;
+                spawnFloatingText(npc.x, terrainHeight(npc.x, npc.z) + 1.3, npc.z, "💨 Eep!", "#fde68a");
+              }
+            } else {
+              if (npc.stateTimer <= 0) {
+                npc.stateTimer = 2 + Math.random() * 2.5;
+                npc.targetX = np.x + (Math.random() - 0.5) * 6;
+                npc.targetZ = np.z + (Math.random() - 0.5) * 6;
+              }
+              gx = npc.targetX;
+              gz = npc.targetZ;
+            }
           } else {
             if (clan && npc.role === "Warrior" && game.clanStock[clan.id] < 10) {
               let bestPr = null;
@@ -4294,8 +4536,8 @@
           let step = 0;
           if (dg > 0.65) {
             npc.yaw = Math.atan2(dx, dz);
-            const nx = THREE.MathUtils.clamp(npc.x + (dx / dg) * spd * dt, -88, 88);
-            const nz = THREE.MathUtils.clamp(npc.z + (dz / dg) * spd * dt, -88, 88);
+            const nx = THREE.MathUtils.clamp(npc.x + (dx / dg) * spd * dt, -npcBound, npcBound);
+            const nz = THREE.MathUtils.clamp(npc.z + (dz / dg) * spd * dt, -npcBound, npcBound);
             if (!(isWaterAt(nx, nz) && !isBridgeAt(nx, nz)) || npc.clanId === "river") {
               step = Math.hypot(nx - npc.x, nz - npc.z);
               npc.x = nx;
@@ -4542,18 +4784,18 @@
         mctx.strokeStyle = "#1e7499";
         mctx.lineWidth = 4;
         mctx.beginPath();
-        for (let z = -68; z <= 92; z += 6) {
+        for (let z = MOONPOOL_POS.z + 14; z <= WORLD_HALF; z += 6) {
           const px = toX(riverCenterX(z));
           const py = toY(z);
-          if (z === -68) mctx.moveTo(px, py);
+          if (z === MOONPOOL_POS.z + 14) mctx.moveTo(px, py);
           else mctx.lineTo(px, py);
         }
         mctx.stroke();
         mctx.beginPath();
-        for (let x = -92; x <= -14; x += 6) {
+        for (let x = -WORLD_HALF; x <= -14; x += 6) {
           const px = toX(x);
           const py = toY(riverCenterZ(x));
-          if (x === -92) mctx.moveTo(px, py);
+          if (x === -WORLD_HALF) mctx.moveTo(px, py);
           else mctx.lineTo(px, py);
         }
         mctx.stroke();
@@ -4563,7 +4805,7 @@
         mctx.fill();
         mctx.fillStyle = "#7dd3fc";
         mctx.beginPath();
-        mctx.arc(toX(0), toY(-81), 4, 0, Math.PI * 2);
+        mctx.arc(toX(MOONPOOL_POS.x), toY(MOONPOOL_POS.z), 4, 0, Math.PI * 2);
         mctx.fill();
         for (const c of Object.values(CLANS)) {
           mctx.strokeStyle = c.color;
