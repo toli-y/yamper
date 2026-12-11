@@ -1175,7 +1175,7 @@
     </style>
   </head>
   <body data-visual-style="stylized">
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-11 08:29</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-11 08:44</div>
 
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
@@ -1199,7 +1199,7 @@
         <div class="start-header">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
             <h1>Warrior Clans</h1>
-            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-11 08:29</button>
+            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-11 08:44</button>
           </div>
           <p id="startHeaderSubtitle">
             Forge your destiny across four rival territories — rise from apprentice to nine-lived Clan Leader in Stylized 3D, 8-Bit Pixel Voxel, or Realistic PBR.
@@ -1822,6 +1822,13 @@
                   : "No Fangs";
         return `${buildLbl} · ${tailLbl} · ${fangLbl}`;
       }
+
+      const DEFAULT_HELD_PREY_DEF = Object.freeze({
+        name: "Wood Mouse",
+        color: 0x9c7c5e,
+        scale: 0.9,
+        aquatic: false,
+      });
 
       function normAngleDiff(targetA, curA) {
         let d = targetA - curA;
@@ -4988,13 +4995,10 @@
           }
         }
 
-        // Held Prey mesh in jaws (hidden unless carrying prey)
-        const heldPrey = new THREE.Mesh(
-          new THREE.SphereGeometry(0.17, 8, 6),
-          new THREE.MeshStandardMaterial({ color: 0xa16247, roughness: 0.8 })
-        );
-        heldPrey.scale.set(1.35, 0.75, 0.8);
-        heldPrey.position.set(0, -0.17, 0.42 + snoutDeltaZ);
+        // Held Prey group in jaws (species-accurate drooping animal gripped by the scruff)
+        const heldPrey = new THREE.Group();
+        heldPrey.add(buildHeldPreyVisual(DEFAULT_HELD_PREY_DEF, 1, "stylized"));
+        heldPrey.position.set(0, -0.165, 0.345 + snoutDeltaZ);
         heldPrey.visible = false;
         headGrp.add(heldPrey);
 
@@ -5888,6 +5892,7 @@
           refreshGroundVerticesNear,
           createPedestalMesh,
           createCatModel,
+          createHeldPreyMesh: (td, cnt = 1) => buildHeldPreyVisual(td, cnt, "stylized"),
           decorateWorldBossModel,
           createPreyMesh,
           createWildMobModel,
@@ -8091,8 +8096,9 @@
           }
         }
 
-        const heldPrey = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.24), pixelMat(0xb45309));
-        heldPrey.position.set(0, -0.18, 0.44 + snoutDeltaZ);
+        const heldPrey = new THREE.Group();
+        heldPrey.add(buildHeldPreyVisual(DEFAULT_HELD_PREY_DEF, 1, "pixel", null, pixelMat));
+        heldPrey.position.set(0, -0.195, 0.355 + snoutDeltaZ);
         heldPrey.visible = false;
         headGrp.add(heldPrey);
 
@@ -8740,6 +8746,7 @@
           refreshGroundVerticesNear,
           createPedestalMesh,
           createCatModel,
+          createHeldPreyMesh: (td, cnt = 1) => buildHeldPreyVisual(td, cnt, "pixel", null, pixelMat),
           decorateWorldBossModel,
           createPreyMesh,
           createWildMobModel,
@@ -12158,13 +12165,10 @@
           }
         }
 
-        // Held Prey in Jaws
-        const heldPrey = new THREE.Mesh(
-          new THREE.CapsuleGeometry(0.11, 0.22, 6, 10),
-          new THREE.MeshStandardMaterial({ color: 0x8c583a, map: FUR_TEX.map, roughness: 0.75 })
-        );
-        heldPrey.rotation.z = Math.PI / 2;
-        heldPrey.position.set(0, -0.16, 0.34 + snoutDeltaZ);
+        // Held Prey in Jaws (species-accurate PBR drooping animal gripped between fangs & chin)
+        const heldPrey = new THREE.Group();
+        heldPrey.add(buildHeldPreyVisual(DEFAULT_HELD_PREY_DEF, 1, "realistic", FUR_TEX));
+        heldPrey.position.set(0, -0.14, 0.275 + snoutDeltaZ);
         heldPrey.visible = false;
         headGrp.add(heldPrey);
 
@@ -13182,6 +13186,10 @@
             ensureRealisticAssets();
             return createCatModel(fur, eyes, sc, rawTraits);
           },
+          createHeldPreyMesh: (td, cnt = 1) => {
+            ensureRealisticAssets();
+            return buildHeldPreyVisual(td, cnt, "realistic", FUR_TEX);
+          },
           decorateWorldBossModel,
           createPreyMesh: (td) => {
             ensureRealisticAssets();
@@ -13243,8 +13251,40 @@
       function createCatModel(furColor, eyeColor, scale = 1, rawTraits = null) { return activeTheme.createCatModel(furColor, eyeColor, scale, rawTraits); }
       function decorateWorldBossModel(npc, def) { activeTheme.decorateWorldBossModel(npc, def); }
       function createPreyMesh(typeDef) { return activeTheme.createPreyMesh(typeDef); }
+      function createHeldPreyMesh(typeDef, count = 1) { return activeTheme.createHeldPreyMesh(typeDef, count); }
       function createWildMobModel(mobType) { return activeTheme.createWildMobModel(mobType); }
       function drawMinimap() { activeTheme.drawMinimap(); }
+
+      function setCatHeldPrey(actor, typeDef = null, count = null) {
+        if (!actor || !actor.model || !actor.model.heldPrey || !actor.model.heldPrey.isObject3D) return;
+        const hpGrp = actor.model.heldPrey;
+        const nextCount = count !== null ? count : (actor.carriedPrey || 0);
+        if (nextCount <= 0) {
+          hpGrp.visible = false;
+          actor.carriedPreyType = null;
+          return;
+        }
+        const resolvedDef =
+          (typeDef && typeof typeDef === "object"
+            ? {
+                name: typeDef.name || "Wood Mouse",
+                color: typeDef.color !== undefined ? typeDef.color : 0x9c7c5e,
+                scale: typeDef.scale || 0.95,
+                aquatic: !!typeDef.aquatic,
+              }
+            : null) ||
+          actor.carriedPreyType ||
+          (actor.clanId && CLANS[actor.clanId] && { ...CLANS[actor.clanId].preyTypes[0] }) ||
+          { ...DEFAULT_HELD_PREY_DEF };
+        actor.carriedPreyType = resolvedDef;
+        while (hpGrp.children.length > 0) {
+          const ch = hpGrp.children[0];
+          disposeWorldTree(ch);
+          hpGrp.remove(ch);
+        }
+        hpGrp.add(createHeldPreyMesh(resolvedDef, nextCount));
+        hpGrp.visible = true;
+      }
 
       const PREVIEW_VIEW_MODES = [
         { id: "spin", label: "🎥 View: Auto-Spin", yaw: null },
@@ -13474,7 +13514,7 @@
             p.z = safeP.z;
           }
           p.model = createCatModel(p.fur, p.eyes, 0.92, p.traits);
-          p.model.heldPrey.visible = p.carriedPrey > 0;
+          setCatHeldPrey(p, p.carriedPreyType, p.carriedPrey);
           p.model.root.visible = !p.inBurrow;
           p.model.root.position.set(p.x, terrainHeight(p.x, p.z) + p.jumpY, p.z);
           p.model.root.rotation.y = p.yaw;
@@ -13502,8 +13542,11 @@
                         : 1.0;
               npc.model = createCatModel(npc.fur, npc.eyes, sc, npc.traits || (bossDef && bossDef.traits) || null);
               if (bossDef) decorateWorldBossModel(npc, bossDef);
-              if (npc.model.heldPrey) npc.model.heldPrey.visible = npc.carriedPrey > 0;
-              if (npc.model.heldHerb) npc.model.heldHerb.visible = (npc.carriedHerbs || 0) > 0;
+              setCatHeldPrey(npc, npc.carriedPreyType, npc.carriedPrey);
+              if (npc.model.heldHerb) {
+                npc.model.heldHerb.visible = (npc.carriedHerbs || 0) > 0;
+                if (npc.model.heldHerb.visible && npc.model.heldPrey) npc.model.heldPrey.visible = false;
+              }
             }
             if (!npc.swimmerMob && !npc.aerialMob) {
               const safeN = resolveWorldCollisions(npc.x, npc.z, 0.5, { clanId: npc.clanId });
@@ -13985,6 +14028,7 @@
           maxHp,
           lives,
           carriedPrey: 0,
+          carriedPreyType: null,
           carriedHerbs: 0,
           ageTimer: 0,
           healCd: 0,
@@ -14330,6 +14374,7 @@
           maxHp: Math.round(d.hp * dangerMult),
           lives: 1,
           carriedPrey: 0,
+          carriedPreyType: null,
           attackCd: 0,
           trappedTimer: 0,
           aiState: "patrol",
@@ -14479,11 +14524,478 @@
         if (!typeDef) return "rodent";
         if (typeDef.aquatic) return "fish";
         const nm = (typeDef.name || "").toLowerCase();
+        if (nm.includes("venison") || nm.includes("stag") || nm.includes("haunch")) return "venison";
         if (nm.includes("rabbit") || nm.includes("hare")) return "rabbit";
         if (nm.includes("squirrel")) return "squirrel";
         if (nm.includes("frog") || nm.includes("toad")) return "frog";
-        if (nm.includes("pipit") || nm.includes("bird") || nm.includes("lark")) return "bird";
+        if (nm.includes("pipit") || nm.includes("bird") || nm.includes("lark") || nm.includes("thrush")) return "bird";
+        if (nm.includes("trout") || nm.includes("fish")) return "fish";
         return "rodent";
+      }
+
+      function buildSingleHeldPreyRig(typeDef, mode = "stylized", furTex = null, pixelMatFn = null) {
+        const td = typeDef && typeof typeDef === "object" ? typeDef : DEFAULT_HELD_PREY_DEF;
+        const species = classifyPreySpecies(td);
+        const colHex = td.color !== undefined ? td.color : 0x9c7c5e;
+        const g = new THREE.Group();
+        g.name = `held_${species}`;
+
+        if (mode === "pixel" && pixelMatFn) {
+          const baseCol = new THREE.Color(colHex);
+          const bellyHex = baseCol.clone().lerp(new THREE.Color(0xfef3c7), 0.42).getHex();
+          const mat = pixelMatFn(colHex);
+          const bellyMat = pixelMatFn(bellyHex);
+          const darkMat = pixelMatFn(0x111827);
+          const pinkMat = pixelMatFn(0xf472b6);
+          const whiteMat = pixelMatFn(0xf8fafc);
+          const goldMat = pixelMatFn(0xfacc15);
+          const addBox = (w, h, d, m, x, y, z, rz = 0, rx = 0) => {
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+            mesh.position.set(x, y, z);
+            if (rz) mesh.rotation.z = rz;
+            if (rx) mesh.rotation.x = rx;
+            g.add(mesh);
+            return mesh;
+          };
+
+          if (species === "fish") {
+            const silMat = pixelMatFn(colHex || 0x7dd3fc);
+            const finMat = pixelMatFn(0x64748b);
+            addBox(0.16, 0.12, 0.1, silMat, 0, 0, 0);
+            addBox(0.15, 0.05, 0.09, whiteMat, 0, -0.05, 0);
+            addBox(0.14, 0.11, 0.09, silMat, 0.13, -0.03, 0, -0.25);
+            addBox(0.04, 0.04, 0.11, darkMat, 0.17, -0.02, 0);
+            addBox(0.03, 0.07, 0.105, pixelMatFn(0xdc2626), 0.11, -0.03, 0);
+            addBox(0.14, 0.1, 0.085, silMat, -0.13, -0.03, 0, 0.24);
+            addBox(0.09, 0.07, 0.035, finMat, 0.02, 0.08, 0, -0.15);
+            addBox(0.08, 0.08, 0.03, finMat, -0.23, 0.02, 0, 0.45);
+            addBox(0.08, 0.08, 0.03, finMat, -0.23, -0.09, 0, -0.45);
+          } else if (species === "rabbit") {
+            // Pinched scruff at x=0, drooping head + floppy long ears on +X, dangling hind paws + white cottontail on -X
+            addBox(0.15, 0.12, 0.12, mat, 0, -0.01, 0);
+            addBox(0.14, 0.04, 0.1, bellyMat, 0, -0.06, 0);
+            addBox(0.15, 0.13, 0.12, mat, 0.12, -0.03, 0, -0.26);
+            addBox(0.13, 0.12, 0.11, mat, 0.22, -0.07, 0, -0.35);
+            addBox(0.04, 0.04, 0.05, pinkMat, 0.28, -0.09, 0);
+            addBox(0.03, 0.03, 0.12, darkMat, 0.23, -0.06, 0);
+            // Floppy hanging rabbit ears
+            addBox(0.05, 0.17, 0.04, mat, 0.22, -0.17, 0.045, 0.22);
+            addBox(0.05, 0.17, 0.04, mat, 0.22, -0.17, -0.045, 0.16);
+            // Limp forepaws & long hind feet
+            addBox(0.045, 0.11, 0.04, mat, 0.11, -0.12, 0.04, 0.12);
+            addBox(0.045, 0.11, 0.04, mat, 0.11, -0.12, -0.04, 0.12);
+            addBox(0.15, 0.14, 0.13, mat, -0.12, -0.03, 0, 0.26);
+            addBox(0.055, 0.14, 0.05, mat, -0.16, -0.14, 0.045, -0.18);
+            addBox(0.055, 0.14, 0.05, mat, -0.16, -0.14, -0.045, -0.18);
+            addBox(0.09, 0.09, 0.09, whiteMat, -0.23, -0.04, 0);
+          } else if (species === "squirrel") {
+            addBox(0.14, 0.11, 0.1, mat, 0, -0.01, 0);
+            addBox(0.12, 0.04, 0.08, bellyMat, 0, -0.055, 0);
+            addBox(0.12, 0.11, 0.1, mat, 0.12, -0.03, 0, -0.25);
+            addBox(0.11, 0.1, 0.095, mat, 0.2, -0.06, 0, -0.32);
+            addBox(0.04, 0.06, 0.04, mat, 0.19, 0.0, 0.035);
+            addBox(0.04, 0.06, 0.04, mat, 0.19, 0.0, -0.035);
+            addBox(0.04, 0.09, 0.035, mat, 0.1, -0.1, 0.035);
+            addBox(0.13, 0.11, 0.105, mat, -0.11, -0.03, 0, 0.24);
+            addBox(0.045, 0.1, 0.04, mat, -0.13, -0.11, -0.035);
+            // Big bushy drooping pixel squirrel tail
+            addBox(0.14, 0.12, 0.11, mat, -0.22, -0.01, 0, 0.35);
+            addBox(0.14, 0.13, 0.12, mat, -0.31, -0.07, 0, -0.35);
+          } else if (species === "frog") {
+            addBox(0.16, 0.1, 0.13, mat, 0, -0.01, 0);
+            addBox(0.14, 0.035, 0.11, bellyMat, 0, -0.05, 0);
+            addBox(0.11, 0.09, 0.12, mat, 0.12, -0.03, 0, -0.2);
+            addBox(0.05, 0.05, 0.05, goldMat, 0.15, 0.02, 0.045);
+            addBox(0.05, 0.05, 0.05, goldMat, 0.15, 0.02, -0.045);
+            addBox(0.04, 0.09, 0.035, mat, 0.09, -0.09, 0.045);
+            // Long dangling webbed frog hind legs
+            for (const sz of [-1, 1]) {
+              addBox(0.11, 0.05, 0.045, mat, -0.13, -0.06, sz * 0.045, 0.65);
+              addBox(0.045, 0.12, 0.04, mat, -0.19, -0.15, sz * 0.045, -0.15);
+            }
+          } else if (species === "bird") {
+            const wingMat = pixelMatFn(0x78350f);
+            addBox(0.15, 0.11, 0.11, mat, 0, -0.01, 0);
+            addBox(0.1, 0.1, 0.095, mat, 0.13, -0.03, 0, -0.24);
+            addBox(0.08, 0.04, 0.04, goldMat, 0.21, -0.05, 0, -0.2);
+            addBox(0.025, 0.025, 0.1, darkMat, 0.15, -0.02, 0);
+            // Drooping folded wings & tail fan
+            addBox(0.14, 0.11, 0.035, wingMat, -0.02, -0.06, 0.065, 0.18, 0.28);
+            addBox(0.14, 0.11, 0.035, wingMat, -0.02, -0.06, -0.065, 0.18, -0.28);
+            addBox(0.13, 0.035, 0.09, wingMat, -0.17, -0.04, 0, 0.3);
+          } else if (species === "venison") {
+            const meatMat = pixelMatFn(0x991b1b);
+            addBox(0.18, 0.13, 0.12, mat, 0.03, -0.02, 0, -0.15);
+            addBox(0.12, 0.11, 0.11, meatMat, -0.08, -0.03, 0, 0.15);
+            addBox(0.14, 0.045, 0.045, whiteMat, -0.19, -0.05, 0, 0.22);
+          } else {
+            // Wood Mouse / Vole held by scruff with pink ears, paws & long drooping pink tail
+            addBox(0.14, 0.1, 0.095, mat, 0, -0.01, 0);
+            addBox(0.11, 0.09, 0.085, mat, 0.11, -0.03, 0, -0.28);
+            addBox(0.08, 0.06, 0.065, mat, 0.18, -0.06, 0, -0.35);
+            addBox(0.035, 0.035, 0.035, pinkMat, 0.22, -0.075, 0);
+            addBox(0.05, 0.055, 0.025, pinkMat, 0.12, 0.025, 0.045);
+            addBox(0.05, 0.055, 0.025, pinkMat, 0.12, 0.025, -0.045);
+            addBox(0.035, 0.07, 0.03, pinkMat, 0.08, -0.08, 0.03);
+            addBox(0.11, 0.095, 0.09, mat, -0.1, -0.03, 0, 0.25);
+            addBox(0.035, 0.07, 0.03, pinkMat, -0.11, -0.09, -0.03);
+            addBox(0.12, 0.03, 0.03, pinkMat, -0.2, -0.07, 0, 0.52);
+            addBox(0.11, 0.025, 0.025, pinkMat, -0.27, -0.14, 0, 0.98);
+          }
+          return g;
+        }
+
+        // Stylized 3D & Naturalist Realistic PBR organic drooping mouth-carried prey
+        const isReal = mode === "realistic";
+        const baseColor = new THREE.Color(colHex);
+        const bellyColor = baseColor.clone().lerp(new THREE.Color(0xfef3c7), 0.48);
+        const furMap = isReal && furTex ? furTex.map : null;
+        const furBump = isReal && furTex ? furTex.bump : null;
+
+        const furMat = new THREE.MeshStandardMaterial({
+          color: baseColor,
+          map: furMap,
+          bumpMap: furBump,
+          bumpScale: furBump ? 0.022 : 0,
+          roughness: 0.74,
+        });
+        const bellyMat = new THREE.MeshStandardMaterial({
+          color: bellyColor,
+          map: furMap,
+          roughness: 0.8,
+        });
+        const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.55 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25 });
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.78 });
+
+        if (species === "fish") {
+          const fishMat = isReal
+            ? new THREE.MeshPhysicalMaterial({
+                color: baseColor,
+                roughness: 0.18,
+                metalness: 0.38,
+                clearcoat: 0.9,
+                clearcoatRoughness: 0.1,
+              })
+            : new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.28, metalness: 0.25 });
+          const finMat = new THREE.MeshStandardMaterial({
+            color: baseColor.clone().lerp(new THREE.Color(0x334155), 0.45),
+            roughness: 0.4,
+            side: THREE.DoubleSide,
+          });
+          const mid = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.14, 6, 10), fishMat);
+          mid.rotation.z = Math.PI / 2;
+          mid.scale.set(1.0, 1.0, 0.68);
+          g.add(mid);
+
+          const fore = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.17, 10), fishMat);
+          fore.rotation.z = -Math.PI / 2 - 0.24;
+          fore.scale.set(1.0, 1.0, 0.68);
+          fore.position.set(0.14, -0.025, 0);
+          g.add(fore);
+
+          const gillMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
+          for (const sz of [-1, 1]) {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), darkMat);
+            eye.position.set(0.17, -0.02, sz * 0.032);
+            g.add(eye);
+            const gill = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.055, 0.008), gillMat);
+            gill.position.set(0.115, -0.025, sz * 0.038);
+            gill.rotation.z = 0.2;
+            g.add(gill);
+          }
+
+          const aft = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.19, 10), fishMat);
+          aft.rotation.z = Math.PI / 2 + 0.26;
+          aft.scale.set(1.0, 1.0, 0.62);
+          aft.position.set(-0.14, -0.028, 0);
+          g.add(aft);
+
+          const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.1, 4), finMat);
+          dorsal.scale.set(1.2, 1.0, 0.22);
+          dorsal.position.set(0.01, 0.075, 0);
+          dorsal.rotation.z = 0.25;
+          g.add(dorsal);
+
+          for (const lobe of [-1, 1]) {
+            const caudal = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.12, 4), finMat);
+            caudal.scale.set(1.0, 1.0, 0.2);
+            caudal.position.set(-0.255, -0.05 + lobe * 0.042, 0);
+            caudal.rotation.z = Math.PI / 2 + lobe * 0.52 + 0.22;
+            g.add(caudal);
+          }
+        } else if (species === "rabbit") {
+          const scruff = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.12, 7, 10), furMat);
+          scruff.rotation.z = Math.PI / 2;
+          scruff.scale.set(0.92, 1.0, 0.88);
+          g.add(scruff);
+
+          const chest = new THREE.Mesh(new THREE.SphereGeometry(0.078, 10, 8), furMat);
+          chest.scale.set(1.25, 0.92, 0.88);
+          chest.position.set(0.11, -0.026, 0);
+          chest.rotation.z = -0.28;
+          g.add(chest);
+
+          const belly = new THREE.Mesh(new THREE.SphereGeometry(0.064, 8, 7), bellyMat);
+          belly.scale.set(1.85, 0.55, 0.78);
+          belly.position.set(-0.01, -0.052, 0);
+          g.add(belly);
+
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), furMat);
+          head.scale.set(1.25, 0.95, 0.9);
+          head.position.set(0.215, -0.068, 0);
+          head.rotation.z = -0.38;
+          g.add(head);
+
+          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), pinkMat);
+          nose.position.set(0.285, -0.095, 0);
+          g.add(nose);
+
+          for (const sz of [-1, 1]) {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), darkMat);
+            eye.position.set(0.235, -0.055, sz * 0.048);
+            g.add(eye);
+
+            const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.145, 5, 8), furMat);
+            ear.scale.set(0.65, 1.0, 1.12);
+            ear.position.set(0.21, -0.155, sz * 0.045);
+            ear.rotation.z = 0.22 + sz * 0.06;
+            ear.rotation.x = sz * 0.14;
+            g.add(ear);
+
+            const innerEar = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.1, 4, 6), pinkMat);
+            innerEar.scale.set(0.45, 1.0, 0.9);
+            innerEar.position.set(0.22, -0.155, sz * 0.048);
+            innerEar.rotation.z = 0.22 + sz * 0.06;
+            g.add(innerEar);
+
+            const forePaw = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.085, 4, 6), furMat);
+            forePaw.position.set(0.115, -0.11, sz * 0.038);
+            forePaw.rotation.z = 0.16;
+            g.add(forePaw);
+
+            const hindLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.115, 5, 7), furMat);
+            hindLeg.position.set(-0.155, -0.135, sz * 0.046);
+            hindLeg.rotation.z = -0.24;
+            g.add(hindLeg);
+          }
+
+          const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.086, 10, 8), furMat);
+          haunch.scale.set(1.22, 0.98, 0.94);
+          haunch.position.set(-0.13, -0.032, 0);
+          haunch.rotation.z = 0.28;
+          g.add(haunch);
+
+          const cotton = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), whiteMat);
+          cotton.position.set(-0.245, -0.048, 0);
+          g.add(cotton);
+        } else if (species === "squirrel") {
+          const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.15, 6, 10), furMat);
+          torso.rotation.z = Math.PI / 2;
+          g.add(torso);
+
+          const belly = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.13, 5, 8), bellyMat);
+          belly.rotation.z = Math.PI / 2;
+          belly.position.set(0, -0.036, 0);
+          g.add(belly);
+
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.058, 9, 8), furMat);
+          head.scale.set(1.2, 0.95, 0.92);
+          head.position.set(0.165, -0.048, 0);
+          head.rotation.z = -0.35;
+          g.add(head);
+
+          for (const sz of [-1, 1]) {
+            const ear = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.052, 5), furMat);
+            ear.position.set(0.165, 0.005, sz * 0.038);
+            ear.rotation.z = -0.3;
+            g.add(ear);
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.013, 5, 5), darkMat);
+            eye.position.set(0.19, -0.042, sz * 0.04);
+            g.add(eye);
+            const pawF = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.065, 4, 6), furMat);
+            pawF.position.set(0.095, -0.09, sz * 0.032);
+            pawF.rotation.z = 0.18;
+            g.add(pawF);
+            const pawB = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.075, 4, 6), furMat);
+            pawB.position.set(-0.11, -0.098, sz * 0.036);
+            pawB.rotation.z = -0.2;
+            g.add(pawB);
+          }
+
+          const tail1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.13, 6, 8), furMat);
+          tail1.position.set(-0.195, -0.012, 0);
+          tail1.rotation.z = Math.PI / 2 - 0.35;
+          g.add(tail1);
+
+          const tail2 = new THREE.Mesh(new THREE.SphereGeometry(0.074, 9, 8), furMat);
+          tail2.scale.set(1.35, 0.88, 0.88);
+          tail2.position.set(-0.305, -0.065, 0);
+          tail2.rotation.z = 0.48;
+          g.add(tail2);
+        } else if (species === "frog") {
+          const frogMat = isReal
+            ? new THREE.MeshPhysicalMaterial({ color: baseColor, roughness: 0.24, clearcoat: 0.8, clearcoatRoughness: 0.15 })
+            : new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.35 });
+          const eyeGold = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25 });
+
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.078, 10, 8), frogMat);
+          body.scale.set(1.42, 0.72, 1.05);
+          g.add(body);
+
+          const belly = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 7), bellyMat);
+          belly.scale.set(1.3, 0.5, 0.92);
+          belly.position.set(0, -0.032, 0);
+          g.add(belly);
+
+          for (const sz of [-1, 1]) {
+            const eyeBump = new THREE.Mesh(new THREE.SphereGeometry(0.026, 7, 7), eyeGold);
+            eyeBump.position.set(0.115, 0.022, sz * 0.046);
+            g.add(eyeBump);
+            const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.013, 5, 5), darkMat);
+            pupil.position.set(0.13, 0.025, sz * 0.052);
+            g.add(pupil);
+
+            const foreLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.065, 4, 6), frogMat);
+            foreLeg.position.set(0.075, -0.08, sz * 0.045);
+            foreLeg.rotation.z = 0.22;
+            g.add(foreLeg);
+
+            const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.095, 5, 7), frogMat);
+            thigh.position.set(-0.125, -0.058, sz * 0.048);
+            thigh.rotation.z = 0.72;
+            g.add(thigh);
+
+            const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.017, 0.11, 5, 7), frogMat);
+            calf.position.set(-0.178, -0.148, sz * 0.052);
+            calf.rotation.z = -0.14;
+            g.add(calf);
+          }
+        } else if (species === "bird") {
+          const wingMat = new THREE.MeshStandardMaterial({
+            color: baseColor.clone().lerp(new THREE.Color(0x451a03), 0.45),
+            roughness: 0.78,
+          });
+          const beakMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 });
+
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), furMat);
+          body.scale.set(1.45, 0.88, 0.88);
+          g.add(body);
+
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.052, 9, 8), furMat);
+          head.position.set(0.135, -0.032, 0);
+          g.add(head);
+
+          const beak = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.075, 5), beakMat);
+          beak.rotation.z = -Math.PI / 2 - 0.25;
+          beak.position.set(0.205, -0.048, 0);
+          g.add(beak);
+
+          for (const sz of [-1, 1]) {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012, 5, 5), darkMat);
+            eye.position.set(0.155, -0.022, sz * 0.038);
+            g.add(eye);
+            const wing = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 7), wingMat);
+            wing.scale.set(1.38, 0.82, 0.28);
+            wing.position.set(-0.02, -0.045, sz * 0.058);
+            wing.rotation.x = sz * 0.35;
+            wing.rotation.z = 0.22;
+            g.add(wing);
+          }
+
+          const tailFan = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.13, 5), wingMat);
+          tailFan.scale.set(1.0, 1.0, 0.32);
+          tailFan.position.set(-0.165, -0.042, 0);
+          tailFan.rotation.z = Math.PI / 2 + 0.32;
+          g.add(tailFan);
+        } else if (species === "venison") {
+          const meatMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.45 });
+          const boneMat = new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.35 });
+          const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 8), furMat);
+          haunch.scale.set(1.45, 0.92, 0.88);
+          haunch.position.set(0.04, -0.02, 0);
+          haunch.rotation.z = -0.18;
+          g.add(haunch);
+          const cut = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.048, 0.11, 9), meatMat);
+          cut.rotation.z = Math.PI / 2 + 0.18;
+          cut.position.set(-0.085, -0.03, 0);
+          g.add(cut);
+          const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.14, 7), boneMat);
+          bone.rotation.z = Math.PI / 2 + 0.22;
+          bone.position.set(-0.185, -0.052, 0);
+          g.add(bone);
+        } else {
+          // Wood Mouse / Vole / Shrew held crosswise by scruff
+          const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.125, 6, 10), furMat);
+          torso.rotation.z = Math.PI / 2;
+          g.add(torso);
+
+          const belly = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.11, 5, 8), bellyMat);
+          belly.rotation.z = Math.PI / 2;
+          belly.position.set(0, -0.03, 0);
+          g.add(belly);
+
+          const snout = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.125, 8), furMat);
+          snout.rotation.z = -Math.PI / 2 - 0.32;
+          snout.position.set(0.138, -0.036, 0);
+          g.add(snout);
+
+          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), pinkMat);
+          nose.position.set(0.198, -0.058, 0);
+          g.add(nose);
+
+          for (const sz of [-1, 1]) {
+            const ear = new THREE.Mesh(new THREE.SphereGeometry(0.032, 7, 7), pinkMat);
+            ear.scale.set(0.42, 1.0, 0.92);
+            ear.position.set(0.105, 0.022, sz * 0.038);
+            ear.rotation.y = sz * 0.35;
+            g.add(ear);
+
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.011, 5, 5), darkMat);
+            eye.position.set(0.145, -0.026, sz * 0.032);
+            g.add(eye);
+
+            const pawF = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.052, 4, 6), pinkMat);
+            pawF.position.set(0.075, -0.072, sz * 0.028);
+            pawF.rotation.z = 0.2;
+            g.add(pawF);
+
+            const pawB = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.058, 4, 6), pinkMat);
+            pawB.position.set(-0.085, -0.076, sz * 0.03);
+            pawB.rotation.z = -0.22;
+            g.add(pawB);
+          }
+
+          const tailUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.013, 0.13, 6), pinkMat);
+          tailUpper.position.set(-0.165, -0.055, 0);
+          tailUpper.rotation.z = Math.PI / 2 + 0.58;
+          g.add(tailUpper);
+
+          const tailLower = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.009, 0.13, 6), pinkMat);
+          tailLower.position.set(-0.242, -0.132, 0);
+          tailLower.rotation.z = Math.PI / 2 + 1.08;
+          g.add(tailLower);
+        }
+
+        return g;
+      }
+
+      function buildHeldPreyVisual(typeDef, count = 1, mode = "stylized", furTex = null, pixelMatFn = null) {
+        const container = new THREE.Group();
+        const primary = buildSingleHeldPreyRig(typeDef, mode, furTex, pixelMatFn);
+        const sc = THREE.MathUtils.clamp(((typeDef && typeDef.scale) || 0.95) * 0.96, 0.78, 1.18);
+        primary.scale.setScalar(sc);
+        container.add(primary);
+
+        if (count >= 2) {
+          const second = buildSingleHeldPreyRig(typeDef, mode, furTex, pixelMatFn);
+          second.scale.setScalar(sc * 0.88);
+          second.position.set(-0.025, -0.038, -0.052);
+          second.rotation.y = 0.34;
+          second.rotation.z = 0.12;
+          container.add(second);
+        }
+        return container;
       }
 
       function isValidPreyHabitat(x, z, aquatic, bound, minCampDist = 15.8) {
@@ -14775,6 +15287,7 @@
             popularity: Math.round(p.popularity * 10) / 10,
             lives: p.lives,
             carriedPrey: p.carriedPrey,
+            carriedPreyType: p.carriedPrey > 0 && p.carriedPreyType ? { ...p.carriedPreyType } : null,
             buffCatnip: p.buffCatnip || 0,
             buffFury: p.buffFury || 0,
             buffShield: p.buffShield || 0,
@@ -14795,6 +15308,7 @@
               maxHp: n.maxHp,
               lives: n.lives || 1,
               carriedPrey: n.carriedPrey || 0,
+              carriedPreyType: n.carriedPrey > 0 && n.carriedPreyType ? { ...n.carriedPreyType } : null,
               carriedHerbs: n.carriedHerbs || 0,
               ageTimer: n.ageTimer || 0,
             })),
@@ -14909,6 +15423,7 @@
           popularity: sp.popularity ?? 18,
           lives: sp.lives || 1,
           carriedPrey: sp.carriedPrey || 0,
+          carriedPreyType: sp.carriedPreyType || null,
           attackCd: 0,
           attackAnim: 0,
           airKickAnim: 0,
@@ -14942,7 +15457,7 @@
           animPhase: 0,
           model,
         };
-        if (game.player.carriedPrey > 0) model.heldPrey.visible = true;
+        if (game.player.carriedPrey > 0) setCatHeldPrey(game.player, sp.carriedPreyType, game.player.carriedPrey);
 
         if (Array.isArray(snap.clanNpcs) && snap.clanNpcs.length > 0) {
           for (const cn of snap.clanNpcs) {
@@ -14961,9 +15476,10 @@
             npc.hp = Math.min(npc.maxHp, Math.max(1, cn.hp || npc.maxHp));
             npc.yaw = cn.yaw || 0;
             npc.carriedPrey = cn.carriedPrey || 0;
+            npc.carriedPreyType = cn.carriedPreyType || null;
             npc.carriedHerbs = cn.carriedHerbs || 0;
             npc.ageTimer = cn.ageTimer || 0;
-            if (npc.carriedPrey > 0 && npc.model.heldPrey) npc.model.heldPrey.visible = true;
+            if (npc.carriedPrey > 0) setCatHeldPrey(npc, npc.carriedPreyType, npc.carriedPrey);
             if (npc.carriedHerbs > 0 && npc.model.heldHerb) { npc.model.heldHerb.visible = true; if (npc.model.heldPrey) npc.model.heldPrey.visible = false; }
             updateNpcLabel(npc);
           }
@@ -15155,6 +15671,7 @@
           popularity: 18,
           lives: 1,
           carriedPrey: 0,
+          carriedPreyType: null,
           attackCd: 0,
           attackAnim: 0,
           airKickAnim: 0,
@@ -15787,7 +16304,7 @@
               showToast(`Caught ${pr.typeDef.name}! Return to Camp Fresh-Kill Pile & press E.`, "#4ade80");
             }
             p.carriedPrey += caught;
-            p.model.heldPrey.visible = true;
+            setCatHeldPrey(p, pr.typeDef, p.carriedPrey);
             gainXp(caught * 15);
             return;
           }
@@ -15974,8 +16491,14 @@
           gainXp(npc.isWildMob ? npc.mobXp : npc.role === "Leader" ? 120 : 45);
           if (npc.dropsPrey && p.carriedPrey < 2) {
             const addP = Math.min(2 - p.carriedPrey, npc.dropsPrey);
+            const dropType =
+              npc.mobType === "deer"
+                ? { name: "Venison Haunch", color: 0x8b5a3c, scale: 1.06, aquatic: false }
+                : npc.mobType === "otter"
+                  ? { name: "Silver Trout", color: 0x7dd3fc, scale: 1.06, aquatic: true }
+                  : { name: "Wood Mouse", color: 0x8d6e53, scale: 0.92, aquatic: false };
             p.carriedPrey += addP;
-            p.model.heldPrey.visible = true;
+            setCatHeldPrey(p, dropType, p.carriedPrey);
             showToast(`🦌 Harvested ${addP}× Fresh-Kill from ${npc.name}!`, "#fde68a");
           }
           if (p.rank === "Apprentice") {
@@ -16100,7 +16623,7 @@
         if (!p || p.carriedPrey <= 0) return;
         const count = p.carriedPrey;
         p.carriedPrey = 0;
-        p.model.heldPrey.visible = false;
+        setCatHeldPrey(p, null, 0);
         game.clanStock[p.clanId] += count;
         game.stats.preyDeposited += count;
         const popGain = Math.round(count * 12 * (p.specialty === "hunter" ? 1.25 : 1));
@@ -16406,7 +16929,7 @@
           spawnBurstFX(it.x, it.y + 0.6, it.z, 0xf59e0b, 12);
           if (Math.random() < 0.55 && p.carriedPrey < 2) {
             p.carriedPrey += 1;
-            p.model.heldPrey.visible = true;
+            setCatHeldPrey(p, { name: "Red Squirrel", color: 0xc85a28, scale: 1.05, aquatic: false }, p.carriedPrey);
             gainXp(20);
             showToast("🪵 Flushed a fat Woodland Squirrel out of the Hollow Log! (+1 Prey, +20 XP)", "#4ade80");
           } else {
@@ -16677,6 +17200,11 @@
         model.bodyPivot.position.y = yOff;
         if (model.headGrp) {
           model.headGrp.rotation.x = isStalking ? 0.14 : Math.sin(nextPhase) * 0.045 * Math.min(1, speedRatio * 1.4);
+        }
+        if (model.heldPrey && model.heldPrey.isObject3D && model.heldPrey.visible) {
+          const swayAmp = Math.min(1, 0.18 + speedRatio * 1.15);
+          model.heldPrey.rotation.z = Math.sin(nextPhase) * 0.065 * swayAmp;
+          model.heldPrey.rotation.x = Math.cos(nextPhase * 2) * 0.04 * Math.min(1, speedRatio);
         }
         if (model.tailSegments) {
           model.tailSegments.forEach((seg, idx) => {
@@ -17166,7 +17694,7 @@
           let bestD = 15;
           for (let i = 0; i < worldInteractables.length; i++) {
             const it = worldInteractables[i];
-            if (it.kind !== "log") continue;
+            if (it.kind !== "hollow_log") continue;
             const dx = it.x - pr.x;
             const dz = it.z - pr.z;
             const d = Math.hypot(dx, dz);
@@ -17954,7 +18482,7 @@
             if (Math.hypot(npc.x - pile.x, npc.z - pile.z) < 2.3) {
               game.clanStock[clan.id] += npc.carriedPrey;
               npc.carriedPrey = 0;
-              npc.model.heldPrey.visible = false;
+              setCatHeldPrey(npc, null, 0);
               npc.aiState = "patrol";
             }
           } else if (npc.role === "Mentor" && p && npc.clanId === p.clanId) {
@@ -18160,7 +18688,7 @@
                       if (game.mode === "playing") spawnPreyItem(clan.id);
                     }, 5000);
                     npc.carriedPrey = npc.clanId === "thunder" && Math.random() < 0.5 ? 2 : 1;
-                    npc.model.heldPrey.visible = true;
+                    setCatHeldPrey(npc, nearestPrey.typeDef, npc.carriedPrey);
                   }
                 }
               }
@@ -18500,7 +19028,10 @@
           livesEl.style.display = "none";
         }
 
-        document.getElementById("hudPreyCarry").textContent = `Prey held: ${p.carriedPrey}`;
+        document.getElementById("hudPreyCarry").textContent =
+          p.carriedPrey > 0 && p.carriedPreyType && p.carriedPreyType.name
+            ? `Prey held: ${p.carriedPrey} (${p.carriedPreyType.name})`
+            : `Prey held: ${p.carriedPrey}`;
         document.getElementById("hudHpText").textContent = `${Math.max(0, Math.ceil(p.hp))} / ${p.maxHp}`;
         document.getElementById("hudHpBar").style.width = `${THREE.MathUtils.clamp((p.hp / p.maxHp) * 100, 0, 100)}%`;
         document.getElementById("hudHpBar").style.background = p.hp / p.maxHp < 0.3 ? "#f87171" : "#4ade80";
@@ -18763,9 +19294,18 @@
 
       let rnListenersBound = false;
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-11 08:29";
+        const CURRENT_VERSION = "2026-12-11 08:44";
         const STORAGE_KEY = "yamper:warrior-clans:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-11 08:44",
+            title: "Realistic Species-Accurate Mouth-Held Prey Across All 3 Visual Styles",
+            items: [
+              "Replaced the old single-blob 'potato' jaw-prey placeholder with multi-part, drooping species-accurate prey gripped crosswise by the scruff between the cat's fangs and chin.",
+              "Carries the actual animal caught — Moor Rabbit (floppy hanging ears, dangling feet & white cottontail), Red Squirrel (bushy curved plume tail), Silver Trout (gleaming arched body, crimson gills, dorsal fin & forked V-tail), Meadow Pipit (yellow beak, draped wings & tail fan), Marsh Frog (bulging golden eyes & long limp webbed hind legs), Wood Mouse / Vole (pink ears, paws & long drooping pink tail), and Venison Haunch (from Woodland Stags) — plus visible double bundles when carrying 2 fresh-kill.",
+              "Includes natural stride jaw-sway animation, HUD species readout, NPC warrior jaw-prey matching, mid-game Stylized / Pixel / Realistic style hot-swapping, and Save/Load persistence (verified by 75 headless tests).",
+            ],
+          },
           {
             version: "2026-12-11 08:29",
             title: "Smart Small-Animal & Prey AI (Anti-Spin Steering, Multi-Predator Evasion & Species Behaviors)",
@@ -19111,7 +19651,8 @@
                   localStorage.removeItem(storageKey);
                   initReleaseNotes();
                   const overlay = document.getElementById("releaseNotesOverlay");
-                  assert(!overlay.classList.contains("hidden"), "Unacknowledged release notes modal is visible");
+                  const fullCount = overlay.querySelectorAll(".rn-item").length;
+                  assert(!overlay.classList.contains("hidden") && fullCount >= 10, "Unacknowledged release notes modal is visible with full history");
                   document.getElementById("ackReleaseNotesBtn").click();
                   assert(overlay.classList.contains("hidden"), "Clicking Acknowledge hides release notes modal");
                   assert(localStorage.getItem(storageKey) === badgeVer, "Acknowledge persists latest timestamp version in localStorage");
@@ -19121,7 +19662,10 @@
                   assert(!overlay.classList.contains("hidden"), "Newer version since last ack re-opens release notes");
                   assert(document.getElementById("rnTitle").textContent.includes("What's New"), "Delta popup shows What's New header");
                   const renderedItems = overlay.querySelectorAll(".rn-item");
-                  assert(renderedItems.length >= 2 && renderedItems.length < 8, `Delta popup shows only unseen releases (got ${renderedItems.length})`);
+                  assert(
+                    renderedItems.length >= 2 && renderedItems.length < fullCount,
+                    `Delta popup shows only unseen releases (${renderedItems.length} of ${fullCount})`
+                  );
                   document.getElementById("ackReleaseNotesBtn").click();
                 } finally {
                   if (saved === null) localStorage.removeItem(storageKey);
@@ -20680,6 +21224,138 @@
                   maxCritterYawStep <= 7.5 * dt + 0.03,
                   `Ambient birds & small critters follow cusp-free paths with smooth yaw turning (max Δyaw=${maxCritterYawStep.toFixed(3)})`
                 );
+              },
+            },
+            {
+              name: "realistic_mouth_held_prey_species_styles_and_saves",
+              fn: () => {
+                bootGame({ clanId: "wind", specialty: "hunter", size: "small", isolated: true });
+                const p = game.player;
+                const spot = findOpenDrySpot(-30, 30);
+                p.x = spot.x;
+                p.z = spot.z;
+
+                const countSubMeshes = (obj) => {
+                  let n = 0;
+                  obj.traverse((ch) => {
+                    if (ch.isMesh) n += 1;
+                  });
+                  return n;
+                };
+
+                // 1. Default mouth-held prey is already a detailed multi-part animal (not a single potato mesh!)
+                assert(
+                  p.model.heldPrey.isGroup && countSubMeshes(p.model.heldPrey) >= 8,
+                  "Default heldPrey in cat's jaws is a multi-part anatomical rig (>= 8 sub-meshes, not a single potato sphere/box)"
+                );
+
+                // 2. Catching a Moor Rabbit places a crosswise drooping rabbit (floppy ears, paws, white cottontail) in the cat's jaws
+                game.prey.length = 0;
+                spawnPreyItem("wind");
+                const rabbit = game.prey[0];
+                rabbit.typeDef = { name: "Moor Rabbit", color: 0xb89f82, scale: 1.2, aquatic: false };
+                rabbit.x = p.x;
+                rabbit.z = p.z + 1.1;
+                p.yaw = 0;
+                p.attackCd = 0;
+                performNormalAttack();
+                updateHudReadout();
+
+                assert(
+                  p.carriedPrey >= 1 && p.model.heldPrey.visible && p.carriedPreyType?.name === "Moor Rabbit",
+                  "Catching Moor Rabbit records species and makes heldPrey visible in jaws"
+                );
+                assert(
+                  document.getElementById("hudPreyCarry").textContent.includes("Moor Rabbit"),
+                  "HUD prey readout displays caught prey species name"
+                );
+                const rabbitBundle = p.model.heldPrey.children[0];
+                assert(
+                  rabbitBundle && rabbitBundle.children[0]?.name === "held_rabbit" && countSubMeshes(rabbitBundle) >= 12,
+                  `Caught Moor Rabbit renders held_rabbit rig with >= 12 anatomical parts (got ${countSubMeshes(rabbitBundle)})`
+                );
+
+                // Verify crosswise jaw orientation & gravity droop (wider along X than Z, with limbs/ears hanging below bite line)
+                const localBox = new THREE.Box3().setFromObject(rabbitBundle);
+                const spanX = localBox.max.x - localBox.min.x;
+                const spanZ = localBox.max.z - localBox.min.z;
+                assert(
+                  spanX > spanZ * 2.1 && localBox.min.y < -0.1,
+                  `Mouth-held rabbit hangs crosswise across jaws (spanX=${spanX.toFixed(2)} > spanZ=${spanZ.toFixed(2)}) with drooping ears & limbs (minY=${localBox.min.y.toFixed(2)})`
+                );
+
+                // 3. All prey species & double-catch render distinct multi-part mouth rigs
+                const speciesCases = [
+                  [{ name: "Red Squirrel", color: 0xc85a28, scale: 1.05 }, "held_squirrel", 8],
+                  [{ name: "Silver Trout", color: 0x7dd3fc, scale: 1.1, aquatic: true }, "held_fish", 7],
+                  [{ name: "Marsh Frog", color: 0x4d7c3f, scale: 0.85 }, "held_frog", 7],
+                  [{ name: "Meadow Pipit", color: 0x8d7b68, scale: 0.85 }, "held_bird", 6],
+                  [{ name: "Wood Mouse", color: 0x9c7c5e, scale: 0.85 }, "held_rodent", 9],
+                  [{ name: "Venison Haunch", color: 0x8b5a3c, scale: 1.06 }, "held_venison", 3],
+                ];
+                for (const [td, expectedName, minMeshes] of speciesCases) {
+                  p.carriedPrey = 1;
+                  setCatHeldPrey(p, td, 1);
+                  const rig = p.model.heldPrey.children[0]?.children[0];
+                  assert(
+                    rig && rig.name === expectedName && countSubMeshes(rig) >= minMeshes,
+                    `Species "${td.name}" builds distinct "${expectedName}" mouth model (${countSubMeshes(rig)} parts)`
+                  );
+                }
+
+                // Double Fresh-Kill (2 prey carried) renders 2 tucked prey rigs in jaws
+                p.carriedPrey = 2;
+                setCatHeldPrey(p, { name: "Silver Trout", color: 0x7dd3fc, scale: 1.1, aquatic: true }, 2);
+                assert(
+                  p.model.heldPrey.children[0]?.children.length === 2,
+                  "Carrying 2 fresh-kill renders double prey bundle in cat's jaws"
+                );
+
+                // 4. Survives mid-game visual style switching & Save/Load persistence, and clears cleanly on deposit
+                const origStyle = activeThemeId;
+                const origSavesRaw = localStorage.getItem(SAVES_STORAGE_KEY);
+                try {
+                  localStorage.removeItem(SAVES_STORAGE_KEY);
+                  bootGame({ clanId: "river", specialty: "hunter", size: "small", useSaveSystem: true, isolated: true });
+                  const saveId = game.activeSaveId;
+                  game.player.carriedPrey = 1;
+                  setCatHeldPrey(game.player, { name: "Silver Trout", color: 0x7dd3fc, scale: 1.1, aquatic: true }, 1);
+
+                  for (const st of ["stylized", "pixel", "realistic", origStyle]) {
+                    setVisualStyle(st, { silent: true });
+                    const rig = game.player.model.heldPrey.children[0]?.children[0];
+                    assert(
+                      game.player.model.heldPrey.visible && rig?.name === "held_fish" && countSubMeshes(rig) >= 7,
+                      `Mouth-held Silver Trout rebuilds cleanly in "${st}" visual style`
+                    );
+                  }
+
+                  saveCurrentGameProgress(true);
+                  returnToStartingScreen();
+                  loadSavedGameById(saveId);
+                  const loadedRig = game.player.model.heldPrey.children[0]?.children[0];
+                  assert(
+                    game.player.carriedPrey === 1 &&
+                      game.player.carriedPreyType?.name === "Silver Trout" &&
+                      game.player.model.heldPrey.visible &&
+                      loadedRig?.name === "held_fish",
+                    "Saved game restores exact caught prey species (Silver Trout) in cat's jaws"
+                  );
+
+                  const pile = campObjects[game.player.clanId].pilePos;
+                  game.player.x = pile.x;
+                  game.player.z = pile.z;
+                  depositCarriedPrey();
+                  assert(
+                    !game.player.model.heldPrey.visible && game.player.carriedPreyType === null,
+                    "Depositing prey on Fresh-Kill Pile hides heldPrey and clears carriedPreyType"
+                  );
+                } finally {
+                  if (activeThemeId !== origStyle) setVisualStyle(origStyle, { silent: true });
+                  if (origSavesRaw === null) localStorage.removeItem(SAVES_STORAGE_KEY);
+                  else localStorage.setItem(SAVES_STORAGE_KEY, origSavesRaw);
+                  headlessBypassSaves = true;
+                }
               },
             },
           ];
