@@ -333,7 +333,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 20:38</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 20:45</div>
 
     <div class="rn-backdrop hidden" id="rnBackdrop" role="dialog" aria-modal="true">
       <div class="rn-modal">
@@ -364,11 +364,11 @@
         <p class="sub">
           Runs deterministic fast-forward gameplay simulations (<code>window.WarriorHeadlessTest.runAll()</code> via
           <code>?autotest=1</code>) on the converged Warrior Clans core engine across all three live-switchable visual
-          styles — Stylized 3D, 8-Bit Pixel Voxel, and Naturalist Realistic PBR — verifying 21 mechanics &amp;
-          style-switching suites (63 total tests) without waiting on real-time clocks.
+          styles — Stylized 3D, 8-Bit Pixel Voxel, and Naturalist Realistic PBR — verifying 22 mechanics, visual-switching,
+          &amp; validation TODO suites (66 total tests) without waiting on real-time clocks.
         </p>
         <div class="controls-row">
-          <button type="button" id="runAllBtn">▶ Run All 3 Visual Styles (63 Tests)</button>
+          <button type="button" id="runAllBtn">▶ Run All 3 Visual Styles (66 Tests)</button>
           <button type="button" class="secondary" data-run-one="warrior-clans">Run Stylized 3D</button>
           <button type="button" class="secondary" data-run-one="warrior-clans-pixel">Run 8-Bit Pixel</button>
           <button type="button" class="secondary" data-run-one="warrior-clans-realistic">Run Realistic PBR</button>
@@ -386,7 +386,7 @@
         </div>
         <div class="kpi">
           <div class="kpi-label">Tests Passed</div>
-          <div class="kpi-val" id="kpiTests">0 / 63</div>
+          <div class="kpi-val" id="kpiTests">0 / 66</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Assertions Verified</div>
@@ -405,14 +405,14 @@
 
     <script>
       (function () {
-        const CURRENT_VERSION = "2026-12-10 20:38";
+        const CURRENT_VERSION = "2026-12-10 20:45";
         const STORAGE_KEY = "yamper:warrior-clans-tests:ackVersion";
         const RELEASE_NOTES = [
           {
-            version: "2026-12-10 20:38",
-            title: "Converged Core Engine & Live Visual-Style Switching Suite (63 Tests)",
+            version: "2026-12-10 20:45",
+            title: "All 10 Validation TODO Fixes & Converged Visual-Style Suites (66 Tests)",
             items: [
-              "Updated dashboard and CLI runner to verify the single converged Warrior Clans core engine across all 3 visual styles (?style=stylized, ?style=pixel, ?style=realistic) plus a new 21st suite (visual_style_live_switching_and_parity) testing live mid-game visual hot-swapping across WebGL pipelines.",
+              "Added todo_validation_tracker_all_10_fixes across Stylized 3D, 8-Bit Pixel, and Realistic PBR (66 total tests), verifying dynamic large-map bounds & bridges, Stray Dog Pack reformation & water Otter respawns, Hawk Z-axis wing flapping & Adder sinusoidal slithering, green heldHerb carry & faster Medicine/Nursery Den healing, updated Click/1 prompts, and non-mutating camera-to-player foliage occlusion fading across all 3 visual styles.",
             ],
           },
           {
@@ -522,7 +522,7 @@
             const rep = reports[ed.slug];
             let pillCls = "";
             let pillTxt = "READY";
-            let meta = "21 deterministic mechanics & visual-switching tests";
+            let meta = "22 deterministic mechanics, visual-switching & TODO suites";
             let rows = "";
 
             if (rep && rep.running) {
@@ -566,7 +566,7 @@
           const assertions = completed.reduce((s, r) => s + (r.assertions || 0), 0);
           const errs = completed.reduce((s, r) => s + ((r.runtimeErrors && r.runtimeErrors.length) || 0), 0);
 
-          document.getElementById("kpiTests").textContent = `${passed} / ${total || 63}`;
+          document.getElementById("kpiTests").textContent = `${passed} / ${total || 66}`;
           document.getElementById("kpiAssertions").textContent = String(assertions);
           document.getElementById("kpiErrors").textContent = String(errs);
           const statusEl = document.getElementById("kpiStatus");

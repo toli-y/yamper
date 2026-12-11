@@ -1146,7 +1146,7 @@
     </style>
   </head>
   <body data-visual-style="stylized">
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 20:38</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 20:45</div>
 
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
@@ -1170,7 +1170,7 @@
         <div class="start-header">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
             <h1>Warrior Clans</h1>
-            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-10 20:38</button>
+            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-10 20:45</button>
           </div>
           <p id="startHeaderSubtitle">
             Forge your destiny across four rival territories — rise from apprentice to nine-lived Clan Leader in Stylized 3D, 8-Bit Pixel Voxel, or Realistic PBR.
@@ -1524,7 +1524,7 @@
       <div class="rn-modal">
         <div class="rn-head">
           <h2 id="rnTitle">📋 Release Notes</h2>
-          <span class="rn-ver" id="rnCurrentVer">2026-12-10 20:38</span>
+          <span class="rn-ver" id="rnCurrentVer">2026-12-10 20:45</span>
         </div>
         <p class="rn-sub" id="rnSub"></p>
         <div class="rn-list" id="rnList"></div>
@@ -1634,10 +1634,10 @@
       const EYE_PALETTE = ["#22c55e", "#f59e0b", "#38bdf8", "#a855f7", "#ea580c", "#84cc16"];
 
       const MENTOR_TIPS = [
-        "Tip 1 — Hunting & Stalking: Hold Shift to crouch-stalk so prey won't bolt, then press Space or Click to pounce!",
+        "Tip 1 — Hunting & Stalking: Hold Shift to crouch-stalk so prey won't bolt, then press Click / 1 to Claw (or Space + Click for Jump-Kick)!",
         "Tip 2 — The Warrior Code: Always carry caught prey back to Camp and press E at the Fresh-Kill Pile so the whole clan is fed.",
         "Tip 3 — Hunger Warning: Keep Hunger above 20%! At 20% or below you slow down; at 0% you starve and lose health.",
-        "Tip 4 — Dens & Healing: Rest near the Apprentice, Warriors, or Leader's Den inside your camp to recover lost health.",
+        "Tip 4 — Dens & Healing: Rest near any Camp Den (Medicine Den heals fastest, plus Nursery, Apprentice, Warriors, or Leader's Den) to recover health.",
         "Tip 5 — Rising in Rank: Pass my Warrior Assessment to become a Warrior. High Popularity (≥50%) earns Deputy when the post opens!",
         "Tip 6 — Nine Lives: If you become Leader, journey north to the sacred Moonpool to receive 9 lives from StarClan!",
       ];
@@ -2877,6 +2877,7 @@
             cone.scale.set(rad, 1.85 * s, rad);
             cone.position.y = (2.35 + tier * 0.95) * s;
             cone.castShadow = true;
+            if (tier < 2) occluderMeshes.push(cone);
             g.add(cone);
             if (isFrozen) {
               const snow = new THREE.Mesh(SHARED_GEO.cone7, SHARED_MAT.snowCap);
@@ -2916,6 +2917,7 @@
             crown.scale.setScalar(r * s);
             crown.position.set(bx * s, by * s, bz * s);
             crown.castShadow = true;
+            occluderMeshes.push(crown);
             g.add(crown);
           }
           if (variant === "willow") {
@@ -12579,8 +12581,26 @@
 
       const raycaster = new THREE.Raycaster();
       const fadedSet = new Set();
+      const FADE_MAT_CACHE = new WeakMap();
+      function getFadedMaterialClone(origMat) {
+        if (!origMat) return origMat;
+        let fm = FADE_MAT_CACHE.get(origMat);
+        if (!fm) {
+          fm = origMat.clone();
+          fm.transparent = true;
+          fm.opacity = 0.28;
+          fm.depthWrite = false;
+          fm.userData = { shared: true, persistent: true };
+          FADE_MAT_CACHE.set(origMat, fm);
+        }
+        return fm;
+      }
       function clearFoliageFade() {
-        for (const m of fadedSet) m.material.opacity = 1.0;
+        for (const m of fadedSet) {
+          if (m.userData && m.userData.origFadeMat) {
+            m.material = m.userData.origFadeMat;
+          }
+        }
         fadedSet.clear();
       }
       function updateFoliageFade() {
@@ -12593,8 +12613,11 @@
         raycaster.set(camera.position, dir.normalize());
         raycaster.far = dist;
         for (const hit of raycaster.intersectObjects(occluderMeshes, false)) {
-          hit.object.material.opacity = 0.28;
-          fadedSet.add(hit.object);
+          const obj = hit.object;
+          if (!obj || !obj.material) continue;
+          if (!obj.userData.origFadeMat) obj.userData.origFadeMat = obj.material;
+          obj.material = getFadedMaterialClone(obj.userData.origFadeMat);
+          fadedSet.add(obj);
         }
       }
 
@@ -13079,24 +13102,31 @@
       function clearDynamicWorld() {
         for (const n of game.npcs) {
           if (n.labelEl) n.labelEl.remove();
+          disposeWorldTree(n.model.root);
           dynamicGroup.remove(n.model.root);
         }
         for (const p of game.prey) {
+          disposeWorldTree(p.mesh);
           dynamicGroup.remove(p.mesh);
         }
         for (const f of game.fx) {
+          disposeWorldTree(f.mesh);
           dynamicGroup.remove(f.mesh);
         }
         for (const s of activeStructures) {
           if (s.labelEl) s.labelEl.remove();
+          disposeWorldTree(s.mesh);
           dynamicGroup.remove(s.mesh);
         }
         if (game.player) {
+          disposeWorldTree(game.player.model.root);
           dynamicGroup.remove(game.player.model.root);
         }
         game.npcs = [];
         game.prey = [];
         game.fx = [];
+        game.wildRespawnQueue = [];
+        game.rogueRespawnQueue = [];
         activeStructures.length = 0;
         terrainMods.length = 0;
       }
@@ -14006,6 +14036,7 @@
             npc.carriedHerbs = cn.carriedHerbs || 0;
             npc.ageTimer = cn.ageTimer || 0;
             if (npc.carriedPrey > 0 && npc.model.heldPrey) npc.model.heldPrey.visible = true;
+            if (npc.carriedHerbs > 0 && npc.model.heldHerb) { npc.model.heldHerb.visible = true; if (npc.model.heldPrey) npc.model.heldPrey.visible = false; }
             updateNpcLabel(npc);
           }
         } else {
@@ -14954,6 +14985,7 @@
           }
 
           if (npc.labelEl) npc.labelEl.remove();
+          disposeWorldTree(npc.model.root);
           dynamicGroup.remove(npc.model.root);
           const bIdx = game.npcs.indexOf(npc);
           if (bIdx !== -1) game.npcs.splice(bIdx, 1);
@@ -14999,6 +15031,7 @@
 
         // Remove fallen NPC
         if (npc.labelEl) npc.labelEl.remove();
+        disposeWorldTree(npc.model.root);
         dynamicGroup.remove(npc.model.root);
         const idx = game.npcs.indexOf(npc);
         if (idx !== -1) game.npcs.splice(idx, 1);
@@ -15044,24 +15077,24 @@
           }
         }
 
-        // Respawn wild mobs over time so the wilderness stays alive
+        // Deterministic simulation-time wild-mob & pack reformation queues (TODO #6)
         if (npc.isWildMob && game.mode === "playing") {
-          const mType = npc.mobType;
-          setTimeout(() => {
-            if (game.mode === "playing") {
-              const sx = Math.random() < 0.5 ? 1 : -1;
-              const sz = Math.random() < 0.5 ? 1 : -1;
-              spawnWildMob(mType, sx * (28 + Math.random() * (WORLD_HALF - 44)), sz * (28 + Math.random() * (WORLD_HALF - 44)), null);
+          game.wildRespawnQueue = game.wildRespawnQueue || [];
+          if (npc.packId) {
+            const packStillAlive = game.npcs.some((n) => n.packId === npc.packId);
+            const alreadyQueued = game.wildRespawnQueue.some((q) => q.origPackId === npc.packId);
+            if (!packStillAlive && !alreadyQueued) {
+              game.wildRespawnQueue.push({ kind: "pack", mobType: npc.mobType, origPackId: npc.packId, timer: 32.0 });
             }
-          }, 22000);
+          } else {
+            game.wildRespawnQueue.push({ kind: "solo", mobType: npc.mobType, origPackId: null, timer: 22.0 });
+          }
         }
 
-        // Keep rogue population alive (slower 65s respawn so clearing rogues feels rewarding!)
+        // Deterministic border rogue respawn queue (65s simulation time)
         if (npc.hostileRogue && !npc.isWildMob && game.mode === "playing" && p) {
-          setTimeout(() => {
-            const curRogues = game.npcs.filter((n) => n.hostileRogue && !n.isWildMob).length;
-            if (game.mode === "playing" && curRogues < 3) spawnRogueNearClan(p.clanId);
-          }, 65000);
+          game.rogueRespawnQueue = game.rogueRespawnQueue || [];
+          game.rogueRespawnQueue.push({ clanId: p.clanId, timer: 65.0 });
         }
       }
 
@@ -15090,15 +15123,7 @@
               );
             }
           }
-        } else if (p.rank === "Apprentice") {
-          const candidate = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Warrior");
-          if (candidate) {
-            candidate.role = "Deputy";
-            candidate.maxHp = 95;
-            candidate.hp = 95;
-            updateNpcLabel(candidate);
-            showToast(`${fallenName} fell! ${candidate.name} was named Deputy of ${CLANS[p.clanId].name}.`, "#fbbf24");
-          }
+
         } else if (p.rank === "Leader") {
           p.deputyId = null;
           showToast(`Your deputy ${fallenName} fell! Use 'Pick Deputy' to appoint a successor.`, "#f87171");
@@ -15578,15 +15603,7 @@
             `Assign patrols and lead your Clan in battle! If ${leadInfo} loses their final life, you will succeed them.`;
           addBtn("🐾 Assign Hunt Patrol", assignHuntingPatrol);
           addBtn("⚔️ Lead Border Fight", leadBattlePatrol);
-        } else if (p.rank === "Apprentice") {
-          const candidate = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Warrior");
-          if (candidate) {
-            candidate.role = "Deputy";
-            candidate.maxHp = 95;
-            candidate.hp = 95;
-            updateNpcLabel(candidate);
-            showToast(`${fallenName} fell! ${candidate.name} was named Deputy of ${CLANS[p.clanId].name}.`, "#fbbf24");
-          }
+
         } else if (p.rank === "Leader") {
           if (game.leaderElectMoonpoolNeeded) {
             titleEl.textContent = "Level 4 · Pilgrimage to the Moonpool";
@@ -15875,12 +15892,16 @@
         }
 
         const co = campObjects[p.clanId];
+        const nearMedDen = Math.hypot(p.x - co.medicineDenPos.x, p.z - co.medicineDenPos.z) < 4.8;
         const nearDen =
+          nearMedDen ||
+          Math.hypot(p.x - co.nurseryDenPos.x, p.z - co.nurseryDenPos.z) < 4.6 ||
           Math.hypot(p.x - co.apprenticeDenPos.x, p.z - co.apprenticeDenPos.z) < 4.5 ||
           Math.hypot(p.x - co.warriorsDenPos.x, p.z - co.warriorsDenPos.z) < 4.8 ||
           Math.hypot(p.x - co.leaderDenPos.x, p.z - co.leaderDenPos.z) < 4.8;
         if (nearDen && !isStarvingZero && p.hp < p.maxHp) {
-          p.hp = Math.min(p.maxHp, p.hp + dt * 7.5);
+          const denHealRate = (nearMedDen ? 13.5 : 7.5) * (p.specialty === "medicine" ? 1.5 : 1.0);
+          p.hp = Math.min(p.maxHp, p.hp + dt * denHealRate);
         }
 
         let ix = 0;
@@ -16388,6 +16409,43 @@
         }
 
         return stepLen;
+      }
+
+      function animateEntityRig(npc, speedRatio, dt, isSwimming) {
+        if (npc.isWildMob && (npc.mobType === "hawk" || npc.mobType === "owl")) {
+          const next = npc.animPhase + dt * (4.8 + speedRatio * 7.5);
+          const flap = Math.sin(next) * 0.62;
+          if (npc.model.legs[0]) {
+            npc.model.legs[0].rotation.x = 0;
+            npc.model.legs[0].rotation.z = -flap;
+          }
+          if (npc.model.legs[1]) {
+            npc.model.legs[1].rotation.x = 0;
+            npc.model.legs[1].rotation.z = flap;
+          }
+          npc.model.bodyPivot.position.y = Math.sin(next * 0.38) * 0.42;
+          npc.model.bodyPivot.rotation.z = Math.cos(next * 0.38) * 0.16;
+          npc.model.bodyPivot.rotation.x = Math.min(0.22, speedRatio * 0.12);
+          return next;
+        }
+        if (npc.isWildMob && npc.mobType === "adder") {
+          const next = npc.animPhase + dt * (3.8 + speedRatio * 10.5);
+          const segs = npc.model.bodyPivot.children.filter((ch) => ch.isMesh);
+          for (let s = 0; s < segs.length; s++) {
+            const wave = Math.sin(next - s * 0.95);
+            segs[s].position.x = wave * (0.2 + s * 0.018);
+            segs[s].rotation.y = Math.cos(next - s * 0.95) * 0.36;
+          }
+          return next;
+        }
+        if (npc.isWildMob && npc.mobType === "hedgehog") {
+          const next = npc.animPhase + dt * (3.2 + speedRatio * 13.0);
+          const amt = Math.min(1, speedRatio * 1.5);
+          npc.model.bodyPivot.rotation.z = Math.sin(next) * 0.14 * amt;
+          npc.model.bodyPivot.position.y = Math.abs(Math.sin(next)) * 0.05 * amt;
+          return next;
+        }
+        return animateCatRig(npc.model, speedRatio, dt, npc.animPhase, isSwimming, false);
       }
 
       function updateNpcs(dt) {
@@ -16898,7 +16956,7 @@
           }
           npc.model.root.position.set(npc.x, gy, npc.z);
           npc.model.root.rotation.y = npc.yaw;
-          npc.animPhase = animateCatRig(npc.model, stepLen / Math.max(0.001, dt * 6), dt, npc.animPhase, swimming, false);
+          npc.animPhase = animateEntityRig(npc, stepLen / Math.max(0.001, dt * 6), dt, swimming);
         }
       }
 
@@ -17042,6 +17100,64 @@
           }
         }
 
+        // Process deterministic wild-mob & pack reformation queues (TODO #6)
+        if (Array.isArray(game.wildRespawnQueue) && game.wildRespawnQueue.length > 0) {
+          const pickOuterWildSpot = () => {
+            for (let t = 0; t < 24; t++) {
+              const sx = Math.random() < 0.5 ? 1 : -1;
+              const sz = Math.random() < 0.5 ? 1 : -1;
+              const x = sx * (28 + Math.random() * Math.max(12, WORLD_HALF - 42));
+              const z = sz * (28 + Math.random() * Math.max(12, WORLD_HALF - 42));
+              let nearCamp = false;
+              for (const c of Object.values(CLANS)) {
+                if (Math.hypot(x - c.camp.x, z - c.camp.z) < 26) nearCamp = true;
+              }
+              if (!nearCamp && !isWaterAt(x, z)) return { x, z };
+            }
+            return { x: 34, z: -34 };
+          };
+          for (let qi = game.wildRespawnQueue.length - 1; qi >= 0; qi--) {
+            const q = game.wildRespawnQueue[qi];
+            q.timer -= dt;
+            if (q.timer <= 0) {
+              game.wildRespawnQueue.splice(qi, 1);
+              if (q.kind === "pack") {
+                const spot = pickOuterWildSpot();
+                const pid = `${q.mobType}pack_reformed_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+                if (q.mobType === "dog") {
+                  const cnt = mapConfig.danger === "fierce" ? 4 : 3;
+                  for (let k = 0; k < cnt; k++) {
+                    spawnWildMob("dog", spot.x + (k - 1) * 2.5, spot.z + (k % 2) * 2.5, pid);
+                  }
+                } else {
+                  spawnWildMob(q.mobType, spot.x, spot.z, pid);
+                  spawnWildMob(q.mobType, spot.x + 2.8, spot.z - 2.3, pid);
+                }
+              } else if (q.mobType === "otter") {
+                const ws = pickRandomWaterSpot();
+                spawnWildMob("otter", ws.x, ws.z, null);
+              } else {
+                const spot = pickOuterWildSpot();
+                spawnWildMob(q.mobType, spot.x, spot.z, null);
+              }
+            }
+          }
+        }
+
+        if (Array.isArray(game.rogueRespawnQueue) && game.rogueRespawnQueue.length > 0) {
+          for (let ri = game.rogueRespawnQueue.length - 1; ri >= 0; ri--) {
+            const rq = game.rogueRespawnQueue[ri];
+            rq.timer -= dt;
+            if (rq.timer <= 0) {
+              game.rogueRespawnQueue.splice(ri, 1);
+              if (mapConfig.mapRule !== "peaceful_explore") {
+                const curRogues = game.npcs.filter((n) => n.hostileRogue && !n.isWildMob).length;
+                if (curRogues < 3) spawnRogueNearClan(rq.clanId || (p && p.clanId) || "thunder");
+              }
+            }
+          }
+        }
+
         // World Boss 10-minute (600s) cycling respawn timer: Scourge -> Tigerstar -> Ashfur -> repeat
         if (!game.npcs.some((n) => n.isWorldBoss)) {
           game.bossRespawnTimer = Math.max(0, (game.bossRespawnTimer ?? WORLD_BOSS_RESPAWN_SEC) - dt);
@@ -17070,6 +17186,7 @@
           const f = game.fx[i];
           f.life -= dt;
           if (f.life <= 0) {
+            disposeWorldTree(f.mesh);
             dynamicGroup.remove(f.mesh);
             game.fx.splice(i, 1);
             continue;
@@ -17398,16 +17515,16 @@
 
       let rnListenersBound = false;
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-10 20:38";
+        const CURRENT_VERSION = "2026-12-10 20:45";
         const STORAGE_KEY = "yamper:warrior-clans:ackVersion";
         const RELEASE_NOTES = [
           {
-            version: "2026-12-10 20:38",
-            title: "Converged Core Engine & Live-Switchable Visual Styles (Stylized · 8-Bit Pixel · Realistic PBR)",
+            version: "2026-12-10 20:45",
+            title: "Converged Core Engine, Live Visual Styles & All 10 Validation TODO Fixes",
             items: [
-              "Converged all three Warrior Clans editions onto a single shared gameplay & simulation core so mechanics, AI, World Bosses, maps, and save slots stay 100% identical across every visual mode.",
-              "Added Visual Style selection on the Starting Screen, in New Game setup, and live in-game via the top-left switcher — seamlessly morphing between Stylized 3D, 8-Bit Pixel Voxel (3×/4×/5× NearestFilter FBO), and Naturalist Realistic PBR (Golden Hour / Sunhigh / Moonhigh Sky + Bloom) mid-game without losing progress.",
-              "Unified 5-slot persistent saves across visual styles (with automatic migration of any existing Pixel/Realistic saves) and brought Realistic's Steaming Hot-Spring Hollow healing aura & foliage occlusion fading to all visual modes.",
+              "Converged Stylized 3D, 8-Bit Pixel Voxel (3×/4×/5× NearestFilter FBO), and Naturalist Realistic PBR (Sky + Bloom) onto one shared simulation core with live mid-game visual style switching.",
+              "Completed all 10 items in TODO.md: deterministic wild-mob & pack reformation timers (eliminated Stray Dog Packs reform in the outer wilderness; Otters respawn in water), Z-axis wing-flapping & altitude gliding for Hawks/Owls, sinusoidal body slithering for Marsh Adders, faster Medicine Den & Nursery Den resting HP regen, updated Click/1 Mentor prompts, full static + dynamic GPU mesh disposal, and non-mutating camera-to-player tree canopy fading across all 3 visual styles.",
+              "Expanded deterministic headless verification to 66 tests (22 suites × 3 visual styles).",
             ],
           },
           {
@@ -17664,6 +17781,8 @@
             game.aiBuildTimer = 9999;
             game.nurseryTimer = 9999;
             game.bossRespawnTimer = 99999;
+            game.wildRespawnQueue = [];
+            game.rogueRespawnQueue = [];
           };
 
           const findOpenDrySpot = (startX = 28, startZ = 28) => {
@@ -18505,6 +18624,8 @@
                   }
                 }
                 game.bossRespawnTimer = 99999;
+            game.wildRespawnQueue = [];
+            game.rogueRespawnQueue = [];
                 game.skirmishTimer = 99999;
                 game.nurseryTimer = 99999;
 
@@ -18704,6 +18825,169 @@
                 } finally {
                   setVisualStyle(startStyle, { silent: true });
                 }
+              },
+            },
+            {
+              name: "todo_validation_tracker_all_10_fixes",
+              fn: () => {
+                // 1-4. Dynamic large-map bounds (> ±88), dynamic campCoord bridges, and WindClan camp flattening
+                bootGame({ clanId: "thunder", premadeMap: "fourtrees_classic", size: "large", isolated: true });
+                assert(WORLD_HALF === 300 && CLANS.thunder.camp.x === 178, `Large map expands WORLD_HALF=300 & camps=±178`);
+                assert(isBridgeAt(riverCenterX(178), 178) && isBridgeAt(-178, riverCenterZ(-178)), "Bridges align with dynamic Large campCoord (±178)");
+                const wc = CLANS.wind.camp;
+                assert(
+                  Math.abs(terrainHeight(wc.x + 4, wc.z - 4) - terrainHeight(wc.x, wc.z)) < 0.06,
+                  "WindClan camp terrain is flattened at dynamic camp coordinates"
+                );
+                const farHunter = createNpcCat({
+                  name: "FarHunter",
+                  clanId: "thunder",
+                  role: "Warrior",
+                  fur: "#c26d38",
+                  eyes: "#4ade80",
+                  x: 162,
+                  z: 170,
+                  maxHp: 100,
+                });
+                farHunter.carriedPrey = 1;
+                const stock0 = game.clanStock.thunder;
+                stepHeadlessSim(0.05, 160);
+                assert(
+                  farHunter.x > 120 && farHunter.carriedPrey === 0 && game.clanStock.thunder === stock0 + 1,
+                  "NPC moves freely past old ±88 clamp into ±178 Large camp to deposit prey"
+                );
+
+                // 5. Updated control tips & spar prompt (no stale Space-to-pounce/spar)
+                assert(
+                  MENTOR_TIPS[0].includes("Click / 1") && !/Space or Click to pounce/i.test(MENTOR_TIPS[0]),
+                  "Mentor Tip #1 uses updated Click / 1 claw & Space+Click Jump-Kick controls"
+                );
+                bootGame({ clanId: "thunder", size: "small", isolated: true, keepClanmates: true });
+                const mentor = game.npcs.find((n) => n.clanId === "thunder" && n.role === "Mentor");
+                assert(!!mentor, "Mentor present in player clan");
+                game.player.x = mentor.x + 1.2;
+                game.player.z = mentor.z + 1.2;
+                stepHeadlessSim(0.05, 1, true);
+                const bannerTxt = document.getElementById("promptBanner").textContent;
+                assert(bannerTxt.includes("Click/1 to Spar") && !bannerTxt.includes("Space to Spar"), `Mentor prompt uses Click/1 to Spar ("${bannerTxt}")`);
+
+                // 6. Unified deterministic wild-mob & pack reformation timers
+                isolateArena(false);
+                const spot = findOpenDrySpot(30, -30);
+                const d1 = spawnWildMob("dog", spot.x, spot.z, "test_dogpack_1");
+                const d2 = spawnWildMob("dog", spot.x + 2, spot.z, "test_dogpack_1");
+                const d3 = spawnWildMob("dog", spot.x - 2, spot.z, "test_dogpack_1");
+                handleNpcDefeated(d1, false);
+                handleNpcDefeated(d2, false);
+                assert(game.wildRespawnQueue.length === 0, "Pack respawn waits until entire Stray Dog Pack is eliminated");
+                handleNpcDefeated(d3, false);
+                assert(
+                  game.wildRespawnQueue.length === 1 && game.wildRespawnQueue[0].kind === "pack",
+                  "Eliminating final dog queues full pack reformation"
+                );
+                stepHeadlessSim(0.5, 66);
+                const reformedDogs = game.npcs.filter((n) => n.isWildMob && n.mobType === "dog");
+                assert(
+                  reformedDogs.length >= 3 && reformedDogs.every((d) => !!d.packId && d.packId === reformedDogs[0].packId),
+                  `Eliminated Stray Dog Pack reforms as a coordinated ${reformedDogs.length}-dog pack`
+                );
+
+                isolateArena(false);
+                const ws = pickRandomWaterSpot();
+                const otter = spawnWildMob("otter", ws.x, ws.z, null);
+                handleNpcDefeated(otter, false);
+                stepHeadlessSim(0.5, 46);
+                const newOtter = game.npcs.find((n) => n.isWildMob && n.mobType === "otter");
+                assert(!!newOtter && isWaterAt(newOtter.x, newOtter.z), "Respawned River Otter spawns in river/lake water");
+
+                // 7. Swooping Hawk Z-axis wing flapping & Marsh Adder sinusoidal slithering
+                isolateArena(false);
+                const hawk = spawnWildMob("hawk", spot.x, spot.z, null);
+                const adder = spawnWildMob("adder", spot.x + 6, spot.z, null);
+                hawk.targetX = spot.x + 15;
+                adder.targetX = spot.x + 20;
+                hawk.stateTimer = 20;
+                adder.stateTimer = 20;
+                for (let k = 0; k < 9; k++) {
+                  stepHeadlessSim(0.07, 1);
+                  if (Math.abs(hawk.model.legs[0].rotation.z) > 0.08) break;
+                }
+                assert(
+                  hawk.model.legs[0].rotation.x === 0 &&
+                    Math.abs(hawk.model.legs[0].rotation.z) > 0.05 &&
+                    Math.abs(hawk.model.legs[0].rotation.z + hawk.model.legs[1].rotation.z) < 0.001,
+                  "Swooping Hawk flaps wings symmetrically on Z-axis instead of X-axis leg rotation"
+                );
+                const adderSegs = adder.model.bodyPivot.children.filter((ch) => ch.isMesh);
+                assert(
+                  adderSegs.length >= 5 &&
+                    adderSegs.some((s) => Math.abs(s.position.x) > 0.03) &&
+                    Math.abs(adderSegs[0].position.x - adderSegs[2].position.x) > 0.03,
+                  "Marsh Adder undulates body segments sinusoidally side-to-side"
+                );
+
+                // 8. Medicine Cat green heldHerb mesh & faster Medicine Den + Nursery Den resting regen
+                bootGame({ clanId: "thunder", specialty: "fighter", size: "small", isolated: true, keepClanmates: true });
+                const medCat = game.npcs.find((n) => n.clanId === "thunder" && n.role === "Medicine Cat");
+                const co = campObjects.thunder;
+                game.clanHerbs.thunder = 0;
+                medCat.herbTripTimer = 0;
+                stepHeadlessSim(0.1, 2);
+                medCat.x = medCat.targetX;
+                medCat.z = medCat.targetZ;
+                stepHeadlessSim(0.1, 2);
+                assert(
+                  medCat.carriedHerbs > 0 && medCat.model.heldHerb.visible && !medCat.model.heldPrey.visible,
+                  "Medicine Cat carries green heldHerb bundle (not brown prey meat)"
+                );
+
+                // Freeze Medicine Cat active healing so we measure pure resting den regen
+                medCat.healCd = 999;
+                const p = game.player;
+                p.hunger = 100;
+                p.hp = 40;
+                p.x = co.nurseryDenPos.x;
+                p.z = co.nurseryDenPos.z;
+                stepHeadlessSim(0.1, 10);
+                const nursGain = p.hp - 40;
+                assert(nursGain >= 7.0, `Resting at Nursery Den regenerates HP (+${nursGain.toFixed(1)} HP/s)`);
+
+                p.hp = 40;
+                p.x = co.warriorsDenPos.x;
+                p.z = co.warriorsDenPos.z;
+                stepHeadlessSim(0.1, 10);
+                const warGain = p.hp - 40;
+
+                p.hp = 40;
+                p.x = co.medicineDenPos.x;
+                p.z = co.medicineDenPos.z;
+                stepHeadlessSim(0.1, 10);
+                const medGain = p.hp - 40;
+                assert(medGain > warGain * 1.6, `Medicine Den heals significantly faster than standard dens (${medGain.toFixed(1)} vs ${warGain.toFixed(1)} HP/s)`);
+
+                // 9-10. Camera-to-player foliage occlusion fade works across Stylized, Pixel & Realistic without mutating non-occluding trees
+                assert(occluderMeshes.length > 10, `Active visual style "${activeThemeId}" registers canopy occluders (${occluderMeshes.length})`);
+                scene.updateMatrixWorld(true);
+                const occ = occluderMeshes[0];
+                const nonOcc = occluderMeshes[occluderMeshes.length - 1];
+                occ.geometry.computeBoundingSphere();
+                const occCenter = occ.geometry.boundingSphere.center.clone().applyMatrix4(occ.matrixWorld);
+                p.x = occCenter.x;
+                p.z = occCenter.z - 4.0;
+                const targetY = terrainHeight(p.x, p.z) + 0.8;
+                // Place camera along ray passing straight through occCenter toward player target
+                const rayFromTarget = occCenter.clone().sub(new THREE.Vector3(p.x, targetY, p.z));
+                camera.position.copy(new THREE.Vector3(p.x, targetY, p.z).add(rayFromTarget.multiplyScalar(2.0)));
+                camera.lookAt(p.x, targetY, p.z);
+                camera.updateMatrixWorld(true);
+                updateFoliageFade();
+                assert(
+                  occ.material.transparent && Math.abs(occ.material.opacity - 0.28) < 0.02,
+                  `Occluding canopy fades to 0.28 opacity in "${activeThemeId}" style`
+                );
+                assert(nonOcc.material.opacity === 1, "Non-occluding trees sharing base material remain at 1.0 opacity");
+                clearFoliageFade();
+                assert(occ.material.opacity === 1, "Clearing foliage fade restores original opaque canopy material");
               },
             },
           ];
