@@ -125,4 +125,4 @@ Games expose an in-engine deterministic headless simulation & mechanics test har
   powershell -ExecutionPolicy Bypass -File .\scripts\test-headless.ps1
   ```
   Starts an ephemeral local loopback HTTP server over `public/`, launches headless Chromium against `?autotest=1` for each edition (`warrior-clans`, `warrior-clans-pixel`, `warrior-clans-realistic`), verifies all assertions and zero runtime/console errors, and exits `0` on 100% pass (`1` on any failure). Filter a single edition with `-Edition warrior-clans` or export JSON results with `-JsonOut report.json`.
-- **Browser headless runner dashboard:** open `public/warrior-clans-tests/index.html` (or `/warrior-clans-tests/` on Cloudflare) to execute all 54 headless tests across all three editions inside hidden iframes via `postMessage`.
+- **Browser headless runner dashboard:** open `public/warrior-clans-tests/index.html` (or `/warrior-clans-tests/` on Cloudflare) to execute all 60 headless tests across all three editions inside hidden iframes via `postMessage`.

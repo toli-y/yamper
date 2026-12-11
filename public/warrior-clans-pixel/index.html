@@ -996,7 +996,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 16:56</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 18:12</div>
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
       <button type="button" id="pixelScaleBtn" class="res-toggle" title="Toggle pixel crunchiness">
@@ -1015,7 +1015,7 @@
         <div class="start-header">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
             <div class="edition-tag">8-Bit / Low-Res Voxel Edition</div>
-            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-10 16:56</button>
+            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-10 18:12</button>
           </div>
           <h1>Warrior Clans · Pixel</h1>
           <p>
@@ -1187,6 +1187,21 @@
 
     <!-- In-Game HUD -->
     <div id="hud" class="hidden">
+      <div
+        id="bossHudBar"
+        class="hud-card"
+        style="position:fixed;top:0.55rem;left:50%;transform:translateX(-50%);min-width:255px;max-width:350px;padding:0.42rem 0.72rem;pointer-events:none;z-index:25;border:2px solid #ef4444;background:rgba(15,23,42,0.92);text-align:center"
+      >
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;font-size:0.72rem;font-weight:800">
+          <span id="bossHudName" style="color:#fca5a5">💀 BOSS: SCOURGE</span>
+          <span id="bossHudLives" style="color:#fde047">★★★ (3/3)</span>
+        </div>
+        <div id="bossHudBarWrap" class="bar-track" style="margin:0.24rem 0 0.16rem;height:6px">
+          <div class="bar-fill" id="bossHudFill" style="width:100%;background:linear-gradient(90deg,#dc2626,#a855f7)"></div>
+        </div>
+        <div id="bossHudSub" style="font-size:0.6rem;color:#cbd5e1">300 / 300 HP · Middle of Map · All Clans Attacking!</div>
+      </div>
+
       <div class="hud-card status-panel resizable-panel" title="Drag bottom-right corner to resize">
         <div class="cat-header">
           <div class="cat-name" id="hudName">Firepaw</div>
@@ -1517,7 +1532,7 @@
           biomeDesc: "Dark Pine Bog (NW)",
           camp: { x: -126, z: -126 },
           quad: { sx: -1, sz: -1 },
-          leaderPrefix: "Tiger",
+          leaderPrefix: "Black",
           deputyName: "Tawnypelt",
           mentorName: "Crowfrost",
           warriors: ["Oakfur", "Snowbird", "Ratscar", "Pinenose"],
@@ -4290,11 +4305,11 @@
         return `${p.prefix}${p.suffix}`;
       }
 
-      function createNpcCat({ name, clanId, role, fur, eyes, x, z, maxHp = 95, lives = 1, hostileRogue = false, prefix = null }) {
+      function createNpcCat({ name, clanId, role, fur, eyes, x, z, maxHp = 95, lives = 1, hostileRogue = false, prefix = null, scale: customScale = null }) {
         const safePos = resolveWorldCollisions(x, z, 0.5, { clanId });
         x = safePos.x;
         z = safePos.z;
-        const scale = role === "Leader" ? 1.16 : role === "Deputy" ? 1.06 : role === "Kit" ? 0.56 : role === "Apprentice" || role === "Med. Apprentice" ? 0.82 : 1.0;
+        const scale = customScale || (role === "Leader" ? 1.16 : role === "Deputy" ? 1.06 : role === "Kit" ? 0.56 : role === "Apprentice" || role === "Med. Apprentice" ? 0.82 : 1.0);
         const model = createCatModel(fur, eyes, scale);
         model.root.position.set(x, terrainHeight(x, z), z);
         dynamicGroup.add(model.root);
@@ -4338,6 +4353,12 @@
       }
 
       function updateNpcLabel(npc) {
+        if (npc.isWorldBoss) {
+          const pct = Math.max(0, Math.round((npc.hp / npc.maxHp) * 100));
+          const stars = "★".repeat(Math.max(0, npc.lives)) + "☆".repeat(Math.max(0, (npc.maxLives || 3) - npc.lives));
+          npc.labelEl.innerHTML = `<span style="color:${npc.bossColor || "#f87171"}">💀</span> <b style="color:#fef2f2">${npc.name}</b> <span style="color:#fde047">[BOSS ${stars}]</span><div class="mini-hp" style="width:74px;height:5px"><div style="width:${pct}%;background:linear-gradient(90deg,#ef4444,#a855f7)"></div></div>`;
+          return;
+        }
         const clanCol = npc.clanId ? CLANS[npc.clanId].color : "#ef4444";
         const tag =
           npc.role === "Mentor"
@@ -4358,6 +4379,174 @@
         const pct = Math.max(0, Math.round((npc.hp / npc.maxHp) * 100));
         const hpColor = npc.hostileRogue || (game.player && npc.clanId !== game.player.clanId) ? "#f87171" : "#4ade80";
         npc.labelEl.innerHTML = `<span style="color:${clanCol}">■</span> ${npc.name} [${tag}]<div class="mini-hp"><div style="width:${pct}%;background:${hpColor}"></div></div>`;
+      }
+
+      const NORMAL_CAT_BASE_HP = 100;
+      const WORLD_BOSS_MAX_HP = NORMAL_CAT_BASE_HP * 3; // 300 HP (3x normal cat)
+      const WORLD_BOSS_LIVES = 3; // Must kill 3 times to beat
+      const WORLD_BOSS_RESPAWN_SEC = 600; // 10 minutes (600s)
+      const WORLD_BOSS_CYCLE = [
+        {
+          key: "scourge",
+          name: "Scourge",
+          fur: "#111318",
+          eyes: "#7dd3fc",
+          accentHex: 0x9333ea,
+          color: "#c084fc",
+          scale: 1.42,
+        },
+        {
+          key: "tigerstar",
+          name: "Tigerstar",
+          fur: "#4a2812",
+          eyes: "#f59e0b",
+          accentHex: 0xdc2626,
+          color: "#f87171",
+          scale: 1.48,
+        },
+        {
+          key: "ashfur",
+          name: "Ashfur",
+          fur: "#94a3b8",
+          eyes: "#38bdf8",
+          accentHex: 0x38bdf8,
+          color: "#7dd3fc",
+          scale: 1.42,
+        },
+      ];
+
+      function extractCatPrefixName(name, explicitPrefix = "") {
+        const cleanExplicit = (explicitPrefix || "").trim();
+        const raw = (name || "Clan").trim();
+        if (cleanExplicit && cleanExplicit.toLowerCase() !== raw.toLowerCase()) {
+          const strippedExp = cleanExplicit.replace(/(kit|paw|star)$/i, "");
+          if (strippedExp.length >= 3) return strippedExp;
+        }
+        const stripped = raw.replace(
+          /(kit|paw|star|flight|pelt|heart|fall|wing|frost|fur|bird|scar|nose|tail|song|whisker|foot|stream|shine|claw|leap|flower|breeze|cloud|fang|storm)$/i,
+          ""
+        );
+        return stripped.length >= 3 ? stripped : raw.slice(0, Math.min(6, raw.length));
+      }
+
+      function decorateWorldBossModel(npc, def) {
+        if (!npc || !npc.model || !npc.model.root) return;
+        const ringMat = sharedBasicMat(def.accentHex);
+        for (const [rx, rz, rw, rd] of [
+          [0, 0.85, 1.5, 0.14],
+          [0, -0.85, 1.5, 0.14],
+          [0.85, 0, 0.14, 1.5],
+          [-0.85, 0, 0.14, 1.5],
+        ]) {
+          npc.model.root.add(vox(rw, 0.04, rd, ringMat, rx, 0.03, rz));
+        }
+
+        const bodyParent = npc.model.bodyPivot || npc.model.root;
+        if (def.key === "scourge") {
+          // Voxel purple BloodClan dog-tooth collar + white front paw
+          bodyParent.add(vox(0.46, 0.12, 0.14, 0x9333ea, 0, 0.56, 0.42));
+          for (const tx of [-0.24, -0.1, 0.1, 0.24]) {
+            bodyParent.add(vox(0.06, 0.08, 0.12, 0xf8fafc, tx, 0.56, 0.52));
+          }
+          bodyParent.add(vox(0.16, 0.18, 0.2, 0xf8fafc, 0.16, 0.1, 0.36));
+        } else if (def.key === "tigerstar") {
+          for (let s = -2; s <= 2; s++) {
+            bodyParent.add(vox(0.48, 0.08, 0.09, 0x160a04, 0, 0.62, s * 0.2));
+          }
+        } else if (def.key === "ashfur") {
+          for (let f = -1; f <= 1; f++) {
+            bodyParent.add(vox(0.44, 0.08, 0.1, 0x334155, 0, 0.61, f * 0.24));
+          }
+          const flameMat = sharedBasicMat(0x38bdf8);
+          for (let m = 0; m < 4; m++) {
+            const ma = (m / 4) * Math.PI * 2 + 0.4;
+            bodyParent.add(vox(0.1, 0.1, 0.1, flameMat, Math.cos(ma) * 0.55, 0.72 + (m % 2) * 0.18, Math.sin(ma) * 0.55));
+          }
+        }
+      }
+
+      function spawnWorldBoss(cycleIdx = 0, savedBoss = null) {
+        for (let i = game.npcs.length - 1; i >= 0; i--) {
+          if (game.npcs[i].isWorldBoss) {
+            if (game.npcs[i].labelEl) game.npcs[i].labelEl.remove();
+            dynamicGroup.remove(game.npcs[i].model.root);
+            game.npcs.splice(i, 1);
+          }
+        }
+        const idx = ((cycleIdx % WORLD_BOSS_CYCLE.length) + WORLD_BOSS_CYCLE.length) % WORLD_BOSS_CYCLE.length;
+        const def = WORLD_BOSS_CYCLE[idx];
+        const rawX = savedBoss && typeof savedBoss.x === "number" ? savedBoss.x : 0;
+        const rawZ = savedBoss && typeof savedBoss.z === "number" ? savedBoss.z : 4.6;
+        const sp = resolveWorldCollisions(rawX, rawZ, 0.72);
+        const boss = createNpcCat({
+          name: def.name,
+          prefix: def.name,
+          clanId: null,
+          role: "World Boss",
+          fur: def.fur,
+          eyes: def.eyes,
+          x: sp.x,
+          z: sp.z,
+          scale: def.scale,
+          maxHp: WORLD_BOSS_MAX_HP,
+          lives: WORLD_BOSS_LIVES,
+          hostileRogue: false,
+        });
+        boss.isWorldBoss = true;
+        boss.bossIdx = idx;
+        boss.bossKey = def.key;
+        boss.bossColor = def.color;
+        boss.maxLives = WORLD_BOSS_LIVES;
+        if (savedBoss) {
+          boss.lives = Math.min(WORLD_BOSS_LIVES, Math.max(1, savedBoss.lives || WORLD_BOSS_LIVES));
+          boss.hp = Math.min(boss.maxHp, Math.max(1, savedBoss.hp || boss.maxHp));
+        }
+        decorateWorldBossModel(boss, def);
+        updateNpcLabel(boss);
+        game.bossCycleIdx = idx;
+        game.bossRespawnTimer = 0;
+        return boss;
+      }
+
+      // Organic Enemy Clan Succession: NEVER spawns cats out of thin air!
+      function ensureClanHierarchy(clanId, notify = false) {
+        if (!clanId || !CLANS[clanId]) return;
+        const p = game.player;
+        if (p && p.clanId === clanId) return;
+        const clan = CLANS[clanId];
+
+        const hasLeader = game.npcs.some((n) => n.clanId === clanId && n.role === "Leader");
+        if (!hasLeader) {
+          const dep = game.npcs.find((n) => n.clanId === clanId && n.role === "Deputy");
+          const war = game.npcs.find((n) => n.clanId === clanId && n.role === "Warrior");
+          const chosen = dep || war;
+          if (chosen) {
+            const oldName = chosen.name;
+            const pre = extractCatPrefixName(chosen.name, chosen.prefix);
+            chosen.role = "Leader";
+            chosen.prefix = pre;
+            chosen.name = `${pre}star`;
+            chosen.maxHp = 155;
+            chosen.hp = chosen.maxHp;
+            chosen.lives = 3;
+            if (chosen.model && chosen.model.root) chosen.model.root.scale.setScalar(1.16);
+            updateNpcLabel(chosen);
+            if (notify) showToast(`👑 ${clan.name}: ${oldName} ascended to Leader as ${chosen.name}!`, clan.color);
+          }
+        }
+
+        const hasDeputy = game.npcs.some((n) => n.clanId === clanId && n.role === "Deputy");
+        if (!hasDeputy) {
+          const nextDep = game.npcs.find((n) => n.clanId === clanId && n.role === "Warrior");
+          if (nextDep) {
+            nextDep.role = "Deputy";
+            nextDep.maxHp = 115;
+            nextDep.hp = nextDep.maxHp;
+            if (nextDep.model && nextDep.model.root) nextDep.model.root.scale.setScalar(1.06);
+            updateNpcLabel(nextDep);
+            if (notify) showToast(`⚔️ ${clan.name}: ${nextDep.name} was promoted to Deputy!`, clan.color);
+          }
+        }
       }
 
       function spawnClansAndPopulation(playerClanId) {
@@ -4997,9 +5186,17 @@
             gathering: { ...game.gathering },
             cooldowns: { ...game.cooldowns },
             skirmishTimer: game.skirmishTimer,
+            bossCycleIdx: game.bossCycleIdx || 0,
+            bossRespawnTimer: game.bossRespawnTimer || 0,
             stats: { ...game.stats },
             mentorTipIdx: game.mentorTipIdx,
           },
+          worldBoss: (() => {
+            const b = game.npcs.find((n) => n.isWorldBoss);
+            return b
+              ? { bossIdx: b.bossIdx, hp: Math.round(b.hp * 10) / 10, lives: b.lives, x: b.x, z: b.z }
+              : null;
+          })(),
           player: {
             prefix: p.prefix,
             suffix: p.suffix,
@@ -5114,7 +5311,9 @@
         game.gathering = { active: false, timer: 0, attended: false, ...(gm.gathering || {}) };
         game.cooldowns = { huntPatrol: 0, battlePatrol: 0, gathering: 0, ...(gm.cooldowns || {}) };
         game.skirmishTimer = gm.skirmishTimer ?? 32;
-        game.stats = { preyDeposited: 0, enemiesDefeated: 0, leadersDefeated: 0, ...(gm.stats || {}) };
+        game.bossCycleIdx = gm.bossCycleIdx ?? 0;
+        game.bossRespawnTimer = gm.bossRespawnTimer ?? 0;
+        game.stats = { preyDeposited: 0, enemiesDefeated: 0, leadersDefeated: 0, bossesDefeated: 0, ...(gm.stats || {}) };
         game.mentorTipIdx = gm.mentorTipIdx || 0;
 
         game.player = {
@@ -5208,6 +5407,13 @@
         const rogueCount = mapConfig.mapRule === "peaceful_explore" ? 0 : mapConfig.danger === "peaceful" ? 1 : mapConfig.danger === "fierce" ? 4 : 2;
         for (let r = 0; r < rogueCount; r++) spawnRogueNearClan(clan.id);
         spawnWildMobEcosystem();
+        if (snap.worldBoss) {
+          spawnWorldBoss(snap.worldBoss.bossIdx ?? game.bossCycleIdx, snap.worldBoss);
+        } else if (snap.worldBoss === undefined) {
+          spawnWorldBoss(game.bossCycleIdx || 0);
+        } else {
+          game.bossRespawnTimer = gm.bossRespawnTimer || WORLD_BOSS_RESPAWN_SEC;
+        }
 
         if (Array.isArray(snap.structures)) {
           for (const stData of snap.structures) {
@@ -5351,7 +5557,9 @@
         game.gathering = { active: false, timer: 0, attended: false };
         game.cooldowns = { huntPatrol: 0, battlePatrol: 0, gathering: 0 };
         game.skirmishTimer = mapConfig.danger === "fierce" ? 18 : mapConfig.danger === "peaceful" ? 50 : 32;
-        game.stats = { preyDeposited: 0, enemiesDefeated: 0, leadersDefeated: 0 };
+        game.bossCycleIdx = 0;
+        game.bossRespawnTimer = 0;
+        game.stats = { preyDeposited: 0, enemiesDefeated: 0, leadersDefeated: 0, bossesDefeated: 0 };
         game.mentorTipIdx = 0;
 
         const baseMaxHp = creationState.specialty === "fighter" ? 125 : 100;
@@ -5420,6 +5628,7 @@
         const rogueCount = mapConfig.mapRule === "peaceful_explore" ? 0 : mapConfig.danger === "peaceful" ? 1 : mapConfig.danger === "fierce" ? 4 : 2;
         for (let r = 0; r < rogueCount; r++) spawnRogueNearClan(clan.id);
         spawnWildMobEcosystem();
+        spawnWorldBoss(0);
 
         camOrbit.yaw = Math.atan2(-clan.camp.x, -clan.camp.z);
         camOrbit.pitch = 0.54;
@@ -6013,7 +6222,7 @@
             return;
           }
           if (npc.clanId === p.clanId) continue;
-          if (game.gathering.active && Math.hypot(npc.x, npc.z) < 14 && !npc.hostileRogue) {
+          if (game.gathering.active && Math.hypot(npc.x, npc.z) < 14 && !npc.hostileRogue && !npc.isWorldBoss) {
             showToast("StarClan's Truce holds at Fourtrees!", "#fde047");
             return;
           }
@@ -6060,6 +6269,55 @@
       }
 
       function handleNpcDefeated(npc, byPlayer) {
+        // 1. World Boss: 300 HP per life, must be killed 3 times to beat, then respawns next Boss in 10 minutes!
+        if (npc.isWorldBoss) {
+          if (npc.lives > 1) {
+            npc.lives -= 1;
+            npc.hp = npc.maxHp;
+            npc.hitFlash = 0.35;
+            const by = terrainHeight(npc.x, npc.z);
+            spawnBurstFX(npc.x, by + 1.3, npc.z, 0xa855f7, 22);
+            spawnFloatingText(npc.x, by + 2.3, npc.z, `💀 ${npc.name.toUpperCase()} REVIVES! (${npc.lives}/3★)`, "#f0abfc");
+            updateNpcLabel(npc);
+            if (byPlayer && game.player) {
+              addPopularity(12);
+              gainXp(45);
+            }
+            showToast(`💀 World Boss ${npc.name} lost a life! (${npc.lives}/3 lives left!)`, "#e879f9");
+            return;
+          }
+
+          if (npc.labelEl) npc.labelEl.remove();
+          dynamicGroup.remove(npc.model.root);
+          const bIdx = game.npcs.indexOf(npc);
+          if (bIdx !== -1) game.npcs.splice(bIdx, 1);
+
+          game.stats.bossesDefeated = (game.stats.bossesDefeated || 0) + 1;
+          if (byPlayer) game.stats.enemiesDefeated += 1;
+          game.bossCycleIdx = ((game.bossCycleIdx || 0) + 1) % WORLD_BOSS_CYCLE.length;
+          game.bossRespawnTimer = WORLD_BOSS_RESPAWN_SEC;
+          const nextBoss = WORLD_BOSS_CYCLE[game.bossCycleIdx];
+          for (const cid of Object.keys(CLANS)) {
+            game.clanStock[cid] = (game.clanStock[cid] || 0) + 2;
+          }
+          const pl = game.player;
+          if (pl) {
+            addPopularity(byPlayer ? 35 : 15);
+            gainXp(byPlayer ? 180 : 60);
+            if (byPlayer && pl.rank === "Apprentice") {
+              game.lessons.sparOrFightWon += 1;
+              if (game.assessment.active) {
+                game.assessment.fightsWon += 1;
+                checkAssessmentComplete();
+              }
+            }
+            refreshQuestPanel();
+          }
+          showToast(`🏆 WORLD BOSS ${npc.name.toUpperCase()} DEFEATED! Next Boss: ${nextBoss.name} in 10:00!`, "#fde047");
+          saveCurrentGameProgress(true);
+          return;
+        }
+
         if (npc.role === "Leader" && npc.lives > 1) {
           npc.lives -= 1;
           npc.hp = npc.maxHp;
@@ -6096,29 +6354,16 @@
             game.stats.leadersDefeated += 1;
             addPopularity(25);
             showToast(`👑 Defeated rival leader ${npc.name}!`, "#facc15");
-            const cid = npc.clanId;
-            setTimeout(() => {
-              if (game.mode === "playing" && cid) {
-                const c = CLANS[cid];
-                createNpcCat({
-                  name: `${c.warriors[0].slice(0, 5)}star`,
-                  clanId: cid,
-                  role: "Leader",
-                  fur: "#94a3b8",
-                  eyes: "#facc15",
-                  x: c.camp.x,
-                  z: c.camp.z,
-                  maxHp: 155,
-                  lives: 4,
-                });
-              }
-            }, 18000);
           } else showToast(`Defeated ${npc.name}! (+18% Popularity)`, "#4ade80");
           refreshQuestPanel();
         }
-        if (p && npc.clanId === p.clanId) {
-          if (npc.role === "Deputy") handleOwnDeputyFallen(npc.name);
-          else if (npc.role === "Leader") handleOwnLeaderFallen(npc.name);
+        if (npc.clanId) {
+          if (p && npc.clanId === p.clanId) {
+            if (npc.role === "Deputy") handleOwnDeputyFallen(npc.name);
+            else if (npc.role === "Leader") handleOwnLeaderFallen(npc.name);
+          } else {
+            ensureClanHierarchy(npc.clanId, npc.role === "Leader" || npc.role === "Deputy");
+          }
         }
         if (npc.isWildMob && game.mode === "playing") {
           const mType = npc.mobType;
@@ -6161,6 +6406,15 @@
               showToast(`${fallenName} fell! ${cand.name} became Deputy (need >=50% Popularity).`, "#facc15");
             }
           }
+        } else if (p.rank === "Apprentice") {
+          const cand = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Warrior");
+          if (cand) {
+            cand.role = "Deputy";
+            cand.maxHp = 95;
+            cand.hp = 95;
+            updateNpcLabel(cand);
+            showToast(`${fallenName} fell! ${cand.name} became Deputy of ${CLANS[p.clanId].name}.`, "#facc15");
+          }
         } else if (p.rank === "Leader") {
           p.deputyId = null;
           showToast(`Deputy ${fallenName} fell! Pick a new Deputy.`, "#f87171");
@@ -6181,8 +6435,10 @@
           const dep = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Deputy");
           if (dep) {
             const old = dep.name;
+            const pre = extractCatPrefixName(dep.name, dep.prefix);
             dep.role = "Leader";
-            dep.name = `${old.slice(0, 5)}star`;
+            dep.prefix = pre;
+            dep.name = `${pre}star`;
             dep.lives = 2;
             dep.maxHp = 120;
             dep.hp = 120;
@@ -6567,6 +6823,15 @@
           bodyEl.innerHTML = `Lead patrols &amp; battles! Succeed ${lead ? `${lead.name} (${lead.lives}★)` : "Leader"} when they fall.`;
           addBtn("🐾 Hunt Patrol", assignHuntingPatrol);
           addBtn("⚔️ Border Fight", leadBattlePatrol);
+        } else if (p.rank === "Apprentice") {
+          const cand = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Warrior");
+          if (cand) {
+            cand.role = "Deputy";
+            cand.maxHp = 95;
+            cand.hp = 95;
+            updateNpcLabel(cand);
+            showToast(`${fallenName} fell! ${cand.name} became Deputy of ${CLANS[p.clanId].name}.`, "#facc15");
+          }
         } else if (p.rank === "Leader") {
           if (game.leaderElectMoonpoolNeeded) {
             titleEl.textContent = "Lv.4 · Moonpool Quest";
@@ -6991,7 +7256,7 @@
         return { x: col.x, z: col.z };
       }
 
-      function routeAroundCampWalls(ax, az, gx, gz, preferSign = 1) {
+      function routeAroundCampWalls(ax, az, gx, gz, preferSign = 1, canSwim = false) {
         const WALL_R = 13.5;
         const OUTER_SAFE_R = 16.0;
         const ORBIT_R = 17.8;
@@ -7051,6 +7316,43 @@
             }
           }
         }
+
+        if (!canSwim) {
+          const pm = mapConfig.premadeMap || "fourtrees_classic";
+          if (pm === "lake_territories") {
+            const rNow = Math.hypot(ax, az);
+            const rGoal = Math.hypot(gx, gz);
+            if (rGoal < 14.8 && rNow >= 14.5) {
+              const east = ax >= 0;
+              const bz = east ? 3 : -3;
+              if (rNow > 46.2 && Math.abs(az - bz) > 2.4) return { x: east ? 50.5 : -50.5, z: bz };
+              return { x: east ? 12.0 : -12.0, z: bz };
+            }
+            if (rNow < 14.8 && rGoal >= 45.5) {
+              const east = gx >= 0;
+              const bz = east ? 3 : -3;
+              if (Math.abs(az - bz) > 2.4 && Math.abs(ax) < 12.2) return { x: east ? 12.0 : -12.0, z: bz };
+              return { x: east ? 50.5 : -50.5, z: bz };
+            }
+          } else if (pm === "fourtrees_classic" || pm === "frozen_peaks") {
+            const bx = riverCenterX(-4);
+            if (az < 18 && gz < 18) {
+              if (ax < riverCenterX(az) - 3.5 && gx > bx + 3.0) {
+                if (Math.abs(az + 4) > 2.6 && ax < bx - 4.5) return { x: bx - 6.6, z: -4 };
+                return { x: bx + 6.8, z: -4 };
+              }
+              if (ax > riverCenterX(az) + 3.5 && gx < bx - 3.0) {
+                if (Math.abs(az + 4) > 2.6 && ax > bx + 4.5) return { x: bx + 6.8, z: -4 };
+                return { x: bx - 6.6, z: -4 };
+              }
+            }
+          } else if (pm === "twoleg_fringe") {
+            if (ax < -18 && az > fringeCreekZ(ax) + 3.0 && gz < 20) {
+              if (Math.abs(ax + 17) > 2.5) return { x: -17, z: 33 };
+              return { x: -17, z: 19 };
+            }
+          }
+        }
         return { x: gx, z: gz };
       }
 
@@ -7061,7 +7363,7 @@
 
         const wp = npc.aerialMob
           ? { x: rawGoalX, z: rawGoalZ }
-          : routeAroundCampWalls(npc.x, npc.z, rawGoalX, rawGoalZ, preferSign);
+          : routeAroundCampWalls(npc.x, npc.z, rawGoalX, rawGoalZ, preferSign, canSwim);
 
         const dx = wp.x - npc.x;
         const dz = wp.z - npc.z;
@@ -7280,6 +7582,8 @@
           }
         }
 
+        const activeBoss = game.npcs.find((n) => n.isWorldBoss) || null;
+
         for (let i = game.npcs.length - 1; i >= 0; i--) {
           const npc = game.npcs[i];
           if (!npc) continue;
@@ -7287,7 +7591,7 @@
           npc.trappedTimer = Math.max(0, (npc.trappedTimer || 0) - dt);
           npc.stateTimer -= dt;
           const clan = npc.clanId ? CLANS[npc.clanId] : null;
-          let spd = npc.clanId === "wind" ? 8.5 : npc.mobType === "deer" ? 7.6 : npc.mobType === "hedgehog" ? 2.6 : 5.4;
+          let spd = npc.isWorldBoss ? 6.2 : npc.clanId === "wind" ? 8.5 : npc.mobType === "deer" ? 7.6 : npc.mobType === "hedgehog" ? 2.6 : 5.4;
 
           if (!npc.aerialMob && npc.role !== "Kit") {
             let diedInTrap = false;
@@ -7335,9 +7639,16 @@
           }
 
           let target = null;
-          let bestD = 9.5;
-          const truce = game.gathering.active && Math.hypot(npc.x, npc.z) < 14.5 && !npc.hostileRogue;
+          let bestD = npc.isWorldBoss ? 22.0 : 9.5;
+          const truce = game.gathering.active && Math.hypot(npc.x, npc.z) < 14.5 && !npc.hostileRogue && !npc.isWorldBoss;
           const peacefulMob = (npc.neutralWild && !npc.provoked) || (mapConfig.mapRule === "peaceful_explore" && !npc.provoked);
+          const isClanCat = !!clan && !npc.hostileRogue && npc.role !== "Kit" && npc.role !== "Medicine Cat" && npc.role !== "Med. Apprentice";
+          const isBossRaider =
+            isClanCat &&
+            (npc.role === "Warrior" || npc.role === "Deputy" || npc.role === "Leader") &&
+            npc.aiState !== "retreatHeal" &&
+            npc.carriedPrey === 0 &&
+            !(game.clanStock[clan.id] <= 1 && npc.role === "Warrior" && npc.id.charCodeAt(0) % 2 === 0);
           const isNonCombatant =
             peacefulMob ||
             npc.role === "Mentor" ||
@@ -7347,25 +7658,50 @@
             npc.aiState === "retreatHeal";
 
           if (!truce && !isNonCombatant) {
-            const pHidden = p && (p.inBurrow || (p.perchedTree && !npc.aerialMob));
-            if (p && !pHidden && npc.clanId !== p.clanId) {
-              const pInCamp = Math.hypot(p.x - CLANS[p.clanId].camp.x, p.z - CLANS[p.clanId].camp.z) < 15.5;
-              if (!pInCamp) {
-                const terr = getTerritoryAt(p.x, p.z);
-                const aggro = npc.hostileRogue ? 11.5 : npc.clanId && terr.id === npc.clanId ? 11.0 : 5.2;
+            if (npc.isWorldBoss) {
+              const pHidden = p && (p.inBurrow || p.perchedTree);
+              if (p && !pHidden) {
+                const pInCamp = Math.hypot(p.x - CLANS[p.clanId].camp.x, p.z - CLANS[p.clanId].camp.z) < 15.5;
                 const dp = Math.hypot(p.x - npc.x, p.z - npc.z);
-                if (dp < aggro) {
+                if (!pInCamp && dp < 18.0 && Math.hypot(p.x, p.z) < 30.0) {
                   target = { isPlayer: true, ref: p, x: p.x, z: p.z };
                   bestD = dp;
                 }
               }
-            }
-            for (const other of game.npcs) {
-              if (other === npc || other.clanId === npc.clanId || other.role === "Mentor" || other.role === "Kit" || other.neutralWild) continue;
-              const d = Math.hypot(other.x - npc.x, other.z - npc.z);
-              if (d < Math.min(bestD, 7.5)) {
-                bestD = d;
-                target = { isPlayer: false, ref: other, x: other.x, z: other.z };
+              for (const other of game.npcs) {
+                if (other === npc || !other.clanId || other.role === "Kit" || other.role === "Mentor") continue;
+                if (Math.hypot(other.x, other.z) > 32.0) continue;
+                const d = Math.hypot(other.x - npc.x, other.z - npc.z);
+                if (d < bestD) {
+                  bestD = d;
+                  target = { isPlayer: false, ref: other, x: other.x, z: other.z };
+                }
+              }
+            } else if (activeBoss && isBossRaider && Math.hypot(activeBoss.x - npc.x, activeBoss.z - npc.z) < 34.0) {
+              bestD = Math.hypot(activeBoss.x - npc.x, activeBoss.z - npc.z);
+              target = { isPlayer: false, ref: activeBoss, x: activeBoss.x, z: activeBoss.z };
+            } else {
+              const pHidden = p && (p.inBurrow || (p.perchedTree && !npc.aerialMob));
+              if (p && !pHidden && npc.clanId !== p.clanId) {
+                const pInCamp = Math.hypot(p.x - CLANS[p.clanId].camp.x, p.z - CLANS[p.clanId].camp.z) < 15.5;
+                if (!pInCamp && !(activeBoss && Math.hypot(p.x - activeBoss.x, p.z - activeBoss.z) < 22 && isClanCat)) {
+                  const terr = getTerritoryAt(p.x, p.z);
+                  const aggro = npc.hostileRogue ? 11.5 : npc.clanId && terr.id === npc.clanId ? 11.0 : 5.2;
+                  const dp = Math.hypot(p.x - npc.x, p.z - npc.z);
+                  if (dp < aggro) {
+                    target = { isPlayer: true, ref: p, x: p.x, z: p.z };
+                    bestD = dp;
+                  }
+                }
+              }
+              for (const other of game.npcs) {
+                if (other === npc || (npc.clanId && other.clanId === npc.clanId) || other.role === "Mentor" || other.role === "Kit" || other.neutralWild) continue;
+                if (activeBoss && isClanCat && other.clanId && Math.hypot(other.x - activeBoss.x, other.z - activeBoss.z) < 26) continue;
+                const d = Math.hypot(other.x - npc.x, other.z - npc.z);
+                if (d < Math.min(bestD, other.isWorldBoss ? 30.0 : 7.5)) {
+                  bestD = d;
+                  target = { isPlayer: false, ref: other, x: other.x, z: other.z };
+                }
               }
             }
           }
@@ -7414,9 +7750,10 @@
             }
             gx = target.x;
             gz = target.z;
-            if (bestD < 2.35 && npc.attackCd <= 0) {
-              npc.attackCd = npc.mobType === "badger" || npc.mobType === "boar" ? 1.25 : 1.05;
-              let dmg = npc.isWildMob ? npc.mobDmg : npc.role === "Leader" ? 17 : 11;
+            const hitReach = npc.isWorldBoss || (!target.isPlayer && target.ref && target.ref.isWorldBoss) ? 2.75 : 2.35;
+            if (bestD < hitReach && npc.attackCd <= 0) {
+              npc.attackCd = npc.isWorldBoss ? 0.85 : npc.mobType === "badger" || npc.mobType === "boar" ? 1.25 : 1.05;
+              let dmg = npc.isWorldBoss ? 24 : npc.isWildMob ? npc.mobDmg : npc.role === "Leader" ? 17 : 11;
               if (npc.clanId === "shadow" && Math.random() < 0.35) dmg = Math.round(dmg * 1.9);
               if (target.isPlayer && p && p.buffShield > 0) dmg = Math.max(1, Math.round(dmg * 0.55));
               if (target.isPlayer && p && p.specialty === "starclan" && Math.random() < 0.22) {
@@ -7437,10 +7774,25 @@
                   }
                 }
               } else if (!target.isPlayer) {
-                target.ref.hp -= dmg;
-                spawnBurstFX(target.ref.x, terrainHeight(target.ref.x, target.ref.z) + 0.8, target.ref.z, 0xf87171, 5);
-                if (target.ref.hp <= 0) handleNpcDefeated(target.ref, false);
-                else updateNpcLabel(target.ref);
+                const victim = target.ref;
+                const appliedDmg = victim.isWorldBoss ? 2 : dmg;
+                victim.hp -= appliedDmg;
+                victim.hitFlash = 0.14;
+                spawnBurstFX(victim.x, terrainHeight(victim.x, victim.z) + 0.8, victim.z, victim.isWorldBoss ? 0xc084fc : 0xf87171, 5);
+                if (victim.hp <= 0) handleNpcDefeated(victim, false);
+                else updateNpcLabel(victim);
+              }
+              if (npc.isWorldBoss) {
+                for (const splash of game.npcs) {
+                  if (splash === npc || (!target.isPlayer && splash === target.ref) || !splash.clanId || splash.role === "Kit") continue;
+                  if (Math.hypot(splash.x - npc.x, splash.z - npc.z) < 2.85) {
+                    splash.hp -= 18;
+                    splash.hitFlash = 0.14;
+                    if (splash.hp <= 0) handleNpcDefeated(splash, false);
+                    else updateNpcLabel(splash);
+                    break;
+                  }
+                }
               }
             }
           } else if (targetStruct) {
@@ -7639,6 +7991,23 @@
               gx = npc.targetX;
               gz = npc.targetZ;
             }
+          } else if (npc.isWorldBoss) {
+            if (npc.stateTimer <= 0 || Math.hypot(npc.x, npc.z) > 16) {
+              npc.stateTimer = 3.0;
+              const ang = Math.random() * Math.PI * 2;
+              const sp = resolveWorldCollisions(Math.cos(ang) * 5.2, Math.sin(ang) * 5.2, 0.72);
+              npc.targetX = sp.x;
+              npc.targetZ = sp.z;
+            }
+            gx = npc.targetX;
+            gz = npc.targetZ;
+            spd = 4.2;
+          } else if (activeBoss && isBossRaider && !peacefulMob) {
+            const raidAng = ((npc.id.charCodeAt(0) % 12) / 12) * Math.PI * 2;
+            gx = activeBoss.x + Math.cos(raidAng) * 1.6;
+            gz = activeBoss.z + Math.sin(raidAng) * 1.6;
+            npc.targetX = gx;
+            npc.targetZ = gz;
           } else {
             if (clan && npc.role === "Warrior" && game.clanStock[clan.id] < 10) {
               let bestPr = null;
@@ -7783,7 +8152,11 @@
             npc.ageTimer = (npc.ageTimer || 0) + dt;
             if (npc.ageTimer >= 180) {
               npc.ageTimer = 0;
-              const isMed = Math.random() < 0.2;
+              const isEnemyRebuildingHierarchy =
+                (!p || npc.clanId !== p.clanId) &&
+                (!game.npcs.some((n) => n.clanId === npc.clanId && n.role === "Leader") ||
+                  !game.npcs.some((n) => n.clanId === npc.clanId && n.role === "Deputy"));
+              const isMed = !isEnemyRebuildingHierarchy && Math.random() < 0.2;
               npc.role = isMed ? "Med. Apprentice" : "Apprentice";
               npc.name = `${npc.prefix}paw`;
               npc.maxHp = 75;
@@ -7796,14 +8169,28 @@
             npc.ageTimer = (npc.ageTimer || 0) + dt;
             if (npc.ageTimer >= 300) {
               npc.ageTimer = 0;
-              npc.role = npc.role === "Med. Apprentice" ? "Medicine Cat" : "Warrior";
+              const wasMed = npc.role === "Med. Apprentice";
+              npc.role = wasMed ? "Medicine Cat" : "Warrior";
               npc.name = `${npc.prefix}${warSuf[Math.floor(Math.random() * warSuf.length)]}`;
               npc.maxHp = 100;
               npc.hp = 100;
               npc.model.root.scale.setScalar(1.0);
               updateNpcLabel(npc);
               if (p && npc.clanId === p.clanId) showToast(`🎉 ${npc.name} is now a full ${npc.role}!`, "#fde047");
+              if (!wasMed) ensureClanHierarchy(npc.clanId, true);
             }
+          }
+        }
+
+        // World Boss 10-minute (600s) cycling respawn timer: Scourge -> Tigerstar -> Ashfur -> repeat
+        if (!game.npcs.some((n) => n.isWorldBoss)) {
+          game.bossRespawnTimer = Math.max(0, (game.bossRespawnTimer ?? WORLD_BOSS_RESPAWN_SEC) - dt);
+          if (game.bossRespawnTimer <= 0) {
+            const spawnedBoss = spawnWorldBoss(game.bossCycleIdx || 0);
+            showToast(
+              `💀 WORLD BOSS ${spawnedBoss.name.toUpperCase()} has arrived at the middle of the map! All Clans attack!`,
+              spawnedBoss.bossColor || "#f87171"
+            );
           }
         }
 
@@ -7934,6 +8321,34 @@
         document.getElementById("cdFuryFill").style.width = furyU ? `${(p.furyCd / FURY_CD_MAX) * 100}%` : "0%";
         document.getElementById("cdFuryTxt").textContent = !furyU ? "Lv.5" : p.furyCd > 0 ? `${p.furyCd.toFixed(1)}s` : "G";
 
+        const activeBoss = game.npcs.find((n) => n.isWorldBoss);
+        const bossNameEl = document.getElementById("bossHudName");
+        const bossLivesEl = document.getElementById("bossHudLives");
+        const bossWrapEl = document.getElementById("bossHudBarWrap");
+        const bossFillEl = document.getElementById("bossHudFill");
+        const bossSubEl = document.getElementById("bossHudSub");
+        if (bossNameEl) {
+          if (activeBoss) {
+            bossNameEl.textContent = `💀 BOSS: ${activeBoss.name.toUpperCase()}`;
+            bossNameEl.style.color = activeBoss.bossColor || "#fca5a5";
+            const stars = "★".repeat(Math.max(0, activeBoss.lives)) + "☆".repeat(Math.max(0, 3 - activeBoss.lives));
+            bossLivesEl.textContent = `${stars} (${activeBoss.lives}/3)`;
+            bossWrapEl.style.display = "block";
+            bossFillEl.style.width = `${THREE.MathUtils.clamp((activeBoss.hp / activeBoss.maxHp) * 100, 0, 100)}%`;
+            bossSubEl.textContent = `${Math.max(0, Math.ceil(activeBoss.hp))} / ${activeBoss.maxHp} HP · Middle of Map · All Clans Attacking!`;
+          } else {
+            const nextDef = WORLD_BOSS_CYCLE[(game.bossCycleIdx || 0) % WORLD_BOSS_CYCLE.length];
+            const rem = Math.max(0, Math.ceil(game.bossRespawnTimer || 0));
+            const mm = String(Math.floor(rem / 60)).padStart(2, "0");
+            const ss = String(rem % 60).padStart(2, "0");
+            bossNameEl.textContent = `⏳ NEXT BOSS: ${nextDef.name.toUpperCase()}`;
+            bossNameEl.style.color = "#fde047";
+            bossLivesEl.textContent = `${mm}:${ss}`;
+            bossWrapEl.style.display = "none";
+            bossSubEl.textContent = `Boss defeated! ${nextDef.name} spawns at middle of map in ${mm}:${ss}`;
+          }
+        }
+
         // Pixelated square-dot minimap (pre-baked per Premade Map + live dynamic markers)
         const W = 128;
         const toX = (wx) => Math.floor(((wx + WORLD_HALF) / (WORLD_HALF * 2)) * W);
@@ -7954,8 +8369,16 @@
           mctx.fillRect(toX(st.x) - 2, toY(st.z) - 2, 4, 4);
         }
         for (const n of game.npcs) {
+          if (n.isWorldBoss) continue;
           mctx.fillStyle = n.neutralWild ? "#a3e635" : n.isWildMob ? "#f97316" : n.hostileRogue ? "#ef4444" : n.clanId ? CLANS[n.clanId].color : "#fff";
           mctx.fillRect(toX(n.x) - 1, toY(n.z) - 1, n.isWildMob ? 4 : 3, n.isWildMob ? 4 : 3);
+        }
+        const mmBoss = game.npcs.find((n) => n.isWorldBoss);
+        if (mmBoss) {
+          mctx.fillStyle = "#fef2f2";
+          mctx.fillRect(toX(mmBoss.x) - 4, toY(mmBoss.z) - 4, 8, 8);
+          mctx.fillStyle = mmBoss.bossColor || "#c084fc";
+          mctx.fillRect(toX(mmBoss.x) - 3, toY(mmBoss.z) - 3, 6, 6);
         }
         mctx.fillStyle = "#ffffff";
         mctx.fillRect(toX(p.x) - 2, toY(p.z) - 2, 5, 5);
@@ -7981,7 +8404,7 @@
         };
         for (const lm of landmarkLabels) proj(lm.el, lm.pos.x, lm.pos.y, lm.pos.z, 54);
         for (const st of activeStructures) proj(st.labelEl, st.x, st.y + 1.45, st.z, 28);
-        for (const n of game.npcs) proj(n.labelEl, n.x, terrainHeight(n.x, n.z) + (n.aerialMob ? 3.1 : 1.65), n.z, 36);
+        for (const n of game.npcs) proj(n.labelEl, n.x, terrainHeight(n.x, n.z) + (n.aerialMob ? 3.1 : n.isWorldBoss ? 2.25 : 1.65), n.z, n.isWorldBoss ? 68 : 36);
       }
 
       let lastTime = performance.now();
@@ -8070,9 +8493,18 @@
       }
 
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-10 16:56";
+        const CURRENT_VERSION = "2026-12-10 18:12";
         const STORAGE_KEY = "yamper:warrior-clans-pixel:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-10 18:12",
+            title: "Cycling 3-Life World Bosses (Scourge · Tigerstar · Ashfur) & Organic Enemy Clan Succession",
+            items: [
+              "Added voxel World Bosses starting at the middle of the map with 3× normal cat health (300 HP) and 3 lives (kill 3 times to defeat), respawning every 10 minutes in a repeating cycle: Scourge → Tigerstar → Ashfur.",
+              "All four Clans actively rally to the center of the map and battle together to kill the active World Boss, with a live top-center Boss HUD bar and pixel minimap beacon.",
+              "Fixed enemy Leaders spawning out of nowhere: enemy Clans now progress strictly through organic lifecycle & succession (Nursery Kit → Apprentice → Warrior → Deputy → Leader).",
+            ],
+          },
           {
             version: "2026-12-10 16:56",
             title: "5-Slot Persistent Save/Load System, Permadeath & Smarter Camp-Gate AI",
@@ -8298,9 +8730,12 @@
                 game.npcs.splice(i, 1);
               }
             }
+            for (const pr of game.prey) dynamicGroup.remove(pr.mesh);
+            game.prey.length = 0;
             game.skirmishTimer = 9999;
             game.aiBuildTimer = 9999;
             game.nurseryTimer = 9999;
+            game.bossRespawnTimer = 99999;
           };
 
           const findOpenDrySpot = (startX = 28, startZ = 28) => {
@@ -8371,7 +8806,7 @@
                   assert(!overlay.classList.contains("hidden"), "Newer version since last ack re-opens release notes");
                   assert(document.getElementById("rnTitle").textContent.includes("What's New"), "Delta popup shows What's New header");
                   const renderedItems = overlay.querySelectorAll(".rn-item");
-                  assert(renderedItems.length >= 2 && renderedItems.length < 6, `Delta popup shows only unseen releases (got ${renderedItems.length})`);
+                  assert(renderedItems.length >= 2 && renderedItems.length < 8, `Delta popup shows only unseen releases (got ${renderedItems.length})`);
                   document.getElementById("ackReleaseNotesBtn").click();
                 } finally {
                   if (saved === null) localStorage.removeItem(storageKey);
@@ -9098,6 +9533,143 @@
                   else localStorage.setItem(SAVES_STORAGE_KEY, backup);
                   refreshSaveMenuCounts();
                 }
+              },
+            },
+            {
+              name: "enemy_clan_organic_lifecycle_and_succession",
+              fn: () => {
+                bootGame({ clanId: "thunder", size: "small" });
+                for (let i = game.npcs.length - 1; i >= 0; i--) {
+                  if (game.npcs[i].isWorldBoss || game.npcs[i].isWildMob || game.npcs[i].hostileRogue) {
+                    if (game.npcs[i].labelEl) game.npcs[i].labelEl.remove();
+                    dynamicGroup.remove(game.npcs[i].model.root);
+                    game.npcs.splice(i, 1);
+                  }
+                }
+                game.bossRespawnTimer = 99999;
+                game.skirmishTimer = 99999;
+                game.nurseryTimer = 99999;
+
+                const shadowCount0 = game.npcs.filter((n) => n.clanId === "shadow").length;
+                const origLeader = game.npcs.find((n) => n.clanId === "shadow" && n.role === "Leader");
+                const origDeputy = game.npcs.find((n) => n.clanId === "shadow" && n.role === "Deputy");
+                assert(!!origLeader && origLeader.name === "Blackstar", `ShadowClan starts with Blackstar (${origLeader && origLeader.name})`);
+                assert(!!origDeputy && origDeputy.name === "Tawnypelt", `ShadowClan starts with deputy Tawnypelt (${origDeputy && origDeputy.name})`);
+
+                handleNpcDefeated(origDeputy, true);
+                const shadowCount1 = game.npcs.filter((n) => n.clanId === "shadow").length;
+                const newDeputy1 = game.npcs.find((n) => n.clanId === "shadow" && n.role === "Deputy");
+                assert(shadowCount1 === shadowCount0 - 1, `No out-of-nowhere spawn when enemy Deputy dies (${shadowCount0} -> ${shadowCount1})`);
+                assert(!!newDeputy1, `Living ShadowClan Warrior promoted to Deputy (${newDeputy1 && newDeputy1.name})`);
+
+                origLeader.lives = 1;
+                const promotedDepRef = newDeputy1;
+                handleNpcDefeated(origLeader, true);
+                const shadowCount2 = game.npcs.filter((n) => n.clanId === "shadow").length;
+                const ascendedLeader = game.npcs.find((n) => n.clanId === "shadow" && n.role === "Leader");
+                const newDeputy2 = game.npcs.find((n) => n.clanId === "shadow" && n.role === "Deputy");
+                assert(shadowCount2 === shadowCount1 - 1, `No out-of-nowhere spawn when enemy Leader dies (${shadowCount1} -> ${shadowCount2})`);
+                assert(
+                  ascendedLeader === promotedDepRef && ascendedLeader.name.endsWith("star"),
+                  `Enemy Deputy ascends to Leader with -star name (${ascendedLeader && ascendedLeader.name})`
+                );
+                assert(!!newDeputy2 && newDeputy2 !== ascendedLeader, `Another living Warrior becomes Deputy (${newDeputy2 && newDeputy2.name})`);
+
+                const adults = game.npcs.filter(
+                  (n) => n.clanId === "shadow" && (n.role === "Leader" || n.role === "Deputy" || n.role === "Warrior")
+                );
+                for (const ad of adults) {
+                  ad.lives = 1;
+                  handleNpcDefeated(ad, true);
+                }
+                assert(
+                  !game.npcs.some((n) => n.clanId === "shadow" && (n.role === "Leader" || n.role === "Deputy" || n.role === "Warrior")),
+                  "Wiped-out enemy Clan has 0 Leaders, 0 Deputies, and 0 Warriors"
+                );
+
+                game.nurseryTimer = 0.05;
+                stepHeadlessSim(0.1, 2);
+                const kit1 = game.npcs.find((n) => n.clanId === "shadow" && n.role === "Kit");
+                assert(!!kit1, "Enemy Nursery births Kit #1");
+                kit1.ageTimer = 180;
+                stepHeadlessSim(0.1, 1);
+                assert(kit1.role === "Apprentice", `Enemy Kit #1 grows into combat Apprentice (${kit1.name})`);
+                kit1.ageTimer = 300;
+                stepHeadlessSim(0.1, 1);
+                assert(kit1.role === "Leader" && kit1.name.endsWith("star"), `Graduated Warrior ascends to vacant Enemy Leader (${kit1.name})`);
+
+                game.nurseryTimer = 0.05;
+                stepHeadlessSim(0.1, 2);
+                const kit2 = game.npcs.find((n) => n.clanId === "shadow" && n.role === "Kit");
+                assert(!!kit2, "Enemy Nursery births Kit #2");
+                kit2.ageTimer = 180;
+                stepHeadlessSim(0.1, 1);
+                assert(kit2.role === "Apprentice", `Enemy Kit #2 grows into Apprentice (${kit2.name})`);
+                kit2.ageTimer = 300;
+                stepHeadlessSim(0.1, 1);
+                assert(kit2.role === "Deputy", `Second graduated Warrior fills vacant Enemy Deputy (${kit2.name})`);
+              },
+            },
+            {
+              name: "world_boss_cycle_3_lives_10m_respawn_and_all_clans_assault",
+              fn: () => {
+                bootGame({ clanId: "thunder", size: "small" });
+                game.skirmishTimer = 99999;
+
+                const b1 = game.npcs.find((n) => n.isWorldBoss);
+                assert(!!b1 && b1.name === "Scourge", `First World Boss is Scourge (got ${b1 && b1.name})`);
+                assert(Math.hypot(b1.x, b1.z) < 9.0, `Boss spawns at middle of map (${b1.x.toFixed(1)}, ${b1.z.toFixed(1)})`);
+                assert(b1.maxHp === 300 && b1.hp === 300 && b1.lives === 3, `Boss has 3x cat health (300 HP) and 3 lives`);
+
+                const clanIds = ["thunder", "shadow", "wind", "river"];
+                for (let idx = 0; idx < clanIds.length; idx++) {
+                  const cid = clanIds[idx];
+                  const w = game.npcs.find((n) => n.clanId === cid && n.role === "Leader");
+                  assert(!!w, `Found ${cid} leader for all-clan boss assault check`);
+                  const ang = (idx / 4) * Math.PI * 2;
+                  w.x = b1.x + Math.cos(ang) * 4.5;
+                  w.z = b1.z + Math.sin(ang) * 4.5;
+                  w.hp = w.maxHp;
+                  w.aiState = "patrol";
+                  w.carriedPrey = 0;
+                }
+                b1.attackCd = 999;
+                const bossHpBefore = b1.hp;
+                stepHeadlessSim(0.1, 22);
+                assert(b1.hp < bossHpBefore - 6, `All 4 Clans converge on and damage World Boss (${bossHpBefore} -> ${b1.hp})`);
+
+                handleNpcDefeated(b1, true);
+                assert(game.npcs.includes(b1) && b1.lives === 2 && b1.hp === 300, "1st kill drops Scourge to 2/3 lives and refills 300 HP");
+                handleNpcDefeated(b1, true);
+                assert(game.npcs.includes(b1) && b1.lives === 1 && b1.hp === 300, "2nd kill drops Scourge to 1/3 lives and refills 300 HP");
+                handleNpcDefeated(b1, true);
+                assert(!game.npcs.some((n) => n.isWorldBoss), "3rd kill defeats Scourge and removes Boss from map");
+                assert(Math.abs(game.bossRespawnTimer - 600) < 0.5, `10-minute (600s) respawn timer starts (got ${game.bossRespawnTimer})`);
+
+                game.bossRespawnTimer = 5.0;
+                stepHeadlessSim(1.0, 4);
+                assert(!game.npcs.some((n) => n.isWorldBoss), "Next Boss waits full 10 minutes before spawning");
+
+                stepHeadlessSim(1.0, 2);
+                const b2 = game.npcs.find((n) => n.isWorldBoss);
+                assert(!!b2 && b2.name === "Tigerstar" && b2.maxHp === 300 && b2.lives === 3, `2nd Boss after 10m is Tigerstar (got ${b2 && b2.name})`);
+
+                handleNpcDefeated(b2, true);
+                handleNpcDefeated(b2, true);
+                handleNpcDefeated(b2, true);
+                assert(!game.npcs.some((n) => n.isWorldBoss) && Math.abs(game.bossRespawnTimer - 600) < 0.5, "Defeating Tigerstar starts 600s timer");
+                game.bossRespawnTimer = 0.1;
+                stepHeadlessSim(0.2, 1);
+                const b3 = game.npcs.find((n) => n.isWorldBoss);
+                assert(!!b3 && b3.name === "Ashfur" && b3.maxHp === 300 && b3.lives === 3, `3rd Boss after 10m is Ashfur (got ${b3 && b3.name})`);
+
+                handleNpcDefeated(b3, true);
+                handleNpcDefeated(b3, true);
+                handleNpcDefeated(b3, true);
+                game.bossRespawnTimer = 0.1;
+                stepHeadlessSim(0.2, 1);
+                const b4 = game.npcs.find((n) => n.isWorldBoss);
+                assert(!!b4 && b4.name === "Scourge" && b4.lives === 3, `Cycle repeats back to Scourge after Ashfur (got ${b4 && b4.name})`);
               },
             },
           ];
