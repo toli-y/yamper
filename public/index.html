@@ -366,7 +366,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 18:12</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 20:38</div>
     <main>
       <header>
         <div class="eyebrow">Three.js Arcade</div>
@@ -385,23 +385,13 @@
         <article class="card">
           <div>
             <h2>Warrior Clans</h2>
-            <p>Choose from 5 Premade Maps (Fourtrees, Lake Territories, Sky Gorge, Frozen Peaks, Twolegplace Barn), climb detailed trees, build burrows/fences/traps, and lead your Clan across sculpted 3D highlands.</p>
+            <p>Converged Clan RPG across 5 Premade Maps with 3 live-switchable Visual Styles (Stylized 3D, 8-Bit Pixel Voxel, Realistic PBR), tree parkour, burrows/fences/traps, cycling 3-life World Bosses, and 5-slot saves.</p>
           </div>
-          <a class="play-link" href="warrior-clans/index.html">Play <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="card">
-          <div>
-            <h2>Warrior Clans · Pixel Edition</h2>
-            <p>8-bit multi-voxel edition with 5 Premade Maps, detailed voxel dens, totem gates, lantern bridges, shrines, climbable voxel trees, burrows/fences/traps, and 10 blocky wildlife species.</p>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem">
+            <a class="play-link" href="warrior-clans/index.html">Play <span aria-hidden="true">→</span></a>
+            <a class="rn-chip" href="warrior-clans/index.html?style=pixel" style="text-decoration:none" title="Launch directly in 8-Bit Pixel Voxel style">👾 Pixel</a>
+            <a class="rn-chip" href="warrior-clans/index.html?style=realistic" style="text-decoration:none" title="Launch directly in Naturalist Realistic PBR style">🌅 Realistic</a>
           </div>
-          <a class="play-link" href="warrior-clans-pixel/index.html">Play <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="card">
-          <div>
-            <h2>Warrior Clans · Realistic Edition</h2>
-            <p>Naturalist PBR edition with 5 Premade Maps (including Moonlake Island, Frozen Peaks &amp; Old Red Barn), intricately detailed trees, camp dens &amp; shrines, balanced Golden Hour sky, and 10 wildlife species.</p>
-          </div>
-          <a class="play-link" href="warrior-clans-realistic/index.html">Play <span aria-hidden="true">→</span></a>
         </article>
         <article class="card">
           <div>
@@ -434,7 +424,7 @@
         <article class="card">
           <div>
             <h2>Warrior Clans · Headless Tests</h2>
-            <p>Deterministic headless simulation runner verifying 20 mechanics &amp; gameplay suites (60 tests) across Standard, Pixel, and Realistic Editions.</p>
+            <p>Deterministic headless simulation runner verifying 21 mechanics &amp; visual-switching suites (63 tests) across Stylized 3D, 8-Bit Pixel, and Realistic PBR styles.</p>
           </div>
           <a class="play-link" href="warrior-clans-tests/index.html">Run Suite <span aria-hidden="true">→</span></a>
         </article>
@@ -458,9 +448,17 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-10 18:12";
+        const CURRENT_VERSION = "2026-12-10 20:38";
         const STORAGE_KEY = "yamper:hub:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-10 20:38",
+            title: "Warrior Clans · Converged Single-Core Engine & Live-Switchable Visual Styles",
+            items: [
+              "Converged the three separate Warrior Clans editions into one unified Warrior Clans game powered by a single shared gameplay & simulation core.",
+              "Visual Style (🎨 Stylized 3D · 👾 8-Bit Pixel Voxel · 🌅 Realistic PBR) is now a selectable option on the Starting Screen, in New Game setup, and live-switchable mid-game without losing progress (verified by 63 headless tests).",
+            ],
+          },
           {
             version: "2026-12-10 18:12",
             title: "Warrior Clans · Cycling 3-Life World Bosses & Organic Enemy Clan Succession",

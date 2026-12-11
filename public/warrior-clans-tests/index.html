@@ -333,7 +333,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 18:12</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 20:38</div>
 
     <div class="rn-backdrop hidden" id="rnBackdrop" role="dialog" aria-modal="true">
       <div class="rn-modal">
@@ -363,13 +363,14 @@
         <h1>🧪 Warrior Clans — Headless Mechanics &amp; Gameplay Test Suite</h1>
         <p class="sub">
           Runs deterministic fast-forward gameplay simulations (<code>window.WarriorHeadlessTest.runAll()</code> via
-          <code>?autotest=1</code>) across all three editions — Stylized Standard, 8-Bit Pixel Voxel, and Naturalist
-          Realistic PBR — verifying 20 core mechanics suites (60 total tests) without waiting on real-time clocks.
+          <code>?autotest=1</code>) on the converged Warrior Clans core engine across all three live-switchable visual
+          styles — Stylized 3D, 8-Bit Pixel Voxel, and Naturalist Realistic PBR — verifying 21 mechanics &amp;
+          style-switching suites (63 total tests) without waiting on real-time clocks.
         </p>
         <div class="controls-row">
-          <button type="button" id="runAllBtn">▶ Run All 3 Editions (60 Tests)</button>
-          <button type="button" class="secondary" data-run-one="warrior-clans">Run Standard</button>
-          <button type="button" class="secondary" data-run-one="warrior-clans-pixel">Run Pixel Edition</button>
+          <button type="button" id="runAllBtn">▶ Run All 3 Visual Styles (63 Tests)</button>
+          <button type="button" class="secondary" data-run-one="warrior-clans">Run Stylized 3D</button>
+          <button type="button" class="secondary" data-run-one="warrior-clans-pixel">Run 8-Bit Pixel</button>
           <button type="button" class="secondary" data-run-one="warrior-clans-realistic">Run Realistic PBR</button>
         </div>
         <div class="cli-box">
@@ -385,7 +386,7 @@
         </div>
         <div class="kpi">
           <div class="kpi-label">Tests Passed</div>
-          <div class="kpi-val" id="kpiTests">0 / 60</div>
+          <div class="kpi-val" id="kpiTests">0 / 63</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Assertions Verified</div>
@@ -404,9 +405,16 @@
 
     <script>
       (function () {
-        const CURRENT_VERSION = "2026-12-10 18:12";
+        const CURRENT_VERSION = "2026-12-10 20:38";
         const STORAGE_KEY = "yamper:warrior-clans-tests:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-10 20:38",
+            title: "Converged Core Engine & Live Visual-Style Switching Suite (63 Tests)",
+            items: [
+              "Updated dashboard and CLI runner to verify the single converged Warrior Clans core engine across all 3 visual styles (?style=stylized, ?style=pixel, ?style=realistic) plus a new 21st suite (visual_style_live_switching_and_parity) testing live mid-game visual hot-swapping across WebGL pipelines.",
+            ],
+          },
           {
             version: "2026-12-10 18:12",
             title: "World Boss Cycle & Organic Enemy Succession Suites (60 Tests)",
@@ -499,9 +507,9 @@
         if (RELEASE_NOTES.some((r) => !getAck() || r.version > getAck())) renderNotes(false);
 
         const EDITIONS = [
-          { slug: "warrior-clans", name: "Warrior Clans (Standard 3D)", href: "../warrior-clans/index.html" },
-          { slug: "warrior-clans-pixel", name: "Warrior Clans — Pixel Edition", href: "../warrior-clans-pixel/index.html" },
-          { slug: "warrior-clans-realistic", name: "Warrior Clans — Realistic PBR", href: "../warrior-clans-realistic/index.html" },
+          { slug: "warrior-clans", style: "stylized", name: "Warrior Clans · Stylized 3D", href: "../warrior-clans/index.html?style=stylized&edition=warrior-clans" },
+          { slug: "warrior-clans-pixel", style: "pixel", name: "Warrior Clans · 8-Bit Pixel", href: "../warrior-clans/index.html?style=pixel&edition=warrior-clans-pixel" },
+          { slug: "warrior-clans-realistic", style: "realistic", name: "Warrior Clans · Realistic PBR", href: "../warrior-clans/index.html?style=realistic&edition=warrior-clans-realistic" },
         ];
 
         const reports = {};
@@ -514,7 +522,7 @@
             const rep = reports[ed.slug];
             let pillCls = "";
             let pillTxt = "READY";
-            let meta = "20 deterministic mechanics & simulation tests";
+            let meta = "21 deterministic mechanics & visual-switching tests";
             let rows = "";
 
             if (rep && rep.running) {
@@ -545,7 +553,7 @@
               </div>
               <div class="ed-meta">${meta}</div>
               <div>
-                <a class="back-link" style="font-size:0.78rem" href="${ed.href}?autotest=1&noPost=1" target="_blank" rel="noopener">Open standalone ?autotest=1 view ↗</a>
+                <a class="back-link" style="font-size:0.78rem" href="${ed.href}&autotest=1&noPost=1" target="_blank" rel="noopener">Open standalone ?autotest=1 view ↗</a>
               </div>
               ${rows}
             </article>`;
@@ -558,7 +566,7 @@
           const assertions = completed.reduce((s, r) => s + (r.assertions || 0), 0);
           const errs = completed.reduce((s, r) => s + ((r.runtimeErrors && r.runtimeErrors.length) || 0), 0);
 
-          document.getElementById("kpiTests").textContent = `${passed} / ${total || 60}`;
+          document.getElementById("kpiTests").textContent = `${passed} / ${total || 63}`;
           document.getElementById("kpiAssertions").textContent = String(assertions);
           document.getElementById("kpiErrors").textContent = String(errs);
           const statusEl = document.getElementById("kpiStatus");
@@ -623,7 +631,8 @@
               framesEl.innerHTML = "";
               resolve(rep);
             };
-            iframe.src = `../${slug}/index.html?autotest=1&noPost=1&ts=${Date.now()}`;
+            const edObj = EDITIONS.find((e) => e.slug === slug) || EDITIONS[0];
+            iframe.src = `${edObj.href}&autotest=1&noPost=1&ts=${Date.now()}`;
             framesEl.appendChild(iframe);
           });
         }

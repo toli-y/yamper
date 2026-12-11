@@ -1,5 +1,5 @@
 ﻿param(
-  [ValidateSet("all", "warrior-clans", "warrior-clans-pixel", "warrior-clans-realistic")]
+  [ValidateSet("all", "warrior-clans", "warrior-clans-pixel", "warrior-clans-realistic", "stylized", "pixel", "realistic")]
   [string]$Edition = "all",
   [int]$TimeoutSec = 60,
   [string]$JsonOut = ""
@@ -28,10 +28,19 @@ if (-not (Test-Path $publicRoot)) {
   exit 2
 }
 
+$styleMap = @{
+  "warrior-clans"           = @{ Slug = "warrior-clans";           Style = "stylized" }
+  "stylized"                = @{ Slug = "warrior-clans";           Style = "stylized" }
+  "warrior-clans-pixel"     = @{ Slug = "warrior-clans-pixel";     Style = "pixel" }
+  "pixel"                   = @{ Slug = "warrior-clans-pixel";     Style = "pixel" }
+  "warrior-clans-realistic" = @{ Slug = "warrior-clans-realistic"; Style = "realistic" }
+  "realistic"               = @{ Slug = "warrior-clans-realistic"; Style = "realistic" }
+}
+
 $editionsToRun = if ($Edition -eq "all") {
   @("warrior-clans", "warrior-clans-pixel", "warrior-clans-realistic")
 } else {
-  @($Edition)
+  @($styleMap[$Edition].Slug)
 }
 
 # Start ephemeral local HTTP server on an OS-assigned loopback port
@@ -150,10 +159,11 @@ try {
     $profileDir = Join-Path ([System.IO.Path]::GetTempPath()) ("yamper_headless_" + $slug + "_" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
     New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
 
+    $styleId = $styleMap[$slug].Style
     $reportEndpoint = "/__test_report__/$slug"
-    $targetUrl = "http://127.0.0.1:$port/$slug/index.html?autotest=1&reportUrl=$([Uri]::EscapeDataString($reportEndpoint))"
+    $targetUrl = "http://127.0.0.1:$port/warrior-clans/index.html?autotest=1&style=$styleId&edition=$slug&reportUrl=$([Uri]::EscapeDataString($reportEndpoint))"
 
-    Write-Host "▶ Running [$slug] headless simulation suite..." -ForegroundColor Yellow
+    Write-Host "▶ Running [$slug · style=$styleId] headless simulation suite..." -ForegroundColor Yellow
 
     $chromeArgs = @(
       "--headless=new",
