@@ -758,6 +758,35 @@
         font-size: 0.78rem;
       }
 
+      .trait-label-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.3rem;
+      }
+
+      .trait-val {
+        font-variant-numeric: tabular-nums;
+        color: #7dd3fc;
+        font-weight: 700;
+        font-size: 0.68rem;
+      }
+
+      .trait-range {
+        width: 100%;
+        height: 1.35rem;
+        margin: 0;
+        accent-color: #38bdf8;
+        cursor: pointer;
+      }
+
+      .trait-toolbar {
+        display: flex;
+        gap: 0.35rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
       .ability-slot:hover {
         border-color: var(--accent);
       }
@@ -1146,7 +1175,7 @@
     </style>
   </head>
   <body data-visual-style="stylized">
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 20:45</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-11 08:21</div>
 
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
@@ -1170,7 +1199,7 @@
         <div class="start-header">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
             <h1>Warrior Clans</h1>
-            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-10 20:45</button>
+            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-11 08:21</button>
           </div>
           <p id="startHeaderSubtitle">
             Forge your destiny across four rival territories — rise from apprentice to nine-lived Clan Leader in Stylized 3D, 8-Bit Pixel Voxel, or Realistic PBR.
@@ -1254,6 +1283,78 @@
             <div class="field-label"><span>Eye Color</span></div>
             <div class="swatches" id="eyeSwatches">
               <input type="color" id="eyeCustom" value="#22c55e" title="Custom eye color" />
+            </div>
+          </div>
+
+          <div class="field-group" id="catAnatomySection">
+            <div class="field-label" style="align-items:center;flex-wrap:wrap;gap:0.35rem">
+              <span>Cat Anatomy, Tail &amp; Fangs</span>
+              <div class="trait-toolbar">
+                <button type="button" id="previewAngleBtn" class="chip" title="Change 3D preview camera angle">🎥 View: Auto-Spin</button>
+                <button type="button" id="resetCatTraitsBtn" class="chip" title="Reset physical build to balanced proportions">↺ Reset Build</button>
+              </div>
+            </div>
+            <div class="param-grid">
+              <label class="param-item">
+                <span>Ear Style</span>
+                <select id="catEarStyleSelect">
+                  <option value="classic" selected>Classic Pointed</option>
+                  <option value="lynx_tufted">Lynx Tufted Tips</option>
+                  <option value="folded">Scottish Folded</option>
+                  <option value="wide_bat">Wide Bat / Oriental</option>
+                  <option value="torn_battle">Battle-Torn Notched</option>
+                </select>
+              </label>
+              <label class="param-item">
+                <span class="trait-label-row"><span>Ear Size</span><span class="trait-val" id="catEarSizeVal">1.00×</span></span>
+                <input type="range" class="trait-range" id="catEarSizeInput" min="0.65" max="1.55" step="0.05" value="1" />
+              </label>
+              <label class="param-item">
+                <span>Fangs Style</span>
+                <select id="catFangStyleSelect">
+                  <option value="canines" selected>Sharp Twin Canines</option>
+                  <option value="saber">Sabertooth Tusks</option>
+                  <option value="underbite">Fierce Lower Tusks</option>
+                  <option value="vampire_quad">Quadruple Fangs</option>
+                  <option value="none">Hidden / None</option>
+                </select>
+              </label>
+              <label class="param-item">
+                <span class="trait-label-row"><span>Fang Size</span><span class="trait-val" id="catFangSizeVal">1.00×</span></span>
+                <input type="range" class="trait-range" id="catFangSizeInput" min="0.7" max="1.65" step="0.05" value="1" />
+              </label>
+              <label class="param-item">
+                <span class="trait-label-row"><span>Body Fatness / Build</span><span class="trait-val" id="catBodyWidthVal">1.00×</span></span>
+                <input type="range" class="trait-range" id="catBodyWidthInput" min="0.65" max="1.65" step="0.05" value="1" />
+              </label>
+              <label class="param-item">
+                <span class="trait-label-row"><span>Body Length</span><span class="trait-val" id="catBodyLengthVal">1.00×</span></span>
+                <input type="range" class="trait-range" id="catBodyLengthInput" min="0.72" max="1.45" step="0.03" value="1" />
+              </label>
+              <label class="param-item">
+                <span class="trait-label-row"><span>Leg Length</span><span class="trait-val" id="catLegLengthVal">1.00×</span></span>
+                <input type="range" class="trait-range" id="catLegLengthInput" min="0.6" max="1.45" step="0.05" value="1" />
+              </label>
+              <label class="param-item">
+                <span class="trait-label-row"><span>Snout Length</span><span class="trait-val" id="catSnoutLengthVal">1.00×</span></span>
+                <input type="range" class="trait-range" id="catSnoutLengthInput" min="0.55" max="1.65" step="0.05" value="1" />
+              </label>
+              <label class="param-item">
+                <span>Tail Shape</span>
+                <select id="catTailShapeSelect">
+                  <option value="classic" selected>Classic S-Curve</option>
+                  <option value="straight_up">Straight Up (Flagpole)</option>
+                  <option value="curly">Curly Ring-Tail</option>
+                  <option value="fluffy_plume">Fluffy Plume Brush</option>
+                  <option value="hooked">Question-Mark Hook</option>
+                  <option value="bobtail">Lynx Bobtail</option>
+                  <option value="low_stalker">Low Stalking Sweep</option>
+                </select>
+              </label>
+              <label class="param-item">
+                <span class="trait-label-row"><span>Tail Length</span><span class="trait-val" id="catTailLengthVal">1.00×</span></span>
+                <input type="range" class="trait-range" id="catTailLengthInput" min="0.35" max="1.55" step="0.05" value="1" />
+              </label>
             </div>
           </div>
 
@@ -1632,6 +1733,95 @@
       const PREFIX_PRESETS = ["Fire", "Bramble", "Silver", "Shadow", "Jay", "Mist", "Hawk", "Leaf", "Frost", "Storm"];
       const FUR_PALETTE = ["#d96b27", "#eab308", "#94a3b8", "#1e293b", "#78472a", "#f1f5f9", "#475569", "#a13d2d"];
       const EYE_PALETTE = ["#22c55e", "#f59e0b", "#38bdf8", "#a855f7", "#ea580c", "#84cc16"];
+
+      const CAT_EAR_STYLES = ["classic", "lynx_tufted", "folded", "wide_bat", "torn_battle"];
+      const CAT_TAIL_SHAPES = ["classic", "straight_up", "curly", "fluffy_plume", "hooked", "bobtail", "low_stalker"];
+      const CAT_FANG_STYLES = ["canines", "saber", "underbite", "vampire_quad", "none"];
+      const CAT_TAIL_SHAPE_LABELS = {
+        classic: "Classic Tail",
+        straight_up: "Straight-Up Tail",
+        curly: "Curly Tail",
+        fluffy_plume: "Plume Tail",
+        hooked: "Hooked Tail",
+        bobtail: "Bobtail",
+        low_stalker: "Stalker Tail",
+      };
+      const CREATOR_DEFAULT_CAT_TRAITS = Object.freeze({
+        earStyle: "classic",
+        earSize: 1.0,
+        legLength: 1.0,
+        bodyWidth: 1.0,
+        bodyLength: 1.0,
+        snoutLength: 1.0,
+        tailLength: 1.0,
+        tailShape: "classic",
+        fangStyle: "canines",
+        fangSize: 1.0,
+      });
+      const NPC_DEFAULT_CAT_TRAITS = Object.freeze({
+        ...CREATOR_DEFAULT_CAT_TRAITS,
+        fangStyle: "none",
+      });
+
+      function clampTraitNum(val, min, max, fallback = 1.0) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return fallback;
+        return Math.round(Math.min(max, Math.max(min, n)) * 100) / 100;
+      }
+
+      function normalizeCatTraits(raw, fallbackFang = "none") {
+        const src = raw && typeof raw === "object" ? raw : {};
+        return {
+          earStyle: CAT_EAR_STYLES.includes(src.earStyle) ? src.earStyle : "classic",
+          earSize: clampTraitNum(src.earSize, 0.65, 1.55, 1.0),
+          legLength: clampTraitNum(src.legLength, 0.6, 1.45, 1.0),
+          bodyWidth: clampTraitNum(src.bodyWidth, 0.65, 1.65, 1.0),
+          bodyLength: clampTraitNum(src.bodyLength, 0.72, 1.45, 1.0),
+          snoutLength: clampTraitNum(src.snoutLength, 0.55, 1.65, 1.0),
+          tailLength: clampTraitNum(src.tailLength, 0.35, 1.55, 1.0),
+          tailShape: CAT_TAIL_SHAPES.includes(src.tailShape) ? src.tailShape : "classic",
+          fangStyle: CAT_FANG_STYLES.includes(src.fangStyle) ? src.fangStyle : fallbackFang,
+          fangSize: clampTraitNum(src.fangSize, 0.7, 1.65, 1.0),
+        };
+      }
+
+      function getTailShapeProfile(tailShape, tailLength = 1.0) {
+        const TL = clampTraitNum(tailLength, 0.35, 1.55, 1.0);
+        switch (tailShape) {
+          case "straight_up":
+            return { rx: [-0.04, 0.01, 0.02, 0.02], segLen: 0.2 * TL, thick: [1.0, 0.96, 0.9, 0.84] };
+          case "curly":
+            return { rx: [-0.22, 1.08, 1.38, 1.46], segLen: 0.195 * TL, thick: [1.05, 1.0, 0.95, 0.88] };
+          case "fluffy_plume":
+            return { rx: [-0.82, 0.26, 0.34, 0.22], segLen: 0.205 * TL, thick: [1.38, 2.05, 2.15, 1.55] };
+          case "hooked":
+            return { rx: [-0.08, -0.02, -0.92, -1.12], segLen: 0.205 * TL, thick: [1.02, 0.98, 0.94, 0.9] };
+          case "bobtail":
+            return { rx: [-0.62, 0.16, 0.14, 0.1], segLen: 0.2 * Math.max(0.24, TL * 0.38), thick: [1.35, 1.45, 1.35, 1.15] };
+          case "low_stalker":
+            return { rx: [-1.42, -0.08, 0.16, 0.24], segLen: 0.205 * TL, thick: [1.0, 0.95, 0.9, 0.84] };
+          case "classic":
+          default:
+            return { rx: [-1.05, 0.22, 0.28, 0.2], segLen: 0.2 * TL, thick: [1.0, 0.94, 0.88, 0.82] };
+        }
+      }
+
+      function summarizeCatBuild(rawTraits) {
+        const t = normalizeCatTraits(rawTraits, "canines");
+        const buildLbl = t.bodyWidth >= 1.25 ? "Chonky" : t.bodyWidth <= 0.82 ? "Lithe" : "Balanced";
+        const tailLbl = CAT_TAIL_SHAPE_LABELS[t.tailShape] || "Classic Tail";
+        const fangLbl =
+          t.fangStyle === "saber"
+            ? "Saber Fangs"
+            : t.fangStyle === "vampire_quad"
+              ? "Quad Fangs"
+              : t.fangStyle === "underbite"
+                ? "Lower Tusks"
+                : t.fangStyle === "canines"
+                  ? "Canines"
+                  : "No Fangs";
+        return `${buildLbl} · ${tailLbl} · ${fangLbl}`;
+      }
 
       const MENTOR_TIPS = [
         "Tip 1 — Hunting & Stalking: Hold Shift to crouch-stalk so prey won't bolt, then press Click / 1 to Claw (or Space + Click for Jump-Kick)!",
@@ -4539,10 +4729,24 @@
           }
         }
       }
-      function createCatModel(furColor, eyeColor, scale = 1) {
+      function createCatModel(furColor, eyeColor, scale = 1, rawTraits = null) {
+        const traits = normalizeCatTraits(rawTraits, "none");
+        const BW = traits.bodyWidth;
+        const BL = traits.bodyLength;
+        const LL = traits.legLength;
+        const SL = traits.snoutLength;
+        const ES = traits.earSize;
+        const FS = traits.fangSize;
+        const bodyLiftY = 0.34 * (LL - 1);
+
         const root = new THREE.Group();
         const furMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(furColor), roughness: 0.78 });
         const darkEarMat = new THREE.MeshStandardMaterial({ color: 0xfca5a5, roughness: 0.85 });
+        const tuftMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(furColor).lerp(new THREE.Color(0x0f172a), 0.65),
+          roughness: 0.85,
+        });
+        const fangMat = new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.25 });
         const eyeMat = new THREE.MeshStandardMaterial({
           color: new THREE.Color(eyeColor),
           emissive: new THREE.Color(eyeColor),
@@ -4554,44 +4758,152 @@
         const bodyPivot = new THREE.Group();
         root.add(bodyPivot);
 
-        // Torso
+        // Torso (scaled by bodyWidth & bodyLength, lifted by legLength)
         const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.48, 1.18), furMat);
-        torso.position.set(0, 0.56, 0);
+        torso.scale.set(BW, 1 + (BW - 1) * 0.45, BL);
+        torso.position.set(0, 0.56 + bodyLiftY, 0);
         torso.castShadow = true;
         bodyPivot.add(torso);
 
+        // Rounded belly pouch for plump / fat cat builds
+        let bellyMesh = null;
+        if (BW > 1.06) {
+          bellyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), furMat);
+          bellyMesh.scale.set(BW * 1.04, 0.52 + (BW - 1) * 0.52, BL * 1.48);
+          bellyMesh.position.set(0, 0.41 + bodyLiftY - (BW - 1) * 0.04, -0.02);
+          bellyMesh.castShadow = true;
+          bodyPivot.add(bellyMesh);
+        }
+
         // Head group
         const headGrp = new THREE.Group();
-        headGrp.position.set(0, 0.86, 0.62);
+        headGrp.position.set(0, 0.86 + bodyLiftY, 0.62 + (BL - 1) * 0.56);
         bodyPivot.add(headGrp);
 
         const skull = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.42, 0.46), furMat);
         skull.castShadow = true;
         headGrp.add(skull);
 
-        const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.22), furMat);
-        muzzle.position.set(0, -0.08, 0.27);
-        headGrp.add(muzzle);
+        const snoutDeltaZ = 0.22 * (SL - 1);
+        const snoutMesh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.22), furMat);
+        snoutMesh.scale.set(1 + (SL - 1) * 0.12, 1, SL);
+        snoutMesh.position.set(0, -0.08, 0.16 + 0.11 * SL);
+        headGrp.add(snoutMesh);
 
-        const nose = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.06), noseMat);
-        nose.position.set(0, -0.03, 0.39);
-        headGrp.add(nose);
+        const noseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.06), noseMat);
+        noseMesh.position.set(0, -0.03, 0.39 + snoutDeltaZ);
+        headGrp.add(noseMesh);
 
-        // Ears
+        // Customizable Ears & Eyes
+        const earsGroup = new THREE.Group();
+        headGrp.add(earsGroup);
         for (const side of [-1, 1]) {
-          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.26, 4), furMat);
-          ear.position.set(side * 0.16, 0.3, -0.02);
-          ear.rotation.y = Math.PI / 4;
-          headGrp.add(ear);
+          const earPivot = new THREE.Group();
+          earPivot.position.set(side * (traits.earStyle === "wide_bat" ? 0.185 : 0.16), 0.2, -0.02);
+          earPivot.scale.setScalar(ES);
 
-          const inner = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 4), darkEarMat);
-          inner.position.set(side * 0.16, 0.28, 0.03);
-          inner.rotation.y = Math.PI / 4;
-          headGrp.add(inner);
+          if (traits.earStyle === "folded") {
+            earPivot.rotation.set(1.02, 0, -side * 0.56);
+            const ear = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.2, 4), furMat);
+            ear.position.y = 0.08;
+            ear.rotation.y = Math.PI / 4;
+            earPivot.add(ear);
+            const inner = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.12, 4), darkEarMat);
+            inner.position.set(0, 0.07, 0.035);
+            inner.rotation.y = Math.PI / 4;
+            earPivot.add(inner);
+          } else if (traits.earStyle === "wide_bat") {
+            earPivot.rotation.z = -side * 0.42;
+            const ear = new THREE.Mesh(new THREE.ConeGeometry(0.155, 0.32, 4), furMat);
+            ear.position.y = 0.13;
+            ear.rotation.y = Math.PI / 4;
+            earPivot.add(ear);
+            const inner = new THREE.Mesh(new THREE.ConeGeometry(0.088, 0.22, 4), darkEarMat);
+            inner.position.set(0, 0.12, 0.045);
+            inner.rotation.y = Math.PI / 4;
+            earPivot.add(inner);
+          } else if (traits.earStyle === "lynx_tufted") {
+            earPivot.rotation.z = -side * 0.1;
+            const ear = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.27, 4), furMat);
+            ear.position.y = 0.11;
+            ear.rotation.y = Math.PI / 4;
+            earPivot.add(ear);
+            const inner = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.17, 4), darkEarMat);
+            inner.position.set(0, 0.095, 0.04);
+            inner.rotation.y = Math.PI / 4;
+            earPivot.add(inner);
+            const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.14, 4), tuftMat);
+            tuft.position.set(side * 0.01, 0.29, 0);
+            tuft.rotation.y = Math.PI / 4;
+            earPivot.add(tuft);
+          } else if (traits.earStyle === "torn_battle") {
+            const isClipped = side < 0;
+            earPivot.rotation.z = -side * (isClipped ? 0.24 : 0.14);
+            const ear = new THREE.Mesh(new THREE.BoxGeometry(0.16, isClipped ? 0.15 : 0.21, 0.1), furMat);
+            ear.position.y = isClipped ? 0.07 : 0.1;
+            earPivot.add(ear);
+            if (!isClipped) {
+              const tip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.11, 4), furMat);
+              tip.position.set(-0.02, 0.24, 0);
+              tip.rotation.y = Math.PI / 4;
+              earPivot.add(tip);
+            }
+            const scar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.11), darkEarMat);
+            scar.position.set(side * 0.05, isClipped ? 0.13 : 0.12, 0.01);
+            earPivot.add(scar);
+          } else {
+            const ear = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.26, 4), furMat);
+            ear.position.y = 0.1;
+            ear.rotation.y = Math.PI / 4;
+            earPivot.add(ear);
+            const inner = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 4), darkEarMat);
+            inner.position.set(0, 0.08, 0.04);
+            inner.rotation.y = Math.PI / 4;
+            earPivot.add(inner);
+          }
+          earsGroup.add(earPivot);
 
           const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), eyeMat);
           eye.position.set(side * 0.14, 0.05, 0.22);
           headGrp.add(eye);
+        }
+
+        // Customizable Fangs
+        const fangsGroup = new THREE.Group();
+        headGrp.add(fangsGroup);
+        const fangZ = 0.32 + snoutDeltaZ;
+        if (traits.fangStyle === "canines") {
+          for (const s of [-1, 1]) {
+            const fang = new THREE.Mesh(new THREE.ConeGeometry(0.028 * FS, 0.115 * FS, 5), fangMat);
+            fang.position.set(s * 0.085, -0.175 - 0.025 * FS, fangZ);
+            fang.rotation.x = Math.PI;
+            fangsGroup.add(fang);
+          }
+        } else if (traits.fangStyle === "saber") {
+          for (const s of [-1, 1]) {
+            const fang = new THREE.Mesh(new THREE.ConeGeometry(0.036 * FS, 0.23 * FS, 6), fangMat);
+            fang.position.set(s * 0.095, -0.215 - 0.055 * FS, fangZ + 0.015);
+            fang.rotation.x = Math.PI - 0.16;
+            fangsGroup.add(fang);
+          }
+        } else if (traits.fangStyle === "underbite") {
+          for (const s of [-1, 1]) {
+            const fang = new THREE.Mesh(new THREE.ConeGeometry(0.032 * FS, 0.145 * FS, 5), fangMat);
+            fang.position.set(s * 0.088, -0.135 + 0.02 * FS, fangZ + 0.035);
+            fang.rotation.x = 0.18;
+            fangsGroup.add(fang);
+          }
+        } else if (traits.fangStyle === "vampire_quad") {
+          for (const s of [-1, 1]) {
+            const outer = new THREE.Mesh(new THREE.ConeGeometry(0.03 * FS, 0.155 * FS, 5), fangMat);
+            outer.position.set(s * 0.096, -0.185 - 0.035 * FS, fangZ);
+            outer.rotation.x = Math.PI;
+            fangsGroup.add(outer);
+            const innerF = new THREE.Mesh(new THREE.ConeGeometry(0.022 * FS, 0.105 * FS, 5), fangMat);
+            innerF.position.set(s * 0.042, -0.17 - 0.02 * FS, fangZ + 0.012);
+            innerF.rotation.x = Math.PI;
+            fangsGroup.add(innerF);
+          }
         }
 
         // Held Prey mesh in jaws (hidden unless carrying prey)
@@ -4600,48 +4912,84 @@
           new THREE.MeshStandardMaterial({ color: 0xa16247, roughness: 0.8 })
         );
         heldPrey.scale.set(1.35, 0.75, 0.8);
-        heldPrey.position.set(0, -0.17, 0.42);
+        heldPrey.position.set(0, -0.17, 0.42 + snoutDeltaZ);
         heldPrey.visible = false;
         headGrp.add(heldPrey);
 
-        // 4 Legs
+        // 4 Legs (grounded cleanly at y = 0 across all legLength values)
         const legs = [];
+        const legX = 0.19 * (0.82 + 0.18 * BW);
+        const legZ = 0.42 * BL;
+        const hipY = 0.34 * LL;
+        const legThick = 1 + (BW - 1) * 0.22;
         const legCoords = [
-          [-0.19, 0.34, 0.42],
-          [0.19, 0.34, 0.42],
-          [-0.19, 0.34, -0.42],
-          [0.19, 0.34, -0.42],
+          [-legX, hipY, legZ],
+          [legX, hipY, legZ],
+          [-legX, hipY, -legZ],
+          [legX, hipY, -legZ],
         ];
         for (const [lx, ly, lz] of legCoords) {
           const pivot = new THREE.Group();
           pivot.position.set(lx, ly, lz);
-          const limb = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.38, 0.14), furMat);
-          limb.position.y = -0.16;
+          const limb = new THREE.Mesh(new THREE.BoxGeometry(0.14 * legThick, 0.38 * LL, 0.14 * legThick), furMat);
+          limb.position.y = -0.15 * LL;
           limb.castShadow = true;
           pivot.add(limb);
           bodyPivot.add(pivot);
           legs.push(pivot);
         }
 
-        // Tail
+        // Articulated 4-Segment Tail supporting all 7 tail shapes & tailLength
         const tailPivot = new THREE.Group();
-        tailPivot.position.set(0, 0.72, -0.58);
-        const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.065, 0.75, 6), furMat);
-        tailMesh.position.set(0, 0.22, -0.25);
-        tailMesh.rotation.x = -0.85;
-        tailPivot.add(tailMesh);
+        tailPivot.position.set(0, 0.72 + bodyLiftY, -0.58 - (BL - 1) * 0.56);
+        const tailProf = getTailShapeProfile(traits.tailShape, traits.tailLength);
+        const tailSegments = [];
+        let tailParent = tailPivot;
+        for (let s = 0; s < 4; s++) {
+          const segPiv = new THREE.Group();
+          if (s > 0) segPiv.position.set(0, tailProf.segLen, 0);
+          const th = tailProf.thick[s];
+          const rBot = (0.062 - s * 0.006) * th;
+          const rTop = (0.052 - s * 0.006) * th;
+          const segMesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, tailProf.segLen * 1.08, 7), furMat);
+          segMesh.position.y = tailProf.segLen * 0.5;
+          segMesh.castShadow = true;
+          segPiv.add(segMesh);
+          segPiv.rotation.x = tailProf.rx[s];
+          tailParent.add(segPiv);
+          tailSegments.push(segPiv);
+          tailParent = segPiv;
+        }
         bodyPivot.add(tailPivot);
 
         const heldHerb = new THREE.Mesh(
           new THREE.DodecahedronGeometry(0.18, 0),
           new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 0.45 })
         );
-        heldHerb.position.set(0, -0.17, 0.42);
+        heldHerb.position.set(0, -0.17, 0.42 + snoutDeltaZ);
         heldHerb.visible = false;
         headGrp.add(heldHerb);
 
         root.scale.setScalar(scale);
-        return { root, bodyPivot, headGrp, legs, tailPivot, heldPrey, heldHerb, furMat, eyeMat };
+        return {
+          root,
+          bodyPivot,
+          torso,
+          bellyMesh,
+          headGrp,
+          snoutMesh,
+          noseMesh,
+          earsGroup,
+          fangsGroup,
+          legs,
+          tailPivot,
+          tailSegments,
+          heldPrey,
+          heldHerb,
+          furMat,
+          eyeMat,
+          traits,
+        };
       }
 
       function createPreyMesh(typeDef) {
@@ -7517,45 +7865,124 @@
         bctx.fillStyle = "#7dd3fc";
         bctx.fillRect(toX(MOONPOOL_POS.x) - 3, toY(MOONPOOL_POS.z) - 3, 6, 6);
       }
-      function createCatModel(furColor, eyeColor, scale = 1) {
+      function createCatModel(furColor, eyeColor, scale = 1, rawTraits = null) {
+        const traits = normalizeCatTraits(rawTraits, "none");
+        const BW = traits.bodyWidth;
+        const BL = traits.bodyLength;
+        const LL = traits.legLength;
+        const SL = traits.snoutLength;
+        const ES = traits.earSize;
+        const FS = traits.fangSize;
+        const bodyLiftY = 0.34 * (LL - 1);
+
         const root = new THREE.Group();
         const furMat = new THREE.MeshToonMaterial({ color: new THREE.Color(furColor), gradientMap: TOON_GRAD });
+        const tuftMat = new THREE.MeshToonMaterial({
+          color: new THREE.Color(furColor).lerp(new THREE.Color(0x090d16), 0.68),
+          gradientMap: TOON_GRAD,
+        });
         const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(eyeColor) });
         const pupilMat = new THREE.MeshBasicMaterial({ color: 0x050810 });
         const pinkMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+        const fangMat = new THREE.MeshToonMaterial({ color: 0xfefce8, gradientMap: TOON_GRAD });
 
         const bodyPivot = new THREE.Group();
         root.add(bodyPivot);
 
         const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.52, 1.2), furMat);
-        torso.position.set(0, 0.56, 0);
+        torso.scale.set(BW, 1 + (BW - 1) * 0.45, BL);
+        torso.position.set(0, 0.56 + bodyLiftY, 0);
         torso.castShadow = true;
         bodyPivot.add(torso);
 
+        // Stepped Voxel Belly Block for plump / chonky pixel cats
+        let bellyMesh = null;
+        if (BW > 1.06) {
+          bellyMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.56 * BW, 0.2 * (1 + (BW - 1) * 0.65), 0.96 * BL),
+            furMat
+          );
+          bellyMesh.position.set(0, 0.32 + bodyLiftY - (BW - 1) * 0.04, -0.02);
+          bellyMesh.castShadow = true;
+          bodyPivot.add(bellyMesh);
+        }
+
         const headGrp = new THREE.Group();
-        headGrp.position.set(0, 0.9, 0.62);
+        headGrp.position.set(0, 0.9 + bodyLiftY, 0.62 + (BL - 1) * 0.56);
         bodyPivot.add(headGrp);
 
         const skull = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.48, 0.5), furMat);
         skull.castShadow = true;
         headGrp.add(skull);
 
-        const snout = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.2), furMat);
-        snout.position.set(0, -0.1, 0.3);
-        headGrp.add(snout);
+        const snoutDeltaZ = 0.2 * (SL - 1);
+        const snoutMesh = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.2), furMat);
+        snoutMesh.scale.set(1 + (SL - 1) * 0.12, 1, SL);
+        snoutMesh.position.set(0, -0.1, 0.2 + 0.1 * SL);
+        headGrp.add(snoutMesh);
 
-        const nose = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.08), pinkMat);
-        nose.position.set(0, -0.04, 0.4);
-        headGrp.add(nose);
+        const noseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.08), pinkMat);
+        noseMesh.position.set(0, -0.04, 0.4 + snoutDeltaZ);
+        headGrp.add(noseMesh);
 
+        const earsGroup = new THREE.Group();
+        headGrp.add(earsGroup);
         for (const s of [-1, 1]) {
-          // Stepped 2-voxel pixel ears
-          const earBase = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.14), furMat);
-          earBase.position.set(s * 0.17, 0.3, 0);
-          headGrp.add(earBase);
-          const earTip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.1), furMat);
-          earTip.position.set(s * 0.17, 0.43, 0);
-          headGrp.add(earTip);
+          const earPivot = new THREE.Group();
+          earPivot.position.set(s * (traits.earStyle === "wide_bat" ? 0.2 : 0.17), 0.23, 0);
+          earPivot.scale.setScalar(ES);
+
+          if (traits.earStyle === "folded") {
+            const earBase = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.15), furMat);
+            earBase.position.set(s * 0.02, 0.05, 0.03);
+            earPivot.add(earBase);
+            const earFold = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.09, 0.16), furMat);
+            earFold.position.set(s * 0.05, -0.01, 0.12);
+            earPivot.add(earFold);
+          } else if (traits.earStyle === "wide_bat") {
+            earPivot.rotation.z = -s * 0.34;
+            const earBase = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.14), furMat);
+            earBase.position.set(0, 0.09, 0);
+            earPivot.add(earBase);
+            const earMid = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.15, 0.12), furMat);
+            earMid.position.set(0, 0.24, 0);
+            earPivot.add(earMid);
+            const earInner = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.04), pinkMat);
+            earInner.position.set(0, 0.14, 0.065);
+            earPivot.add(earInner);
+          } else if (traits.earStyle === "lynx_tufted") {
+            const earBase = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.14), furMat);
+            earBase.position.set(0, 0.08, 0);
+            earPivot.add(earBase);
+            const earTip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.13, 0.1), furMat);
+            earTip.position.set(0, 0.22, 0);
+            earPivot.add(earTip);
+            const tuft = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 0.055), tuftMat);
+            tuft.position.set(s * 0.01, 0.34, 0);
+            earPivot.add(tuft);
+          } else if (traits.earStyle === "torn_battle") {
+            const isClipped = s < 0;
+            const earBase = new THREE.Mesh(new THREE.BoxGeometry(0.17, isClipped ? 0.13 : 0.17, 0.14), furMat);
+            earBase.position.set(0, isClipped ? 0.06 : 0.08, 0);
+            earPivot.add(earBase);
+            if (!isClipped) {
+              const earTip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.1, 0.1), furMat);
+              earTip.position.set(-0.03, 0.21, 0);
+              earPivot.add(earTip);
+            }
+            const notch = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.15), pinkMat);
+            notch.position.set(s * 0.06, 0.1, 0);
+            earPivot.add(notch);
+          } else {
+            // Stepped 2-voxel pixel ears
+            const earBase = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.14), furMat);
+            earBase.position.set(0, 0.07, 0);
+            earPivot.add(earBase);
+            const earTip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.1), furMat);
+            earTip.position.set(0, 0.2, 0);
+            earPivot.add(earTip);
+          }
+          earsGroup.add(earPivot);
 
           const eye = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.11, 0.06), eyeMat);
           eye.position.set(s * 0.15, 0.06, 0.25);
@@ -7565,8 +7992,44 @@
           headGrp.add(pupil);
         }
 
+        // Voxel Fangs
+        const fangsGroup = new THREE.Group();
+        headGrp.add(fangsGroup);
+        const fangZ = 0.34 + snoutDeltaZ;
+        if (traits.fangStyle === "canines") {
+          for (const s of [-1, 1]) {
+            const fang = new THREE.Mesh(new THREE.BoxGeometry(0.055 * FS, 0.11 * FS, 0.055 * FS), fangMat);
+            fang.position.set(s * 0.095, -0.2 - 0.03 * FS, fangZ);
+            fangsGroup.add(fang);
+          }
+        } else if (traits.fangStyle === "saber") {
+          for (const s of [-1, 1]) {
+            const upperTusk = new THREE.Mesh(new THREE.BoxGeometry(0.068 * FS, 0.15 * FS, 0.068 * FS), fangMat);
+            upperTusk.position.set(s * 0.105, -0.22 - 0.04 * FS, fangZ + 0.01);
+            fangsGroup.add(upperTusk);
+            const tipTusk = new THREE.Mesh(new THREE.BoxGeometry(0.048 * FS, 0.11 * FS, 0.052 * FS), fangMat);
+            tipTusk.position.set(s * 0.105, -0.22 - 0.15 * FS, fangZ);
+            fangsGroup.add(tipTusk);
+          }
+        } else if (traits.fangStyle === "underbite") {
+          for (const s of [-1, 1]) {
+            const fang = new THREE.Mesh(new THREE.BoxGeometry(0.06 * FS, 0.13 * FS, 0.06 * FS), fangMat);
+            fang.position.set(s * 0.095, -0.14 + 0.02 * FS, fangZ + 0.04);
+            fangsGroup.add(fang);
+          }
+        } else if (traits.fangStyle === "vampire_quad") {
+          for (const s of [-1, 1]) {
+            const outer = new THREE.Mesh(new THREE.BoxGeometry(0.056 * FS, 0.15 * FS, 0.056 * FS), fangMat);
+            outer.position.set(s * 0.105, -0.21 - 0.04 * FS, fangZ);
+            fangsGroup.add(outer);
+            const innerF = new THREE.Mesh(new THREE.BoxGeometry(0.042 * FS, 0.1 * FS, 0.045 * FS), fangMat);
+            innerF.position.set(s * 0.045, -0.195 - 0.025 * FS, fangZ + 0.01);
+            fangsGroup.add(innerF);
+          }
+        }
+
         const heldPrey = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.24), pixelMat(0xb45309));
-        heldPrey.position.set(0, -0.18, 0.44);
+        heldPrey.position.set(0, -0.18, 0.44 + snoutDeltaZ);
         heldPrey.visible = false;
         headGrp.add(heldPrey);
 
@@ -7575,41 +8038,72 @@
         const herbLeaf2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.34), pixelMat(0x4ade80));
         herbLeaf2.position.set(0.04, 0.04, 0.02);
         heldHerb.add(herbLeaf1, herbLeaf2);
-        heldHerb.position.set(0, -0.18, 0.44);
+        heldHerb.position.set(0, -0.18, 0.44 + snoutDeltaZ);
         heldHerb.visible = false;
         headGrp.add(heldHerb);
 
         const legs = [];
+        const legX = 0.2 * (0.82 + 0.18 * BW);
+        const legZ = 0.42 * BL;
+        const hipY = 0.34 * LL;
+        const legThick = 1 + (BW - 1) * 0.22;
         for (const [lx, ly, lz] of [
-          [-0.2, 0.34, 0.42],
-          [0.2, 0.34, 0.42],
-          [-0.2, 0.34, -0.42],
-          [0.2, 0.34, -0.42],
+          [-legX, hipY, legZ],
+          [legX, hipY, legZ],
+          [-legX, hipY, -legZ],
+          [legX, hipY, -legZ],
         ]) {
           const piv = new THREE.Group();
           piv.position.set(lx, ly, lz);
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.38, 0.16), furMat);
-          leg.position.y = -0.16;
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16 * legThick, 0.38 * LL, 0.16 * legThick), furMat);
+          leg.position.y = -0.15 * LL;
           leg.castShadow = true;
           piv.add(leg);
           bodyPivot.add(piv);
           legs.push(piv);
         }
 
+        // Articulated 4-Voxel Tail Chain supporting all 7 tail shapes & tailLength
         const tailPivot = new THREE.Group();
-        tailPivot.position.set(0, 0.72, -0.58);
-        const t1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.12), furMat);
-        t1.position.set(0, 0.15, -0.15);
-        t1.rotation.x = -0.75;
-        tailPivot.add(t1);
-        const t2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, 0.12), furMat);
-        t2.position.set(0, 0.38, -0.35);
-        t2.rotation.x = -0.45;
-        tailPivot.add(t2);
+        tailPivot.position.set(0, 0.72 + bodyLiftY, -0.58 - (BL - 1) * 0.56);
+        const tailProf = getTailShapeProfile(traits.tailShape, traits.tailLength);
+        const tailSegments = [];
+        let tailParent = tailPivot;
+        for (let s = 0; s < 4; s++) {
+          const segPiv = new THREE.Group();
+          if (s > 0) segPiv.position.set(0, tailProf.segLen, 0);
+          const w = (0.125 - s * 0.01) * tailProf.thick[s];
+          const segMesh = new THREE.Mesh(new THREE.BoxGeometry(w, tailProf.segLen * 1.06, w), furMat);
+          segMesh.position.y = tailProf.segLen * 0.5;
+          segMesh.castShadow = true;
+          segPiv.add(segMesh);
+          segPiv.rotation.x = tailProf.rx[s];
+          tailParent.add(segPiv);
+          tailSegments.push(segPiv);
+          tailParent = segPiv;
+        }
         bodyPivot.add(tailPivot);
 
         root.scale.setScalar(scale);
-        return { root, bodyPivot, headGrp, legs, tailPivot, heldPrey, heldHerb, furMat, eyeMat };
+        return {
+          root,
+          bodyPivot,
+          torso,
+          bellyMesh,
+          headGrp,
+          snoutMesh,
+          noseMesh,
+          earsGroup,
+          fangsGroup,
+          legs,
+          tailPivot,
+          tailSegments,
+          heldPrey,
+          heldHerb,
+          furMat,
+          eyeMat,
+          traits,
+        };
       }
 
       function createPreyMesh(typeDef) {
@@ -11367,7 +11861,16 @@
           }
         }
       }
-      function createCatModel(furColor, eyeColor, scale = 1) {
+      function createCatModel(furColor, eyeColor, scale = 1, rawTraits = null) {
+        const traits = normalizeCatTraits(rawTraits, "none");
+        const BW = traits.bodyWidth;
+        const BL = traits.bodyLength;
+        const LL = traits.legLength;
+        const SL = traits.snoutLength;
+        const ES = traits.earSize;
+        const FS = traits.fangSize;
+        const bodyLiftY = 0.42 * (LL - 1);
+
         const root = new THREE.Group();
         const baseCol = new THREE.Color(furColor);
         const sheenCol = baseCol.clone().lerp(new THREE.Color(0xffffff), 0.45);
@@ -11382,6 +11885,16 @@
           sheen: 0.72,
           sheenRoughness: 0.42,
           sheenColor: sheenCol,
+        });
+        const tuftMat = new THREE.MeshStandardMaterial({
+          color: baseCol.clone().lerp(new THREE.Color(0x0b0f19), 0.68),
+          roughness: 0.72,
+        });
+        const fangMat = new THREE.MeshPhysicalMaterial({
+          color: 0xfefce8,
+          roughness: 0.14,
+          clearcoat: 0.85,
+          clearcoatRoughness: 0.08,
         });
 
         const innerEarMat = new THREE.MeshStandardMaterial({ color: 0xdfa0a6, roughness: 0.8 });
@@ -11400,36 +11913,48 @@
         const bodyPivot = new THREE.Group();
         root.add(bodyPivot);
 
-        // Organic Lithe Ribcage & Torso Capsule
+        // Organic Ribcage & Torso Capsule (rotation.x = PI/2 -> local X = width, local Y = length, local Z = vertical depth)
         const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.72, 10, 16), furMat);
         torso.rotation.x = Math.PI / 2;
-        torso.scale.set(0.92, 1.0, 1.08);
-        torso.position.set(0, 0.56, 0);
+        torso.scale.set(0.92 * BW, 1.0 * BL, 1.08 * (1 + (BW - 1) * 0.45));
+        torso.position.set(0, 0.56 + bodyLiftY, 0);
         torso.castShadow = true;
         bodyPivot.add(torso);
 
+        // Soft Anatomical Belly Pouch for fat / plump builds
+        let bellyMesh = null;
+        if (BW > 1.06) {
+          bellyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.52, 8, 12), furMat);
+          bellyMesh.rotation.x = Math.PI / 2;
+          bellyMesh.scale.set(BW * 1.02, BL * 0.96, 0.72 + (BW - 1) * 0.55);
+          bellyMesh.position.set(0, 0.45 + bodyLiftY - (BW - 1) * 0.04, -0.02);
+          bellyMesh.castShadow = true;
+          bodyPivot.add(bellyMesh);
+        }
+
         // Chest & Haunch muscular definition
         const chest = new THREE.Mesh(new THREE.SphereGeometry(0.255, 14, 12), furMat);
-        chest.scale.set(0.9, 0.98, 1.1);
-        chest.position.set(0, 0.58, 0.34);
+        chest.scale.set(0.9 * BW, 0.98 * (1 + (BW - 1) * 0.35), 1.1 * (0.88 + 0.12 * BL));
+        chest.position.set(0, 0.58 + bodyLiftY, 0.34 * BL);
         chest.castShadow = true;
         bodyPivot.add(chest);
 
         const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 12), furMat);
-        haunch.scale.set(0.92, 1.02, 1.1);
-        haunch.position.set(0, 0.58, -0.36);
+        haunch.scale.set(0.92 * BW, 1.02 * (1 + (BW - 1) * 0.38), 1.1 * (0.88 + 0.12 * BL));
+        haunch.position.set(0, 0.58 + bodyLiftY, -0.36 * BL);
         haunch.castShadow = true;
         bodyPivot.add(haunch);
 
         // Graceful Neck
         const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.21, 0.36, 12), furMat);
-        neck.position.set(0, 0.74, 0.48);
+        neck.scale.set(0.9 + 0.1 * BW, 1, 0.9 + 0.1 * BW);
+        neck.position.set(0, 0.74 + bodyLiftY, 0.48 + (BL - 1) * 0.52);
         neck.rotation.x = 0.48;
         bodyPivot.add(neck);
 
         // Sculpted Feline Head
         const headGrp = new THREE.Group();
-        headGrp.position.set(0, 0.9, 0.62);
+        headGrp.position.set(0, 0.9 + bodyLiftY, 0.62 + (BL - 1) * 0.54);
         bodyPivot.add(headGrp);
 
         const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.245, 16, 14), furMat);
@@ -11437,11 +11962,19 @@
         cranium.castShadow = true;
         headGrp.add(cranium);
 
+        // Sculpted Muzzle / Snout Bridge (scales cleanly from flat Persian to long wolf-cat muzzle)
+        const snoutDeltaZ = 0.18 * (SL - 1);
+        const snoutMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.14, 8, 10), furMat);
+        snoutMesh.rotation.x = Math.PI / 2;
+        snoutMesh.scale.set(1.16, SL, 0.88);
+        snoutMesh.position.set(0, -0.055, 0.13 + 0.09 * SL);
+        headGrp.add(snoutMesh);
+
         // Cheekbones & Rounded Whisker Pads
         for (const s of [-1, 1]) {
           const pad = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 10), furMat);
-          pad.scale.set(1.0, 0.82, 1.15);
-          pad.position.set(s * 0.068, -0.075, 0.21);
+          pad.scale.set(1.0, 0.82, 1.15 * (0.85 + 0.15 * SL));
+          pad.position.set(s * 0.068, -0.075, 0.21 + snoutDeltaZ * 0.85);
           headGrp.add(pad);
 
           // 3 delicate whiskers per side
@@ -11449,36 +11982,89 @@
             const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.002, 0.28, 4), whiskerMat);
             wh.rotation.z = s * (Math.PI / 2 - 0.15 + w * 0.12);
             wh.rotation.y = s * -0.2;
-            wh.position.set(s * 0.19, -0.07 + w * 0.025, 0.22);
+            wh.position.set(s * 0.19, -0.07 + w * 0.025, 0.22 + snoutDeltaZ * 0.85);
             headGrp.add(wh);
           }
         }
 
         const chin = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), furMat);
-        chin.scale.set(0.95, 0.65, 1.1);
-        chin.position.set(0, -0.13, 0.19);
+        chin.scale.set(0.95, 0.65, 1.1 * (0.8 + 0.2 * SL));
+        chin.position.set(0, -0.13, 0.19 + snoutDeltaZ * 0.85);
         headGrp.add(chin);
 
-        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), noseMat);
-        nose.scale.set(1.2, 0.85, 0.8);
-        nose.position.set(0, -0.045, 0.295);
-        headGrp.add(nose);
+        const noseMesh = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), noseMat);
+        noseMesh.scale.set(1.2, 0.85, 0.8);
+        noseMesh.position.set(0, -0.045, 0.295 + snoutDeltaZ);
+        headGrp.add(noseMesh);
 
-        // Sculpted Tapered Ears & Glossy Slit-Pupil Eyes
+        // Sculpted Customizable Ears & Glossy Slit-Pupil Eyes
+        const earsGroup = new THREE.Group();
+        headGrp.add(earsGroup);
         for (const s of [-1, 1]) {
           const earPivot = new THREE.Group();
-          earPivot.position.set(s * 0.15, 0.19, -0.02);
-          earPivot.rotation.z = -s * 0.22;
-          earPivot.rotation.x = 0.12;
-          const earCone = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.25, 12), furMat);
-          earCone.scale.set(0.85, 1, 0.55);
-          earCone.position.y = 0.1;
-          earPivot.add(earCone);
-          const inner = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.17, 10), innerEarMat);
-          inner.scale.set(0.8, 1, 0.35);
-          inner.position.set(0, 0.09, 0.026);
-          earPivot.add(inner);
-          headGrp.add(earPivot);
+          earPivot.position.set(s * (traits.earStyle === "wide_bat" ? 0.17 : 0.15), 0.19, -0.02);
+          earPivot.scale.setScalar(ES);
+
+          if (traits.earStyle === "folded") {
+            earPivot.rotation.set(1.05, 0, -s * 0.58);
+            const earCone = new THREE.Mesh(new THREE.ConeGeometry(0.108, 0.2, 12), furMat);
+            earCone.scale.set(0.92, 1, 0.52);
+            earCone.position.y = 0.08;
+            earPivot.add(earCone);
+            const inner = new THREE.Mesh(new THREE.ConeGeometry(0.064, 0.13, 10), innerEarMat);
+            inner.scale.set(0.82, 1, 0.35);
+            inner.position.set(0, 0.07, 0.025);
+            earPivot.add(inner);
+          } else if (traits.earStyle === "wide_bat") {
+            earPivot.rotation.set(0.1, 0, -s * 0.44);
+            const earCone = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.31, 12), furMat);
+            earCone.scale.set(0.95, 1, 0.52);
+            earCone.position.y = 0.13;
+            earPivot.add(earCone);
+            const inner = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.22, 10), innerEarMat);
+            inner.scale.set(0.88, 1, 0.35);
+            inner.position.set(0, 0.12, 0.03);
+            earPivot.add(inner);
+          } else if (traits.earStyle === "lynx_tufted") {
+            earPivot.rotation.set(0.12, 0, -s * 0.16);
+            const earCone = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.26, 12), furMat);
+            earCone.scale.set(0.85, 1, 0.55);
+            earCone.position.y = 0.105;
+            earPivot.add(earCone);
+            const inner = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.17, 10), innerEarMat);
+            inner.scale.set(0.8, 1, 0.35);
+            inner.position.set(0, 0.095, 0.026);
+            earPivot.add(inner);
+            const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.14, 8), tuftMat);
+            tuft.position.set(s * 0.01, 0.28, 0);
+            earPivot.add(tuft);
+          } else if (traits.earStyle === "torn_battle") {
+            const isClipped = s < 0;
+            earPivot.rotation.set(0.14, 0, -s * (isClipped ? 0.3 : 0.2));
+            const earCone = new THREE.Mesh(
+              new THREE.CylinderGeometry(isClipped ? 0.048 : 0.016, 0.098, isClipped ? 0.17 : 0.23, 10),
+              furMat
+            );
+            earCone.scale.set(0.85, 1, 0.52);
+            earCone.position.y = isClipped ? 0.075 : 0.1;
+            earPivot.add(earCone);
+            const scar = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 6), innerEarMat);
+            scar.scale.set(1.1, 0.55, 0.7);
+            scar.position.set(s * 0.048, isClipped ? 0.14 : 0.11, 0.022);
+            earPivot.add(scar);
+          } else {
+            earPivot.rotation.z = -s * 0.22;
+            earPivot.rotation.x = 0.12;
+            const earCone = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.25, 12), furMat);
+            earCone.scale.set(0.85, 1, 0.55);
+            earCone.position.y = 0.1;
+            earPivot.add(earCone);
+            const inner = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.17, 10), innerEarMat);
+            inner.scale.set(0.8, 1, 0.35);
+            inner.position.set(0, 0.09, 0.026);
+            earPivot.add(inner);
+          }
+          earsGroup.add(earPivot);
 
           const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.056, 12, 12), eyeMat);
           eyeball.position.set(s * 0.115, 0.035, 0.2);
@@ -11490,13 +12076,52 @@
           headGrp.add(slitPupil);
         }
 
+        // Glossy Ivory Fangs
+        const fangsGroup = new THREE.Group();
+        headGrp.add(fangsGroup);
+        const fangZ = 0.245 + snoutDeltaZ * 0.92;
+        if (traits.fangStyle === "canines") {
+          for (const s of [-1, 1]) {
+            const fang = new THREE.Mesh(new THREE.ConeGeometry(0.022 * FS, 0.1 * FS, 8), fangMat);
+            fang.position.set(s * 0.068, -0.135 - 0.022 * FS, fangZ);
+            fang.rotation.x = Math.PI - 0.08;
+            fangsGroup.add(fang);
+          }
+        } else if (traits.fangStyle === "saber") {
+          for (const s of [-1, 1]) {
+            const fang = new THREE.Mesh(new THREE.ConeGeometry(0.03 * FS, 0.215 * FS, 10), fangMat);
+            fang.position.set(s * 0.078, -0.175 - 0.05 * FS, fangZ + 0.015);
+            fang.rotation.x = Math.PI - 0.18;
+            fang.rotation.z = s * 0.05;
+            fangsGroup.add(fang);
+          }
+        } else if (traits.fangStyle === "underbite") {
+          for (const s of [-1, 1]) {
+            const fang = new THREE.Mesh(new THREE.ConeGeometry(0.026 * FS, 0.135 * FS, 8), fangMat);
+            fang.position.set(s * 0.072, -0.11 + 0.02 * FS, fangZ + 0.035);
+            fang.rotation.x = 0.2;
+            fangsGroup.add(fang);
+          }
+        } else if (traits.fangStyle === "vampire_quad") {
+          for (const s of [-1, 1]) {
+            const outer = new THREE.Mesh(new THREE.ConeGeometry(0.024 * FS, 0.145 * FS, 8), fangMat);
+            outer.position.set(s * 0.078, -0.15 - 0.03 * FS, fangZ);
+            outer.rotation.x = Math.PI - 0.1;
+            fangsGroup.add(outer);
+            const innerF = new THREE.Mesh(new THREE.ConeGeometry(0.017 * FS, 0.095 * FS, 8), fangMat);
+            innerF.position.set(s * 0.035, -0.135 - 0.02 * FS, fangZ + 0.012);
+            innerF.rotation.x = Math.PI - 0.06;
+            fangsGroup.add(innerF);
+          }
+        }
+
         // Held Prey in Jaws
         const heldPrey = new THREE.Mesh(
           new THREE.CapsuleGeometry(0.11, 0.22, 6, 10),
           new THREE.MeshStandardMaterial({ color: 0x8c583a, map: FUR_TEX.map, roughness: 0.75 })
         );
         heldPrey.rotation.z = Math.PI / 2;
-        heldPrey.position.set(0, -0.16, 0.34);
+        heldPrey.position.set(0, -0.16, 0.34 + snoutDeltaZ);
         heldPrey.visible = false;
         headGrp.add(heldPrey);
 
@@ -11509,20 +12134,26 @@
         herbLeafB.rotation.z = -1.1;
         herbLeafB.position.set(0.02, 0.03, 0.02);
         heldHerb.add(herbLeafA, herbLeafB);
-        heldHerb.position.set(0, -0.16, 0.35);
+        heldHerb.position.set(0, -0.16, 0.35 + snoutDeltaZ);
         heldHerb.visible = false;
         headGrp.add(heldHerb);
 
-        // 4 Anatomically Tapered Legs + Rounded Paws
+        // 4 Anatomically Tapered Legs + Rounded Paws (grounded at y = 0 across all legLength values)
         const legs = [];
+        const legXF = 0.16 * (0.82 + 0.18 * BW);
+        const legXB = 0.17 * (0.82 + 0.18 * BW);
+        const legZ = 0.38 * BL;
+        const hipY = 0.42 * LL;
+        const legThick = 1 + (BW - 1) * 0.2;
         for (const [lx, ly, lz] of [
-          [-0.16, 0.42, 0.38],
-          [0.16, 0.42, 0.38],
-          [-0.17, 0.42, -0.38],
-          [0.17, 0.42, -0.38],
+          [-legXF, hipY, legZ],
+          [legXF, hipY, legZ],
+          [-legXB, hipY, -legZ],
+          [legXB, hipY, -legZ],
         ]) {
           const piv = new THREE.Group();
           piv.position.set(lx, ly, lz);
+          piv.scale.set(legThick, LL, legThick);
           const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.052, 0.24, 10), furMat);
           upper.position.y = -0.11;
           upper.castShadow = true;
@@ -11542,32 +12173,48 @@
           legs.push(piv);
         }
 
-        // Multi-Segment S-Curved Articulated Tail
+        // Multi-Segment Articulated Tail supporting all 7 tail shapes & tailLength
         const tailPivot = new THREE.Group();
-        tailPivot.position.set(0, 0.64, -0.54);
+        tailPivot.position.set(0, 0.64 + bodyLiftY, -0.54 - (BL - 1) * 0.52);
+        const tailProf = getTailShapeProfile(traits.tailShape, traits.tailLength);
         const tailSegments = [];
         let parent = tailPivot;
         for (let s = 0; s < 4; s++) {
           const segPiv = new THREE.Group();
-          if (s > 0) segPiv.position.set(0, 0.2, 0);
-          const rTop = 0.042 - s * 0.006;
-          const rBot = 0.048 - s * 0.006;
-          const segMesh = new THREE.Mesh(new THREE.CapsuleGeometry(rTop, 0.18, 6, 8), furMat);
-          segMesh.position.y = 0.1;
+          if (s > 0) segPiv.position.set(0, tailProf.segLen, 0);
+          const rTop = (0.042 - s * 0.006) * tailProf.thick[s];
+          const segLenCyl = Math.max(0.02, tailProf.segLen - rTop * 1.1);
+          const segMesh = new THREE.Mesh(new THREE.CapsuleGeometry(rTop, segLenCyl, 6, 8), furMat);
+          segMesh.position.y = tailProf.segLen * 0.5;
           segMesh.castShadow = true;
           segPiv.add(segMesh);
+          segPiv.rotation.x = tailProf.rx[s];
           parent.add(segPiv);
           tailSegments.push(segPiv);
           parent = segPiv;
         }
-        tailSegments[0].rotation.x = -1.05;
-        tailSegments[1].rotation.x = 0.22;
-        tailSegments[2].rotation.x = 0.28;
-        tailSegments[3].rotation.x = 0.2;
         bodyPivot.add(tailPivot);
 
         root.scale.setScalar(scale);
-        return { root, bodyPivot, headGrp, legs, tailPivot, tailSegments, heldPrey, heldHerb, furMat, eyeMat };
+        return {
+          root,
+          bodyPivot,
+          torso,
+          bellyMesh,
+          headGrp,
+          snoutMesh,
+          noseMesh,
+          earsGroup,
+          fangsGroup,
+          legs,
+          tailPivot,
+          tailSegments,
+          heldPrey,
+          heldHerb,
+          furMat,
+          eyeMat,
+          traits,
+        };
       }
 
       function createPreyMesh(typeDef) {
@@ -12488,9 +13135,9 @@
           getTerritoryAt,
           refreshGroundVerticesNear,
           createPedestalMesh,
-          createCatModel: (fur, eyes, sc = 1) => {
+          createCatModel: (fur, eyes, sc = 1, rawTraits = null) => {
             ensureRealisticAssets();
-            return createCatModel(fur, eyes, sc);
+            return createCatModel(fur, eyes, sc, rawTraits);
           },
           decorateWorldBossModel,
           createPreyMesh: (td) => {
@@ -12550,11 +13197,19 @@
       function getTerritoryAt(x, z) { return activeTheme.getTerritoryAt(x, z); }
       function refreshGroundVerticesNear(cx, cz, rad) { activeTheme.refreshGroundVerticesNear(cx, cz, rad); }
       function rebuildWorld(preserveMods = false) { activeTheme.rebuildWorld(preserveMods); }
-      function createCatModel(furColor, eyeColor, scale = 1) { return activeTheme.createCatModel(furColor, eyeColor, scale); }
+      function createCatModel(furColor, eyeColor, scale = 1, rawTraits = null) { return activeTheme.createCatModel(furColor, eyeColor, scale, rawTraits); }
       function decorateWorldBossModel(npc, def) { activeTheme.decorateWorldBossModel(npc, def); }
       function createPreyMesh(typeDef) { return activeTheme.createPreyMesh(typeDef); }
       function createWildMobModel(mobType) { return activeTheme.createWildMobModel(mobType); }
       function drawMinimap() { activeTheme.drawMinimap(); }
+
+      const PREVIEW_VIEW_MODES = [
+        { id: "spin", label: "🎥 View: Auto-Spin", yaw: null },
+        { id: "front", label: "🎥 View: Front & Fangs", yaw: 0.22 },
+        { id: "side", label: "🎥 View: Side Profile", yaw: Math.PI * 0.52 },
+        { id: "tail", label: "🎥 View: Tail & Rear", yaw: Math.PI * 0.86 },
+      ];
+      let previewViewModeIdx = 0;
 
       const creationState = {
         prefix: "Fire",
@@ -12564,6 +13219,7 @@
         clanId: "thunder",
         specialty: "hunter",
         premadeMap: "fourtrees_classic",
+        traits: normalizeCatTraits(CREATOR_DEFAULT_CAT_TRAITS, "canines"),
       };
 
       activeTheme.activate();
@@ -12575,7 +13231,7 @@
       let previewPedestal = activeTheme.createPedestalMesh();
       previewStage.add(previewPedestal);
 
-      let previewCat = createCatModel(creationState.fur, creationState.eyes, activeTheme.previewCatScale);
+      let previewCat = createCatModel(creationState.fur, creationState.eyes, activeTheme.previewCatScale, creationState.traits);
       previewCat.root.position.y = activeTheme.previewCatY;
       previewStage.add(previewCat.root);
 
@@ -12631,6 +13287,7 @@
       }
 
       function rebuildPreviewStageModels() {
+        const prevYaw = previewCat && previewCat.root ? previewCat.root.rotation.y : 0;
         if (previewPedestal) {
           disposeWorldTree(previewPedestal);
           previewStage.remove(previewPedestal);
@@ -12641,11 +13298,77 @@
         }
         previewPedestal = activeTheme.createPedestalMesh();
         previewStage.add(previewPedestal);
-        previewCat = createCatModel(creationState.fur, creationState.eyes, activeTheme.previewCatScale);
+        creationState.traits = normalizeCatTraits(creationState.traits, "canines");
+        previewCat = createCatModel(creationState.fur, creationState.eyes, activeTheme.previewCatScale, creationState.traits);
         previewCat.root.position.y = activeTheme.previewCatY;
+        previewCat.root.rotation.y = prevYaw;
         previewStage.add(previewCat.root);
         previewStage.position.y = terrainHeight(previewStage.position.x, previewStage.position.z);
         refreshStartPreview();
+      }
+
+      function rebuildPreviewCatOnly() {
+        const prevYaw = previewCat && previewCat.root ? previewCat.root.rotation.y : 0;
+        if (previewCat && previewCat.root) {
+          disposeWorldTree(previewCat.root);
+          previewStage.remove(previewCat.root);
+        }
+        creationState.traits = normalizeCatTraits(creationState.traits, "canines");
+        previewCat = createCatModel(creationState.fur, creationState.eyes, activeTheme.previewCatScale, creationState.traits);
+        previewCat.root.position.y = activeTheme.previewCatY;
+        previewCat.root.rotation.y = prevYaw;
+        previewStage.add(previewCat.root);
+        refreshStartPreview();
+      }
+
+      function syncCatTraitsControlsUI() {
+        const t = normalizeCatTraits(creationState.traits, "canines");
+        creationState.traits = t;
+        const setVal = (id, v) => {
+          const el = document.getElementById(id);
+          if (el) el.value = String(v);
+        };
+        const setTxt = (id, v) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = `${Number(v).toFixed(2)}×`;
+        };
+        setVal("catEarStyleSelect", t.earStyle);
+        setVal("catEarSizeInput", t.earSize);
+        setTxt("catEarSizeVal", t.earSize);
+        setVal("catFangStyleSelect", t.fangStyle);
+        setVal("catFangSizeInput", t.fangSize);
+        setTxt("catFangSizeVal", t.fangSize);
+        setVal("catBodyWidthInput", t.bodyWidth);
+        setTxt("catBodyWidthVal", t.bodyWidth);
+        setVal("catBodyLengthInput", t.bodyLength);
+        setTxt("catBodyLengthVal", t.bodyLength);
+        setVal("catLegLengthInput", t.legLength);
+        setTxt("catLegLengthVal", t.legLength);
+        setVal("catSnoutLengthInput", t.snoutLength);
+        setTxt("catSnoutLengthVal", t.snoutLength);
+        setVal("catTailShapeSelect", t.tailShape);
+        setVal("catTailLengthInput", t.tailLength);
+        setTxt("catTailLengthVal", t.tailLength);
+      }
+
+      function readCatTraitsFromUIAndRebuild() {
+        creationState.traits = normalizeCatTraits(
+          {
+            earStyle: document.getElementById("catEarStyleSelect")?.value,
+            earSize: document.getElementById("catEarSizeInput")?.value,
+            fangStyle: document.getElementById("catFangStyleSelect")?.value,
+            fangSize: document.getElementById("catFangSizeInput")?.value,
+            bodyWidth: document.getElementById("catBodyWidthInput")?.value,
+            bodyLength: document.getElementById("catBodyLengthInput")?.value,
+            legLength: document.getElementById("catLegLengthInput")?.value,
+            snoutLength: document.getElementById("catSnoutLengthInput")?.value,
+            tailShape: document.getElementById("catTailShapeSelect")?.value,
+            tailLength: document.getElementById("catTailLengthInput")?.value,
+          },
+          "canines"
+        );
+        syncCatTraitsControlsUI();
+        rebuildPreviewCatOnly();
       }
 
       function setVisualStyle(nextStyleId, opts = {}) {
@@ -12707,7 +13430,7 @@
             p.x = safeP.x;
             p.z = safeP.z;
           }
-          p.model = createCatModel(p.fur, p.eyes, 0.92);
+          p.model = createCatModel(p.fur, p.eyes, 0.92, p.traits);
           p.model.heldPrey.visible = p.carriedPrey > 0;
           p.model.root.visible = !p.inBurrow;
           p.model.root.position.set(p.x, terrainHeight(p.x, p.z) + p.jumpY, p.z);
@@ -12734,7 +13457,7 @@
                       : npc.role === "Apprentice" || npc.role === "Med. Apprentice"
                         ? 0.82
                         : 1.0;
-              npc.model = createCatModel(npc.fur, npc.eyes, sc);
+              npc.model = createCatModel(npc.fur, npc.eyes, sc, npc.traits || (bossDef && bossDef.traits) || null);
               if (bossDef) decorateWorldBossModel(npc, bossDef);
               if (npc.model.heldPrey) npc.model.heldPrey.visible = npc.carriedPrey > 0;
               if (npc.model.heldHerb) npc.model.heldHerb.visible = (npc.carriedHerbs || 0) > 0;
@@ -12990,6 +13713,39 @@
           premadeCards.push(card);
         }
 
+        // Cat Anatomy, Tail & Fangs controls
+        const traitSelectIds = ["catEarStyleSelect", "catFangStyleSelect", "catTailShapeSelect"];
+        const traitRangeIds = [
+          "catEarSizeInput",
+          "catFangSizeInput",
+          "catBodyWidthInput",
+          "catBodyLengthInput",
+          "catLegLengthInput",
+          "catSnoutLengthInput",
+          "catTailLengthInput",
+        ];
+        for (const id of traitSelectIds) {
+          document.getElementById(id).addEventListener("change", readCatTraitsFromUIAndRebuild);
+        }
+        for (const id of traitRangeIds) {
+          document.getElementById(id).addEventListener("input", readCatTraitsFromUIAndRebuild);
+          document.getElementById(id).addEventListener("change", readCatTraitsFromUIAndRebuild);
+        }
+        document.getElementById("resetCatTraitsBtn").addEventListener("click", () => {
+          creationState.traits = normalizeCatTraits(CREATOR_DEFAULT_CAT_TRAITS, "canines");
+          syncCatTraitsControlsUI();
+          rebuildPreviewCatOnly();
+        });
+        document.getElementById("previewAngleBtn").addEventListener("click", () => {
+          previewViewModeIdx = (previewViewModeIdx + 1) % PREVIEW_VIEW_MODES.length;
+          const mode = PREVIEW_VIEW_MODES[previewViewModeIdx];
+          document.getElementById("previewAngleBtn").textContent = mode.label;
+          if (mode.yaw !== null && previewCat && previewCat.root) {
+            previewCat.root.rotation.y = mode.yaw;
+          }
+        });
+        syncCatTraitsControlsUI();
+
         document.getElementById("randomCatBtn").addEventListener("click", () => {
           const pre = PREFIX_PRESETS[Math.floor(Math.random() * PREFIX_PRESETS.length)];
           document.getElementById("prefixInput").value = pre;
@@ -12999,7 +13755,25 @@
           eyeBtns[Math.floor(Math.random() * eyeBtns.length)].click();
           clanCards[Math.floor(Math.random() * clanCards.length)].click();
           specCards[Math.floor(Math.random() * specCards.length)].click();
-          refreshStartPreview();
+          const randRange = (min, max, step = 0.05) =>
+            Math.round((min + Math.random() * (max - min)) / step) * step;
+          creationState.traits = normalizeCatTraits(
+            {
+              earStyle: CAT_EAR_STYLES[Math.floor(Math.random() * CAT_EAR_STYLES.length)],
+              earSize: randRange(0.75, 1.45, 0.05),
+              fangStyle: CAT_FANG_STYLES[Math.floor(Math.random() * CAT_FANG_STYLES.length)],
+              fangSize: randRange(0.8, 1.5, 0.05),
+              bodyWidth: randRange(0.75, 1.5, 0.05),
+              bodyLength: randRange(0.8, 1.35, 0.03),
+              legLength: randRange(0.7, 1.35, 0.05),
+              snoutLength: randRange(0.7, 1.45, 0.05),
+              tailShape: CAT_TAIL_SHAPES[Math.floor(Math.random() * CAT_TAIL_SHAPES.length)],
+              tailLength: randRange(0.55, 1.45, 0.05),
+            },
+            "canines"
+          );
+          syncCatTraitsControlsUI();
+          rebuildPreviewCatOnly();
         });
 
         document.getElementById("startGameBtn").addEventListener("click", () => {
@@ -13137,12 +13911,13 @@
         return `${p.prefix}${p.suffix}`;
       }
 
-      function createNpcCat({ name, clanId, role, fur, eyes, x, z, maxHp = 95, lives = 1, hostileRogue = false, prefix = null, scale: customScale = null }) {
+      function createNpcCat({ name, clanId, role, fur, eyes, x, z, maxHp = 95, lives = 1, hostileRogue = false, prefix = null, scale: customScale = null, traits = null }) {
         const safePos = resolveWorldCollisions(x, z, 0.5, { clanId });
         x = safePos.x;
         z = safePos.z;
         const scale = customScale || (role === "Leader" ? 1.16 : role === "Deputy" ? 1.07 : role === "Kit" ? 0.56 : role === "Apprentice" || role === "Med. Apprentice" ? 0.82 : 1.0);
-        const model = createCatModel(fur, eyes, scale);
+        const normTraits = traits ? normalizeCatTraits(traits, "none") : null;
+        const model = createCatModel(fur, eyes, scale, normTraits);
         model.root.position.set(x, terrainHeight(x, z), z);
         dynamicGroup.add(model.root);
 
@@ -13158,6 +13933,7 @@
           role, // "Leader" | "Deputy" | "Mentor" | "Warrior" | "Medicine Cat" | "Med. Apprentice" | "Apprentice" | "Kit" | "Rogue"
           fur,
           eyes,
+          traits: normTraits,
           hostileRogue,
           x,
           z,
@@ -13228,6 +14004,18 @@
           accentHex: 0x9333ea,
           color: "#c084fc",
           scale: 1.42,
+          traits: {
+            earStyle: "torn_battle",
+            earSize: 1.12,
+            fangStyle: "saber",
+            fangSize: 1.35,
+            bodyWidth: 0.88,
+            bodyLength: 0.96,
+            legLength: 0.94,
+            snoutLength: 1.08,
+            tailShape: "low_stalker",
+            tailLength: 1.05,
+          },
         },
         {
           key: "tigerstar",
@@ -13237,6 +14025,18 @@
           accentHex: 0xdc2626,
           color: "#f87171",
           scale: 1.48,
+          traits: {
+            earStyle: "torn_battle",
+            earSize: 1.14,
+            fangStyle: "vampire_quad",
+            fangSize: 1.32,
+            bodyWidth: 1.3,
+            bodyLength: 1.16,
+            legLength: 1.06,
+            snoutLength: 1.16,
+            tailShape: "classic",
+            tailLength: 1.15,
+          },
         },
         {
           key: "ashfur",
@@ -13246,6 +14046,18 @@
           accentHex: 0x38bdf8,
           color: "#7dd3fc",
           scale: 1.42,
+          traits: {
+            earStyle: "lynx_tufted",
+            earSize: 1.1,
+            fangStyle: "canines",
+            fangSize: 1.2,
+            bodyWidth: 1.04,
+            bodyLength: 1.06,
+            legLength: 1.04,
+            snoutLength: 1.06,
+            tailShape: "hooked",
+            tailLength: 1.12,
+          },
         },
       ];
 
@@ -13289,6 +14101,7 @@
           maxHp: WORLD_BOSS_MAX_HP,
           lives: WORLD_BOSS_LIVES,
           hostileRogue: false,
+          traits: def.traits || null,
         });
         boss.isWorldBoss = true;
         boss.bossIdx = idx;
@@ -13807,7 +14620,7 @@
           catName: getPlayerDisplayName(p),
           visualStyle: activeThemeId,
           mapConfig: { ...mapConfig },
-          creationState: { ...creationState },
+          creationState: { ...creationState, traits: normalizeCatTraits(creationState.traits, "canines") },
           camOrbit: { yaw: camOrbit.yaw, pitch: camOrbit.pitch, dist: camOrbit.dist },
           gameMeta: {
             time: game.time,
@@ -13840,6 +14653,7 @@
             specialty: p.specialty,
             fur: p.fur,
             eyes: p.eyes,
+            traits: normalizeCatTraits(p.traits, "canines"),
             rank: p.rank,
             level: p.level,
             xp: p.xp,
@@ -13934,8 +14748,14 @@
         previewStage.visible = false;
 
         const sp = snap.player;
+        const restoredTraits = normalizeCatTraits(
+          sp.traits || (snap.creationState && snap.creationState.traits) || CREATOR_DEFAULT_CAT_TRAITS,
+          "canines"
+        );
+        creationState.traits = { ...restoredTraits };
+        syncCatTraitsControlsUI();
         const clan = CLANS[sp.clanId] || CLANS.thunder;
-        const model = createCatModel(sp.fur, sp.eyes, 0.92);
+        const model = createCatModel(sp.fur, sp.eyes, 0.92, restoredTraits);
         model.root.position.set(sp.x, terrainHeight(sp.x, sp.z), sp.z);
         dynamicGroup.add(model.root);
 
@@ -13964,6 +14784,7 @@
           specialty: sp.specialty || "fighter",
           fur: sp.fur,
           eyes: sp.eyes,
+          traits: restoredTraits,
           rank: sp.rank || "Apprentice",
           level: sp.level || 1,
           xp: sp.xp || 0,
@@ -14111,6 +14932,7 @@
               </div>
               <div style="font-size:0.74rem;color:#cbd5e1;display:flex;gap:0.75rem;flex-wrap:wrap">
                 <span>🗺️ ${mapName}</span><span>🎨 ${(VISUAL_THEMES[s.visualStyle] || VISUAL_THEMES.stylized).shortLabel}</span>
+                <span>🐾 ${summarizeCatBuild(s.player.traits)}</span>
                 <span>❤️ HP ${Math.round(s.player.hp)}/${s.player.maxHp}</span>
                 <span>🍖 Hunger ${Math.round(s.player.hunger)}%</span>
               </div>
@@ -14178,7 +15000,8 @@
         const startX = clan.camp.x + 1.5;
         const startZ = clan.camp.z + 4.2;
 
-        const model = createCatModel(creationState.fur, creationState.eyes, 0.92);
+        const playerTraits = normalizeCatTraits(creationState.traits, "canines");
+        const model = createCatModel(creationState.fur, creationState.eyes, 0.92, playerTraits);
         model.root.position.set(startX, terrainHeight(startX, startZ), startZ);
         dynamicGroup.add(model.root);
 
@@ -14207,6 +15030,7 @@
           specialty: creationState.specialty,
           fur: creationState.fur,
           eyes: creationState.eyes,
+          traits: playerTraits,
           rank: "Apprentice",
           level: 1,
           xp: 0,
@@ -17414,19 +18238,17 @@
         activeTheme.updateEnvironmentFrame(dt, game.time);
 
         if (game.mode === "start") {
-          if (activeThemeId === "realistic") {
-            previewCat.root.rotation.y = Math.sin(game.time * 0.75) * 0.55 - 0.35;
-            if (previewCat.tailSegments) {
-              previewCat.tailSegments.forEach((s, idx) => {
-                s.rotation.z = Math.sin(game.time * 2.0 - idx * 0.6) * 0.16;
-              });
-            }
-          } else if (activeThemeId === "pixel") {
-            previewCat.root.rotation.y = Math.sin(game.time * 0.9) * 0.65 + 0.35;
-            previewCat.tailPivot.rotation.z = Math.sin(game.time * 2.5) * 0.25;
+          const viewMode = PREVIEW_VIEW_MODES[previewViewModeIdx] || PREVIEW_VIEW_MODES[0];
+          if (viewMode.yaw !== null) {
+            previewCat.root.rotation.y += (viewMode.yaw - previewCat.root.rotation.y) * Math.min(1, dt * 10);
           } else {
-            previewCat.root.rotation.y += dt * 0.8;
-            previewCat.tailPivot.rotation.z = Math.sin(game.time * 2.5) * 0.25;
+            previewCat.root.rotation.y += dt * 0.82;
+          }
+          previewCat.tailPivot.rotation.z = Math.sin(game.time * 2.3) * 0.2;
+          if (previewCat.tailSegments) {
+            previewCat.tailSegments.forEach((s, idx) => {
+              s.rotation.z = Math.sin(game.time * 2.1 - idx * 0.6) * 0.14;
+            });
           }
           const px = previewStage.position.x;
           const py = previewStage.position.y;
@@ -17515,9 +18337,18 @@
 
       let rnListenersBound = false;
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-10 20:45";
+        const CURRENT_VERSION = "2026-12-11 08:21";
         const STORAGE_KEY = "yamper:warrior-clans:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-11 08:21",
+            title: "3D Cat Anatomy Customization: Ears, Legs, Body Build & Length, Snout, Tail Shapes & Fangs",
+            items: [
+              "Added full physical cat customization in the New Game Creator with live 3D preview & camera angle switcher (Auto-Spin, Front & Fangs, Side Profile, Tail & Rear) plus 🎲 Randomize and ↺ Reset Build.",
+              "Customize Ears (Classic Pointed, Lynx Tufted Tips, Scottish Folded, Wide Bat/Oriental, Battle-Torn Notched + Ear Size), Fangs (Sharp Twin Canines, Sabertooth Tusks, Fierce Lower Tusks, Quadruple Fangs, or None + Fang Size), Body Fatness/Build (with 3D belly pouch), Body Length, Leg Length (with exact paw ground-contact lift), Snout Length, and Tail Length & 7 Tail Shapes (Classic S-Curve, Straight Up Flagpole, Curly Ring-Tail, Fluffy Plume Brush, Question-Mark Hook, Lynx Bobtail, Low Stalking Sweep).",
+              "All 10 physical customization parameters render across Stylized 3D, 8-Bit Pixel Voxel, and Naturalist Realistic PBR, persist across 5-slot Save/Load, and survive mid-game visual style switching (verified by 69 headless tests).",
+            ],
+          },
           {
             version: "2026-12-10 20:45",
             title: "Converged Core Engine, Live Visual Styles & All 10 Validation TODO Fixes",
@@ -17820,6 +18651,8 @@
             creationState.specialty = cfg.specialty || "fighter";
             creationState.prefix = cfg.prefix || "Fire";
             creationState.suffix = cfg.suffix || "heart";
+            creationState.traits = normalizeCatTraits(cfg.traits || CREATOR_DEFAULT_CAT_TRAITS, "canines");
+            syncCatTraitsControlsUI();
             document.getElementById("mapSizeSelect").value = cfg.size || "small";
             document.getElementById("mapRuleSelect").value = cfg.mapRule || "standard";
             document.getElementById("terrainReliefSelect").value = cfg.relief || "highlands";
@@ -18904,6 +19737,8 @@
                 isolateArena(false);
                 const hawk = spawnWildMob("hawk", spot.x, spot.z, null);
                 const adder = spawnWildMob("adder", spot.x + 6, spot.z, null);
+                hawk.animPhase = 0.2;
+                adder.animPhase = 0.2;
                 hawk.targetX = spot.x + 15;
                 adder.targetX = spot.x + 20;
                 hawk.stateTimer = 20;
@@ -18988,6 +19823,240 @@
                 assert(nonOcc.material.opacity === 1, "Non-occluding trees sharing base material remain at 1.0 opacity");
                 clearFoliageFade();
                 assert(occ.material.opacity === 1, "Clearing foliage fade restores original opaque canopy material");
+              },
+            },
+            {
+              name: "cat_physical_customization_rigs_styles_and_save_load",
+              fn: () => {
+                // 1. Creator DOM controls & live 3D preview updates
+                const earSel = document.getElementById("catEarStyleSelect");
+                const earSizeIn = document.getElementById("catEarSizeInput");
+                const fangSel = document.getElementById("catFangStyleSelect");
+                const fangSizeIn = document.getElementById("catFangSizeInput");
+                const bwIn = document.getElementById("catBodyWidthInput");
+                const blIn = document.getElementById("catBodyLengthInput");
+                const llIn = document.getElementById("catLegLengthInput");
+                const slIn = document.getElementById("catSnoutLengthInput");
+                const tailSel = document.getElementById("catTailShapeSelect");
+                const tlIn = document.getElementById("catTailLengthInput");
+                assert(
+                  !!(earSel && earSizeIn && fangSel && fangSizeIn && bwIn && blIn && llIn && slIn && tailSel && tlIn),
+                  "All 10 Cat Anatomy, Tail & Fangs creator controls exist in DOM"
+                );
+
+                earSel.value = "lynx_tufted";
+                earSizeIn.value = "1.4";
+                fangSel.value = "saber";
+                fangSizeIn.value = "1.45";
+                bwIn.value = "1.5";
+                blIn.value = "1.35";
+                llIn.value = "1.35";
+                slIn.value = "1.5";
+                tailSel.value = "curly";
+                tlIn.value = "1.3";
+                earSel.dispatchEvent(new Event("change"));
+                bwIn.dispatchEvent(new Event("input"));
+                assert(
+                  previewCat.traits.tailShape === "curly" &&
+                    previewCat.traits.fangStyle === "saber" &&
+                    previewCat.traits.earStyle === "lynx_tufted" &&
+                    previewCat.traits.bodyWidth === 1.5,
+                  "Changing creator inputs updates live 3D previewCat traits immediately"
+                );
+                assert(
+                  document.getElementById("catBodyWidthVal").textContent === "1.50×",
+                  "Slider readout displays formatted multiplier"
+                );
+
+                // Preview view angle button & Reset Build button
+                const angleBtn = document.getElementById("previewAngleBtn");
+                angleBtn.click();
+                assert(angleBtn.textContent.includes("Front"), "Preview angle toggle cycles to Front & Fangs view");
+                angleBtn.click();
+                angleBtn.click();
+                angleBtn.click();
+                assert(angleBtn.textContent.includes("Auto-Spin"), "Preview angle toggle cycles back to Auto-Spin");
+
+                document.getElementById("randomCatBtn").click();
+                assert(
+                  CAT_TAIL_SHAPES.includes(creationState.traits.tailShape) &&
+                    CAT_EAR_STYLES.includes(creationState.traits.earStyle) &&
+                    CAT_FANG_STYLES.includes(creationState.traits.fangStyle),
+                  "Randomize button randomizes physical anatomy, tail shape, ears, and fangs within valid schemas"
+                );
+
+                document.getElementById("resetCatTraitsBtn").click();
+                assert(
+                  creationState.traits.bodyWidth === 1 &&
+                    creationState.traits.tailShape === "classic" &&
+                    creationState.traits.fangStyle === "canines",
+                  "Reset Build restores balanced 1.00× proportions and default canines"
+                );
+
+                // 2. Direct 3D Rig Geometry, Ground Contact & Tail Curvature Verification
+                const shortLean = createCatModel("#d96b27", "#22c55e", 1, {
+                  earStyle: "folded",
+                  earSize: 0.75,
+                  legLength: 0.65,
+                  bodyWidth: 0.7,
+                  bodyLength: 0.78,
+                  snoutLength: 0.6,
+                  tailShape: "bobtail",
+                  tailLength: 0.6,
+                  fangStyle: "none",
+                  fangSize: 0.8,
+                });
+                const tallFat = createCatModel("#d96b27", "#22c55e", 1, {
+                  earStyle: "lynx_tufted",
+                  earSize: 1.45,
+                  legLength: 1.4,
+                  bodyWidth: 1.55,
+                  bodyLength: 1.4,
+                  snoutLength: 1.55,
+                  tailShape: "curly",
+                  tailLength: 1.35,
+                  fangStyle: "saber",
+                  fangSize: 1.5,
+                });
+                const straightTailRig = createCatModel("#94a3b8", "#38bdf8", 1, {
+                  tailShape: "straight_up",
+                  tailLength: 1.25,
+                  fangStyle: "vampire_quad",
+                });
+                const lowTailRig = createCatModel("#94a3b8", "#38bdf8", 1, {
+                  tailShape: "low_stalker",
+                  tailLength: 1.25,
+                  fangStyle: "underbite",
+                });
+
+                try {
+                  shortLean.root.updateMatrixWorld(true);
+                  tallFat.root.updateMatrixWorld(true);
+                  straightTailRig.root.updateMatrixWorld(true);
+                  lowTailRig.root.updateMatrixWorld(true);
+
+                  const shortBox = new THREE.Box3().setFromObject(shortLean.root);
+                  const tallBox = new THREE.Box3().setFromObject(tallFat.root);
+                  assert(
+                    Math.abs(shortBox.min.y) < 0.05 && Math.abs(tallBox.min.y) < 0.05,
+                    `Short-legged (${shortBox.min.y.toFixed(3)}) and tall-legged (${tallBox.min.y.toFixed(3)}) rigs both keep paws grounded near y=0`
+                  );
+                  assert(
+                    tallFat.torso.position.y > shortLean.torso.position.y + 0.2,
+                    "Tall legs lift torso & head significantly higher than short legs"
+                  );
+                  assert(
+                    tallFat.bellyMesh !== null && shortLean.bellyMesh === null,
+                    "Fat build spawns dedicated 3D belly pouch mesh while lean build stays trim"
+                  );
+                  assert(
+                    tallFat.headGrp.position.z > shortLean.headGrp.position.z + 0.3 &&
+                      tallFat.tailPivot.position.z < shortLean.tailPivot.position.z - 0.3,
+                    "Long body stretches head/neck forward and tail/haunches backward"
+                  );
+                  assert(
+                    tallFat.noseMesh.position.z > shortLean.noseMesh.position.z + 0.14 &&
+                      tallFat.heldPrey.position.z > shortLean.heldPrey.position.z + 0.14,
+                    "Long snout shifts nose, fangs, and carried prey forward along muzzle"
+                  );
+                  assert(
+                    shortLean.fangsGroup.children.length === 0 &&
+                      tallFat.fangsGroup.children.length >= 2 &&
+                      straightTailRig.fangsGroup.children.length === 4 &&
+                      lowTailRig.fangsGroup.children.length === 2,
+                    "Fang styles spawn 0 (none), >=2 (saber/underbite), and 4 (vampire_quad) 3D fang meshes"
+                  );
+
+                  const curlyRxSum = tallFat.tailSegments.reduce((acc, seg) => acc + seg.rotation.x, 0);
+                  const straightRxSum = straightTailRig.tailSegments.reduce((acc, seg) => acc + seg.rotation.x, 0);
+                  assert(
+                    curlyRxSum > 3.3 && Math.abs(straightRxSum) < 0.1,
+                    `Curly tail loops over back (sumRx=${curlyRxSum.toFixed(2)}) while Straight-Up tail stands vertical (sumRx=${straightRxSum.toFixed(2)})`
+                  );
+                  const upTipWorld = new THREE.Vector3();
+                  const lowTipWorld = new THREE.Vector3();
+                  straightTailRig.tailSegments[3].getWorldPosition(upTipWorld);
+                  lowTailRig.tailSegments[3].getWorldPosition(lowTipWorld);
+                  assert(
+                    upTipWorld.y > lowTipWorld.y + 0.45,
+                    `Straight-up tail tip (${upTipWorld.y.toFixed(2)}) stands much higher than low-stalker tail tip (${lowTipWorld.y.toFixed(2)})`
+                  );
+                  assert(
+                    shortLean.tailSegments[1].position.y < straightTailRig.tailSegments[1].position.y * 0.45,
+                    "Bobtail shortens articulated tail segments dramatically"
+                  );
+                } finally {
+                  disposeWorldTree(shortLean.root);
+                  disposeWorldTree(tallFat.root);
+                  disposeWorldTree(straightTailRig.root);
+                  disposeWorldTree(lowTailRig.root);
+                }
+
+                // 3. Mid-Game Visual Style Switching & Save/Load Persistence
+                const origStyle = activeThemeId;
+                const origSavesRaw = localStorage.getItem(SAVES_STORAGE_KEY);
+                try {
+                  localStorage.removeItem(SAVES_STORAGE_KEY);
+                  const customTraits = {
+                    earStyle: "wide_bat",
+                    earSize: 1.35,
+                    fangStyle: "vampire_quad",
+                    fangSize: 1.4,
+                    bodyWidth: 1.45,
+                    bodyLength: 1.28,
+                    legLength: 1.25,
+                    snoutLength: 1.4,
+                    tailShape: "curly",
+                    tailLength: 1.3,
+                  };
+                  bootGame({
+                    clanId: "shadow",
+                    prefix: "fang",
+                    suffix: "claw",
+                    traits: customTraits,
+                    useSaveSystem: true,
+                    isolated: true,
+                  });
+                  const saveId = game.activeSaveId;
+                  assert(!!saveId, "Custom cat run created an active save slot");
+
+                  for (const st of ["stylized", "pixel", "realistic", origStyle]) {
+                    setVisualStyle(st, { silent: true });
+                    assert(
+                      game.player.model.traits.tailShape === "curly" &&
+                        game.player.model.traits.earStyle === "wide_bat" &&
+                        game.player.model.bellyMesh !== null &&
+                        game.player.model.fangsGroup.children.length === 4,
+                      `Custom cat traits & 3D anatomy survive mid-game switch to "${st}" style`
+                    );
+                  }
+
+                  saveCurrentGameProgress(true);
+                  renderSavedGamesList();
+                  const slotsHtml = document.getElementById("savedGamesList").innerHTML;
+                  assert(
+                    slotsHtml.includes("Chonky") && slotsHtml.includes("Curly Tail") && slotsHtml.includes("Quad Fangs"),
+                    "Saved Games list displays custom build summary badge"
+                  );
+
+                  returnToStartingScreen();
+                  const loadedOk = loadSavedGameById(saveId);
+                  assert(loadedOk && game.mode === "playing", "Reloaded custom cat save slot cleanly");
+                  assert(
+                    game.player.traits.tailShape === "curly" &&
+                      game.player.traits.earStyle === "wide_bat" &&
+                      game.player.traits.bodyWidth === 1.45 &&
+                      game.player.traits.snoutLength === 1.4 &&
+                      game.player.model.bellyMesh !== null &&
+                      game.player.model.fangsGroup.children.length === 4,
+                    "Loaded save restores all 10 custom traits and rebuilds 3D cat anatomy accurately"
+                  );
+                } finally {
+                  if (activeThemeId !== origStyle) setVisualStyle(origStyle, { silent: true });
+                  if (origSavesRaw === null) localStorage.removeItem(SAVES_STORAGE_KEY);
+                  else localStorage.setItem(SAVES_STORAGE_KEY, origSavesRaw);
+                  headlessBypassSaves = true;
+                }
               },
             },
           ];

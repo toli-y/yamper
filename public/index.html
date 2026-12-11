@@ -366,7 +366,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 20:45</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-11 08:21</div>
     <main>
       <header>
         <div class="eyebrow">Three.js Arcade</div>
@@ -376,7 +376,7 @@
         </p>
         <div class="header-meta">
           <p class="byline">Made by <strong>Rama Yevtushenko</strong></p>
-          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-10 18:12</button>
+          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-11 08:21</button>
           <a class="rn-chip" href="gameplay_ideas.html" style="text-decoration:none">💡 Warrior Clans: 10 Gameplay Ideas</a>
           <a class="rn-chip" href="warrior-clans-tests/index.html" style="text-decoration:none">🧪 Warrior Clans: Headless Tests</a>
         </div>
@@ -385,7 +385,7 @@
         <article class="card">
           <div>
             <h2>Warrior Clans</h2>
-            <p>Converged Clan RPG across 5 Premade Maps with 3 live-switchable Visual Styles (Stylized 3D, 8-Bit Pixel Voxel, Realistic PBR), tree parkour, burrows/fences/traps, cycling 3-life World Bosses, and 5-slot saves.</p>
+            <p>Converged Clan RPG across 5 Premade Maps with 3 live-switchable Visual Styles (Stylized 3D, 8-Bit Pixel Voxel, Realistic PBR), full 3D cat anatomy customization (ears, fangs, body fatness &amp; length, legs, snout &amp; 7 tail shapes), tree parkour, fieldcraft, cycling 3-life World Bosses, and 5-slot saves.</p>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem">
             <a class="play-link" href="warrior-clans/index.html">Play <span aria-hidden="true">→</span></a>
@@ -424,7 +424,7 @@
         <article class="card">
           <div>
             <h2>Warrior Clans · Headless Tests</h2>
-            <p>Deterministic headless simulation runner verifying 22 mechanics, visual-switching &amp; validation TODO suites (66 tests) across Stylized 3D, 8-Bit Pixel, and Realistic PBR styles.</p>
+            <p>Deterministic headless simulation runner verifying 23 mechanics, cat-anatomy, visual-switching &amp; validation TODO suites (69 tests) across Stylized 3D, 8-Bit Pixel, and Realistic PBR styles.</p>
           </div>
           <a class="play-link" href="warrior-clans-tests/index.html">Run Suite <span aria-hidden="true">→</span></a>
         </article>
@@ -435,7 +435,7 @@
       <div class="rn-modal">
         <div class="rn-header">
           <h2 id="rnTitle">📋 Release Notes</h2>
-          <span class="rn-ver-pill" id="rnCurrentVer">2026-12-10 10:22</span>
+          <span class="rn-ver-pill" id="rnCurrentVer">2026-12-11 08:21</span>
         </div>
         <p class="rn-sub" id="rnSub"></p>
         <div class="rn-list" id="rnList"></div>
@@ -448,9 +448,17 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-10 20:45";
+        const CURRENT_VERSION = "2026-12-11 08:21";
         const STORAGE_KEY = "yamper:hub:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-11 08:21",
+            title: "Warrior Clans · 3D Cat Anatomy, Tail Shapes & Fangs Customization",
+            items: [
+              "Added 10 physical cat customization parameters in the New Game Creator: Ear Style & Size (Classic, Lynx Tufted, Folded, Wide Bat, Battle-Torn), Fangs Style & Size (Canines, Sabertooth, Lower Tusks, Quadruple Fangs, None), Body Fatness/Build (with 3D belly pouch), Body Length, Leg Length, Snout Length, and Tail Length & 7 Tail Shapes (including Curly Ring-Tail and Straight-Up Flagpole).",
+              "Renders across Stylized 3D, 8-Bit Pixel Voxel, and Realistic PBR with live preview camera angle toggles, mid-game style switching, and 5-slot Save/Load persistence (verified by 69 headless tests).",
+            ],
+          },
           {
             version: "2026-12-10 20:45",
             title: "Warrior Clans · Converged Visual Styles & All 10 Validation TODO Fixes",
