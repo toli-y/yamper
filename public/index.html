@@ -366,7 +366,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-11 08:21</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-11 08:29</div>
     <main>
       <header>
         <div class="eyebrow">Three.js Arcade</div>
@@ -376,7 +376,7 @@
         </p>
         <div class="header-meta">
           <p class="byline">Made by <strong>Rama Yevtushenko</strong></p>
-          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-11 08:21</button>
+          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-11 08:29</button>
           <a class="rn-chip" href="gameplay_ideas.html" style="text-decoration:none">💡 Warrior Clans: 10 Gameplay Ideas</a>
           <a class="rn-chip" href="warrior-clans-tests/index.html" style="text-decoration:none">🧪 Warrior Clans: Headless Tests</a>
         </div>
@@ -424,7 +424,7 @@
         <article class="card">
           <div>
             <h2>Warrior Clans · Headless Tests</h2>
-            <p>Deterministic headless simulation runner verifying 23 mechanics, cat-anatomy, visual-switching &amp; validation TODO suites (69 tests) across Stylized 3D, 8-Bit Pixel, and Realistic PBR styles.</p>
+            <p>Deterministic headless simulation runner verifying 24 mechanics, wildlife-AI, cat-anatomy, visual-switching &amp; validation TODO suites (72 tests) across Stylized 3D, 8-Bit Pixel, and Realistic PBR styles.</p>
           </div>
           <a class="play-link" href="warrior-clans-tests/index.html">Run Suite <span aria-hidden="true">→</span></a>
         </article>
@@ -435,7 +435,7 @@
       <div class="rn-modal">
         <div class="rn-header">
           <h2 id="rnTitle">📋 Release Notes</h2>
-          <span class="rn-ver-pill" id="rnCurrentVer">2026-12-11 08:21</span>
+          <span class="rn-ver-pill" id="rnCurrentVer">2026-12-11 08:29</span>
         </div>
         <p class="rn-sub" id="rnSub"></p>
         <div class="rn-list" id="rnList"></div>
@@ -448,9 +448,17 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-11 08:21";
+        const CURRENT_VERSION = "2026-12-11 08:29";
         const STORAGE_KEY = "yamper:hub:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-11 08:29",
+            title: "Warrior Clans · Smart Small-Animal & Prey AI (No More Spinning)",
+            items: [
+              "Fixed rabbits and small animals spinning in place at shorelines, trees, and rocks using 12-feeler lookahead habitat steering and smooth turn rates.",
+              "Upgraded small wildlife with Forage / Wander / Alert / Flee states, multi-predator awareness (fleeing from both players and hunting NPC cats/foxes/dogs), species cover-seeking & locomotion (tree-seeking squirrels, fluttering pipits, leaping frogs, channel-swimming trout), and cusp-free ambient critters (verified by 72 headless tests).",
+            ],
+          },
           {
             version: "2026-12-11 08:21",
             title: "Warrior Clans · 3D Cat Anatomy, Tail Shapes & Fangs Customization",

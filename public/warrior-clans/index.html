@@ -1175,7 +1175,7 @@
     </style>
   </head>
   <body data-visual-style="stylized">
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-11 08:21</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-11 08:29</div>
 
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
@@ -1199,7 +1199,7 @@
         <div class="start-header">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
             <h1>Warrior Clans</h1>
-            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-11 08:21</button>
+            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-11 08:29</button>
           </div>
           <p id="startHeaderSubtitle">
             Forge your destiny across four rival territories — rise from apprentice to nine-lived Clan Leader in Stylized 3D, 8-Bit Pixel Voxel, or Realistic PBR.
@@ -1821,6 +1821,112 @@
                   ? "Canines"
                   : "No Fangs";
         return `${buildLbl} · ${tailLbl} · ${fangLbl}`;
+      }
+
+      function normAngleDiff(targetA, curA) {
+        let d = targetA - curA;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        return d;
+      }
+
+      function turnAngleToward(curA, targetA, maxStep) {
+        if (!Number.isFinite(curA)) return targetA;
+        const diff = normAngleDiff(targetA, curA);
+        if (Math.abs(diff) <= maxStep) return targetA;
+        return curA + Math.sign(diff) * maxStep;
+      }
+
+      function stepAmbientCritter(c, dt, terrainHeightFn, styleKind = "stylized") {
+        const gTime = typeof game !== "undefined" ? game.time : 0;
+        const playerRef = typeof game !== "undefined" ? game.player : null;
+        if (c.dir === undefined) {
+          c.dir = (Math.round((c.homeX + c.homeZ) * 10) % 2 === 0 ? 1 : -1);
+          const r0 = c.radius * (1 + 0.2 * Math.sin(c.phase * 2));
+          c.curX = c.homeX + Math.cos(c.phase * c.dir) * r0;
+          c.curZ = c.homeZ + Math.sin(c.phase * c.dir) * r0 * 0.86;
+          c.yaw = c.g.rotation.y || 0;
+          c.pauseTimer = 0;
+          c.moveTimer = 1.8 + (Math.abs(c.phase) % 2.4);
+        }
+
+        const isGroundForager = c.type === "bird" || c.type === "beetle";
+        let flushed = false;
+        if (c.type === "bird" && playerRef && !playerRef.inBurrow) {
+          if (Math.hypot(playerRef.x - c.curX, playerRef.z - c.curZ) < 8.5) {
+            flushed = true;
+            c.pauseTimer = 0;
+          }
+        }
+
+        if (isGroundForager && c.pauseTimer > 0 && !flushed) {
+          c.pauseTimer -= dt;
+          const gy = terrainHeightFn(c.curX, c.curZ);
+          if (c.type === "bird") {
+            if (c.wL && c.wR) {
+              c.wL.rotation.z = styleKind === "pixel" ? 0 : 0.08;
+              c.wR.rotation.z = styleKind === "pixel" ? 0 : -0.08;
+            }
+            c.g.rotation.x = Math.max(0, Math.sin(gTime * 9 + c.phase)) * 0.24;
+            c.g.position.set(c.curX, gy + (styleKind === "pixel" ? 0.18 : 0.16), c.curZ);
+          } else {
+            c.g.position.set(c.curX, gy + (styleKind === "pixel" ? 0.08 : 0.06), c.curZ);
+          }
+          c.g.rotation.y = c.yaw;
+          return;
+        }
+
+        c.g.rotation.x = 0;
+        const prevX = c.curX;
+        const prevZ = c.curZ;
+        c.phase += dt * c.speed * (flushed ? 1.75 : 1.0);
+        // Smooth cusp-free modulated oval path (never hits zero-velocity turnaround cusps!)
+        const rad = c.radius * (1 + 0.2 * Math.sin(c.phase * 2));
+        const nx = c.homeX + Math.cos(c.phase * c.dir) * rad;
+        const nz = c.homeZ + Math.sin(c.phase * c.dir) * rad * 0.86;
+        c.curX = nx;
+        c.curZ = nz;
+
+        const vx = nx - prevX;
+        const vz = nz - prevZ;
+        if (Math.hypot(vx, vz) > 0.0004) {
+          c.yaw = turnAngleToward(c.yaw, Math.atan2(vx, vz), 7.5 * dt);
+        }
+        c.g.rotation.y = c.yaw;
+
+        if (isGroundForager) {
+          c.moveTimer -= dt;
+          const birdHop = c.type === "bird" ? Math.max(0, Math.sin(c.phase * 1.8)) : 0;
+          if (c.moveTimer <= 0 && !flushed && (c.type === "beetle" || birdHop < 0.06)) {
+            c.pauseTimer = 1.0 + ((Math.abs(Math.sin(c.phase * 7.3))) * 1.4);
+            c.moveTimer = 2.4 + ((Math.abs(Math.cos(c.phase * 5.1))) * 2.2);
+          }
+        }
+
+        if (c.type === "butterfly" || c.type === "dragonfly") {
+          const rawSin = Math.sin(gTime * (c.type === "dragonfly" ? (styleKind === "pixel" ? 30 : 36) : (styleKind === "pixel" ? 14 : 18)) + c.phase);
+          const flap = styleKind === "pixel" ? Math.round(rawSin) * 0.75 : rawSin * 0.85;
+          c.wL.rotation.z = flap;
+          c.wR.rotation.z = -flap;
+          c.g.position.set(nx, c.yBase + Math.sin(c.phase * 2.6) * (styleKind === "pixel" ? 0.3 : 0.35), nz);
+        } else if (c.type === "bird") {
+          const hop = flushed ? 0.85 + Math.sin(gTime * 4 + c.phase) * 0.15 : Math.max(0, Math.sin(c.phase * 1.8));
+          const rawFlap = Math.sin(gTime * (styleKind === "pixel" ? 20 : 24) + c.phase);
+          const flap = hop > 0.12 ? (styleKind === "pixel" ? Math.round(rawFlap) * 0.7 : rawFlap * 0.75) : (styleKind === "pixel" ? 0 : 0.08);
+          c.wL.rotation.z = flap;
+          c.wR.rotation.z = -flap;
+          c.g.position.set(nx, terrainHeightFn(nx, nz) + (styleKind === "pixel" ? 0.18 : 0.16) + hop * 1.85, nz);
+        } else if (c.type === "firefly") {
+          c.g.position.set(nx, terrainHeightFn(nx, nz) + c.yBase + Math.sin(c.phase * 3.1) * 0.38, nz);
+          if (styleKind === "stylized") {
+            const baseS = c.homeX === 32 && c.homeZ === 32 ? 0.42 : 0.08;
+            c.g.scale.setScalar(baseS * (0.75 + Math.sin(gTime * 4 + c.phase) * 0.3));
+          } else if (styleKind === "realistic") {
+            c.g.scale.setScalar(0.075 * (0.75 + Math.sin(gTime * 5 + c.phase) * 0.35));
+          }
+        } else {
+          c.g.position.set(nx, terrainHeightFn(nx, nz) + (styleKind === "pixel" ? 0.08 : 0.06), nz);
+        }
       }
 
       const MENTOR_TIPS = [
@@ -4092,31 +4198,7 @@
 
       function updateAmbientCritters(dt) {
         for (const c of ambientCritters) {
-          c.phase += dt * c.speed;
-          const nx = c.homeX + Math.cos(c.phase) * c.radius;
-          const nz = c.homeZ + Math.sin(c.phase * 1.35) * c.radius;
-          const dx = -Math.sin(c.phase) * c.radius;
-          const dz = Math.cos(c.phase * 1.35) * c.radius * 1.35;
-          c.g.rotation.y = Math.atan2(dx, dz);
-
-          if (c.type === "butterfly" || c.type === "dragonfly") {
-            const flap = Math.sin(game.time * (c.type === "dragonfly" ? 36 : 18) + c.phase) * 0.85;
-            c.wL.rotation.z = flap;
-            c.wR.rotation.z = -flap;
-            c.g.position.set(nx, c.yBase + Math.sin(c.phase * 2.6) * 0.35, nz);
-          } else if (c.type === "bird") {
-            const hop = Math.max(0, Math.sin(c.phase * 2.2));
-            const flap = hop > 0.15 ? Math.sin(game.time * 24 + c.phase) * 0.75 : 0.1;
-            c.wL.rotation.z = flap;
-            c.wR.rotation.z = -flap;
-            c.g.position.set(nx, terrainHeight(nx, nz) + 0.16 + hop * 1.9, nz);
-          } else if (c.type === "firefly") {
-            c.g.position.set(nx, terrainHeight(nx, nz) + c.yBase + Math.sin(c.phase * 3.1) * 0.4, nz);
-            const baseS = c.homeX === 32 && c.homeZ === 32 ? 0.42 : 0.08;
-            c.g.scale.setScalar(baseS * (0.75 + Math.sin(game.time * 4 + c.phase) * 0.3));
-          } else {
-            c.g.position.set(nx, terrainHeight(nx, nz) + 0.06, nz);
-          }
+          stepAmbientCritter(c, dt, terrainHeight, "stylized");
         }
       }
 
@@ -7380,26 +7462,7 @@
 
       function updateAmbientCritters(dt) {
         for (const c of ambientCritters) {
-          c.phase += dt * c.speed;
-          const nx = c.homeX + Math.cos(c.phase) * c.radius;
-          const nz = c.homeZ + Math.sin(c.phase * 1.35) * c.radius;
-          c.g.rotation.y = Math.atan2(-Math.sin(c.phase) * c.radius, Math.cos(c.phase * 1.35) * c.radius * 1.35);
-          if (c.type === "butterfly" || c.type === "dragonfly") {
-            const flap = Math.round(Math.sin(game.time * (c.type === "dragonfly" ? 30 : 14) + c.phase)) * 0.75;
-            c.wL.rotation.z = flap;
-            c.wR.rotation.z = -flap;
-            c.g.position.set(nx, c.yBase + Math.sin(c.phase * 2.5) * 0.3, nz);
-          } else if (c.type === "bird") {
-            const hop = Math.max(0, Math.sin(c.phase * 2.2));
-            const flap = hop > 0.15 ? Math.round(Math.sin(game.time * 20 + c.phase)) * 0.7 : 0;
-            c.wL.rotation.z = flap;
-            c.wR.rotation.z = -flap;
-            c.g.position.set(nx, terrainHeight(nx, nz) + 0.18 + hop * 1.8, nz);
-          } else if (c.type === "firefly") {
-            c.g.position.set(nx, terrainHeight(nx, nz) + c.yBase + Math.sin(c.phase * 3) * 0.35, nz);
-          } else {
-            c.g.position.set(nx, terrainHeight(nx, nz) + 0.08, nz);
-          }
+          stepAmbientCritter(c, dt, terrainHeight, "pixel");
         }
       }
 
@@ -11126,27 +11189,7 @@
 
       function updateAmbientCritters(dt) {
         for (const c of ambientCritters) {
-          c.phase += dt * c.speed;
-          const nx = c.homeX + Math.cos(c.phase) * c.radius;
-          const nz = c.homeZ + Math.sin(c.phase * 1.35) * c.radius;
-          c.g.rotation.y = Math.atan2(-Math.sin(c.phase) * c.radius, Math.cos(c.phase * 1.35) * c.radius * 1.35);
-          if (c.type === "butterfly" || c.type === "dragonfly") {
-            const flap = Math.sin(game.time * (c.type === "dragonfly" ? 36 : 18) + c.phase) * 0.85;
-            c.wL.rotation.z = flap;
-            c.wR.rotation.z = -flap;
-            c.g.position.set(nx, c.yBase + Math.sin(c.phase * 2.6) * 0.35, nz);
-          } else if (c.type === "bird") {
-            const hop = Math.max(0, Math.sin(c.phase * 2.2));
-            const flap = hop > 0.15 ? Math.sin(game.time * 24 + c.phase) * 0.75 : 0.1;
-            c.wL.rotation.z = flap;
-            c.wR.rotation.z = -flap;
-            c.g.position.set(nx, terrainHeight(nx, nz) + 0.16 + hop * 1.9, nz);
-          } else if (c.type === "firefly") {
-            c.g.position.set(nx, terrainHeight(nx, nz) + c.yBase + Math.sin(c.phase * 3.1) * 0.4, nz);
-            c.g.scale.setScalar(0.075 * (0.75 + Math.sin(game.time * 5 + c.phase) * 0.35));
-          } else {
-            c.g.position.set(nx, terrainHeight(nx, nz) + 0.06, nz);
-          }
+          stepAmbientCritter(c, dt, terrainHeight, "realistic");
         }
       }
 
@@ -14432,28 +14475,78 @@
         if (burst) spawnBurstFX(st.x, st.y + 0.5, st.z, 0xa16207, 12);
       }
 
+      function classifyPreySpecies(typeDef) {
+        if (!typeDef) return "rodent";
+        if (typeDef.aquatic) return "fish";
+        const nm = (typeDef.name || "").toLowerCase();
+        if (nm.includes("rabbit") || nm.includes("hare")) return "rabbit";
+        if (nm.includes("squirrel")) return "squirrel";
+        if (nm.includes("frog") || nm.includes("toad")) return "frog";
+        if (nm.includes("pipit") || nm.includes("bird") || nm.includes("lark")) return "bird";
+        return "rodent";
+      }
+
+      function isValidPreyHabitat(x, z, aquatic, bound, minCampDist = 15.8) {
+        if (Math.abs(x) > bound || Math.abs(z) > bound) return false;
+        if (aquatic) return isWaterAt(x, z) && !isBridgeAt(x, z);
+        if (isWaterAt(x, z) || isMoonpoolWater(x, z)) return false;
+        if (minCampDist > 0) {
+          for (const c of Object.values(CLANS)) {
+            if (Math.hypot(x - c.camp.x, z - c.camp.z) < minCampDist) return false;
+          }
+        }
+        return true;
+      }
+
       function spawnPreyItem(forceClanId = null) {
         const clanIds = Object.keys(CLANS);
         const cid = forceClanId || clanIds[Math.floor(Math.random() * clanIds.length)];
         const clan = CLANS[cid];
         const typeDef = clan.preyTypes[Math.floor(Math.random() * clan.preyTypes.length)];
+        const bound = WORLD_HALF - 8;
 
         let x = 0;
         let z = 0;
         if (typeDef.aquatic) {
-          const ws = pickRandomWaterSpot();
-          x = ws.x;
-          z = ws.z;
+          for (let tries = 0; tries < 14; tries++) {
+            const ws = pickRandomWaterSpot();
+            x = ws.x;
+            z = ws.z;
+            if (
+              isWaterAt(x, z) &&
+              isWaterAt(x + 0.75, z) &&
+              isWaterAt(x - 0.75, z) &&
+              isWaterAt(x, z + 0.75) &&
+              isWaterAt(x, z - 0.75)
+            ) {
+              break;
+            }
+          }
         } else {
-          for (let tries = 0; tries < 15; tries++) {
-            x = clan.quad.sx * (14 + Math.random() * (WORLD_HALF - 22));
-            z = clan.quad.sz * (14 + Math.random() * (WORLD_HALF - 22));
-            if (!isWaterAt(x, z) && Math.hypot(x - clan.camp.x, z - clan.camp.z) > 16) break;
+          let found = false;
+          for (let tries = 0; tries < 28; tries++) {
+            const cx = clan.quad.sx * (16 + Math.random() * Math.max(12, WORLD_HALF - 26));
+            const cz = clan.quad.sz * (16 + Math.random() * Math.max(12, WORLD_HALF - 26));
+            if (!isValidPreyHabitat(cx, cz, false, bound, 17.5)) continue;
+            const col = resolveWorldCollisions(cx, cz, 0.42);
+            if (Math.hypot(col.x - cx, col.z - cz) < 0.04 && isValidPreyHabitat(col.x, col.z, false, bound, 17.0)) {
+              x = col.x;
+              z = col.z;
+              found = true;
+              break;
+            }
+          }
+          if (!found) {
+            const col = resolveWorldCollisions(x || clan.quad.sx * 24, z || clan.quad.sz * 24, 0.42);
+            x = col.x;
+            z = col.z;
           }
         }
 
+        const yaw = Math.random() * Math.PI * 2;
         const mesh = createPreyMesh(typeDef);
         mesh.position.set(x, typeDef.aquatic ? -0.06 : terrainHeight(x, z), z);
+        mesh.rotation.y = yaw;
         dynamicGroup.add(mesh);
 
         game.prey.push({
@@ -14461,8 +14554,22 @@
           clanId: cid,
           x,
           z,
-          yaw: Math.random() * Math.PI * 2,
+          yaw,
+          homeX: x,
+          homeZ: z,
+          targetX: x,
+          targetZ: z,
+          aiState: Math.random() < 0.5 ? "forage" : "wander",
+          stateTimer: 0.9 + Math.random() * 1.8,
           hopTimer: Math.random() * 2,
+          hopPhase: Math.random() * Math.PI * 2,
+          evadeSign: Math.random() < 0.5 ? 1 : -1,
+          evadeCommit: 0,
+          jukeTimer: 0.6 + Math.random() * 0.6,
+          jukeAngle: 0,
+          fleeTail: 0,
+          moveSpeed: 0,
+          frogBurstTimer: 0.35,
           mesh,
         });
       }
@@ -16887,65 +16994,352 @@
         }
       }
 
+      function ensurePreyAiState(pr) {
+        if (pr.aiState !== undefined) return;
+        pr.homeX = pr.x;
+        pr.homeZ = pr.z;
+        pr.targetX = pr.x;
+        pr.targetZ = pr.z;
+        pr.aiState = "forage";
+        pr.stateTimer = 0.8 + Math.random() * 1.4;
+        pr.hopPhase = Math.random() * Math.PI * 2;
+        pr.evadeSign = Math.random() < 0.5 ? 1 : -1;
+        pr.evadeCommit = 0;
+        pr.jukeTimer = 0.65;
+        pr.jukeAngle = 0;
+        pr.fleeTail = 0;
+        pr.moveSpeed = 0;
+        pr.frogBurstTimer = 0.35;
+      }
+
+      function pickSmartPreyWaypoint(pr, species, bound) {
+        const aquatic = !!pr.typeDef.aquatic;
+        // Squirrels naturally forage between nearby trees!
+        if (!aquatic && species === "squirrel" && climbableTrees.length > 0 && Math.random() < 0.7) {
+          let bestTree = null;
+          let bestD = 22;
+          for (let i = 0; i < climbableTrees.length; i++) {
+            const tr = climbableTrees[i];
+            const d = Math.hypot(tr.x - pr.x, tr.z - pr.z);
+            if (d > 2.6 && d < bestD) {
+              bestD = d;
+              bestTree = tr;
+            }
+          }
+          if (bestTree) {
+            const ang = Math.random() * Math.PI * 2;
+            const tx = bestTree.x + Math.cos(ang) * (bestTree.trunkR + 1.15);
+            const tz = bestTree.z + Math.sin(ang) * (bestTree.trunkR + 1.15);
+            const col = resolveWorldCollisions(tx, tz, 0.34);
+            if (isValidPreyHabitat(col.x, col.z, false, bound, 16.0)) {
+              pr.homeX = pr.homeX * 0.65 + col.x * 0.35;
+              pr.homeZ = pr.homeZ * 0.65 + col.z * 0.35;
+              return { x: col.x, z: col.z };
+            }
+          }
+        }
+
+        // Sample reachable habitat waypoints biased gently around home meadow/stream so animals don't drift into map corners
+        const anchorDist = Math.hypot(pr.x - pr.homeX, pr.z - pr.homeZ);
+        if (anchorDist > 26) {
+          pr.homeX = pr.x;
+          pr.homeZ = pr.z;
+        }
+        const baseToHome = Math.atan2(pr.homeX - pr.x, pr.homeZ - pr.z);
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const biasHome = anchorDist > 13 && attempt < 6;
+          const ang = biasHome
+            ? baseToHome + (Math.random() - 0.5) * 1.5
+            : pr.yaw + (Math.random() - 0.5) * 2.4;
+          const dist = 3.5 + Math.random() * (species === "rabbit" ? 7.5 : 5.5);
+          const cx = THREE.MathUtils.clamp(pr.x + Math.sin(ang) * dist, -bound, bound);
+          const cz = THREE.MathUtils.clamp(pr.z + Math.cos(ang) * dist, -bound, bound);
+          if (aquatic) {
+            if (isValidPreyHabitat(cx, cz, true, bound, 0)) return { x: cx, z: cz };
+          } else {
+            const col = resolveWorldCollisions(cx, cz, 0.34);
+            if (Math.hypot(col.x - cx, col.z - cz) < 0.25 && isValidPreyHabitat(col.x, col.z, false, bound, 16.0)) {
+              return { x: col.x, z: col.z };
+            }
+          }
+        }
+        return { x: pr.x, z: pr.z };
+      }
+
+      function steerPreyStep(pr, desiredYaw, speed, dt, bound, isFleeing) {
+        const aquatic = !!pr.typeDef.aquatic;
+        const stepDist = speed * dt;
+        if (stepDist <= 0.0001) return 0;
+
+        pr.evadeCommit = Math.max(0, (pr.evadeCommit || 0) - dt);
+        const s = pr.evadeSign || 1;
+        const offsets =
+          pr.evadeCommit > 0
+            ? [0, 0.42 * s, 0.85 * s, 1.28 * s, -0.42 * s, 1.72 * s, -0.85 * s, 2.18 * s, -1.28 * s, -1.72 * s, 2.65 * s, Math.PI]
+            : [0, 0.42 * s, -0.42 * s, 0.85 * s, -0.85 * s, 1.28 * s, -1.28 * s, 1.72 * s, -1.72 * s, 2.18 * s, -2.18 * s, Math.PI];
+
+        const lookDist = Math.max(0.9, speed * 0.26);
+        const minCamp = isFleeing ? 14.4 : 15.8;
+        let best = null;
+        let bestScore = -Infinity;
+
+        for (let i = 0; i < offsets.length; i++) {
+          const off = offsets[i];
+          const candYaw = desiredYaw + off;
+          const sinA = Math.sin(candYaw);
+          const cosA = Math.cos(candYaw);
+          let nx = THREE.MathUtils.clamp(pr.x + sinA * stepDist, -bound, bound);
+          let nz = THREE.MathUtils.clamp(pr.z + cosA * stepDist, -bound, bound);
+          if (!aquatic) {
+            const col = resolveWorldCollisions(nx, nz, 0.28);
+            nx = col.x;
+            nz = col.z;
+          }
+          if (!isValidPreyHabitat(nx, nz, aquatic, bound, minCamp)) continue;
+          const moved = Math.hypot(nx - pr.x, nz - pr.z);
+          if (moved < stepDist * 0.3) continue;
+
+          // Lookahead probe so prey smoothly curve BEFORE hitting riverbanks, boulders, trees, or map borders
+          let lx = THREE.MathUtils.clamp(pr.x + sinA * lookDist, -bound, bound);
+          let lz = THREE.MathUtils.clamp(pr.z + cosA * lookDist, -bound, bound);
+          let lookClear = isValidPreyHabitat(lx, lz, aquatic, bound, minCamp);
+          if (lookClear && !aquatic) {
+            const lCol = resolveWorldCollisions(lx, lz, 0.28);
+            if (Math.hypot(lCol.x - pr.x, lCol.z - pr.z) < lookDist * 0.65 || !isValidPreyHabitat(lCol.x, lCol.z, false, bound, minCamp)) {
+              lookClear = false;
+            }
+          }
+
+          const yawContinuity = Math.abs(normAngleDiff(candYaw, pr.yaw));
+          const score =
+            (moved / stepDist) * 1.4 +
+            (lookClear ? 0.55 : -0.35) -
+            Math.abs(off) * 0.22 -
+            yawContinuity * 0.12;
+          if (score > bestScore) {
+            bestScore = score;
+            best = { x: nx, z: nz, moved, yaw: candYaw, off };
+            if (i === 0 && lookClear && moved >= stepDist * 0.92) break;
+          }
+        }
+
+        const maxTurnRate = isFleeing ? 14.5 : 7.5;
+        if (best) {
+          if (Math.abs(best.off) > 0.2) {
+            pr.evadeSign = Math.sign(best.off) || s;
+            pr.evadeCommit = 0.75;
+          }
+          const actualHeading = Math.atan2(best.x - pr.x, best.z - pr.z);
+          pr.yaw = turnAngleToward(pr.yaw, actualHeading, maxTurnRate * dt);
+          pr.x = best.x;
+          pr.z = best.z;
+          return best.moved;
+        }
+
+        // Fallback if boxed into a tight pocket: flip evade side and turn smoothly without spinning!
+        pr.evadeSign = -s;
+        pr.evadeCommit = 0.85;
+        pr.yaw = turnAngleToward(pr.yaw, desiredYaw + Math.PI * 0.65 * pr.evadeSign, 5.5 * dt);
+        return 0;
+      }
+
+      function computePreyCoverPull(pr, species, fleeDirX, fleeDirZ) {
+        if (pr.typeDef.aquatic) return { x: 0, z: 0 };
+        let pullX = 0;
+        let pullZ = 0;
+        // Squirrels bolt toward nearest safe tree in the escape half-plane
+        if (species === "squirrel" && climbableTrees.length > 0) {
+          let bestD = 14;
+          for (let i = 0; i < climbableTrees.length; i++) {
+            const tr = climbableTrees[i];
+            const dx = tr.x - pr.x;
+            const dz = tr.z - pr.z;
+            const d = Math.hypot(dx, dz);
+            if (d > 1.6 && d < bestD && (dx * fleeDirX + dz * fleeDirZ) / d > 0.25) {
+              bestD = d;
+              pullX = (dx / d) * 0.38;
+              pullZ = (dz / d) * 0.38;
+            }
+          }
+        } else if ((species === "rabbit" || species === "rodent") && worldInteractables.length > 0) {
+          // Rabbits, mice & voles favor nearby Hollow Logs as cover when fleeing
+          let bestD = 15;
+          for (let i = 0; i < worldInteractables.length; i++) {
+            const it = worldInteractables[i];
+            if (it.kind !== "log") continue;
+            const dx = it.x - pr.x;
+            const dz = it.z - pr.z;
+            const d = Math.hypot(dx, dz);
+            if (d > 1.4 && d < bestD && (dx * fleeDirX + dz * fleeDirZ) / d > 0.2) {
+              bestD = d;
+              pullX = (dx / d) * 0.35;
+              pullZ = (dz / d) * 0.35;
+            }
+          }
+        }
+        return { x: pullX, z: pullZ };
+      }
+
       function updatePrey(dt) {
         const p = game.player;
         const playerStalking = p && keys["shift"];
-        const spookDist = (playerStalking ? 4.6 : 11.5) * (p && p.specialty === "hunter" ? 0.55 : 1.0);
+        const hunterMult = p && p.specialty === "hunter" ? 0.55 : 1.0;
+        const spookDist = (playerStalking ? 4.6 : 11.5) * hunterMult;
+        const alertDist = playerStalking ? spookDist * 1.12 : spookDist * 1.32;
         const bound = WORLD_HALF - 6;
 
         for (let pi = game.prey.length - 1; pi >= 0; pi--) {
           const pr = game.prey[pi];
-          pr.hopTimer -= dt;
-          let fleeX = 0;
-          let fleeZ = 0;
-          if (p && !p.inBurrow && Math.hypot(pr.x - p.x, pr.z - p.z) < spookDist) {
-            fleeX = pr.x - p.x;
-            fleeZ = pr.z - p.z;
+          ensurePreyAiState(pr);
+          const species = classifyPreySpecies(pr.typeDef);
+          pr.stateTimer -= dt;
+          pr.hopTimer = pr.stateTimer;
+
+          // 1. Multi-Predator Perception (Player + Hunting Cats + Wild Predators)
+          let threatVecX = 0;
+          let threatVecZ = 0;
+          let closestThreatDist = Infinity;
+          let alertHeading = null;
+
+          if (p && !p.inBurrow) {
+            const dx = pr.x - p.x;
+            const dz = pr.z - p.z;
+            const dp = Math.hypot(dx, dz);
+            if (dp < spookDist) {
+              const dSafe = Math.max(0.15, dp);
+              const w = 1.6 / dSafe;
+              threatVecX += (dx / dSafe) * w;
+              threatVecZ += (dz / dSafe) * w;
+              closestThreatDist = Math.min(closestThreatDist, dp);
+            } else if (dp < alertDist && !pr.typeDef.aquatic) {
+              alertHeading = Math.atan2(p.x - pr.x, p.z - pr.z);
+            }
           }
-          let fleeing = false;
-          if (fleeX !== 0 || fleeZ !== 0) {
-            fleeing = true;
-            const a = Math.atan2(fleeX, fleeZ) + Math.sin(game.time * 5 + pr.x) * 0.35;
-            pr.yaw = a;
-            let nx = THREE.MathUtils.clamp(pr.x + Math.sin(a) * 8.2 * dt, -bound, bound);
-            let nz = THREE.MathUtils.clamp(pr.z + Math.cos(a) * 8.2 * dt, -bound, bound);
-            if (!pr.typeDef.aquatic) {
-              let col = resolveWorldCollisions(nx, nz, 0.28);
-              if (Math.hypot(col.x - pr.x, col.z - pr.z) < 8.2 * dt * 0.45) {
-                for (const turn of [1.05, -1.05]) {
-                  const altX = THREE.MathUtils.clamp(pr.x + Math.sin(a + turn) * 8.2 * dt, -bound, bound);
-                  const altZ = THREE.MathUtils.clamp(pr.z + Math.cos(a + turn) * 8.2 * dt, -bound, bound);
-                  const altCol = resolveWorldCollisions(altX, altZ, 0.28);
-                  if (Math.hypot(altCol.x - pr.x, altCol.z - pr.z) > Math.hypot(col.x - pr.x, col.z - pr.z)) {
-                    col = altCol;
-                    pr.yaw = a + turn;
-                    break;
-                  }
+
+          const npcSpook = pr.typeDef.aquatic ? 7.2 : 8.2;
+          for (let ni = 0; ni < game.npcs.length; ni++) {
+            const n = game.npcs[ni];
+            if (n.peacefulMob || n.role === "Kit") continue;
+            if (pr.typeDef.aquatic && !n.swimmerMob && n.clanId !== "river") continue;
+            const dx = pr.x - n.x;
+            const dz = pr.z - n.z;
+            const dn = Math.hypot(dx, dz);
+            if (dn < npcSpook) {
+              const dSafe = Math.max(0.2, dn);
+              const w = 1.15 / dSafe;
+              threatVecX += (dx / dSafe) * w;
+              threatVecZ += (dz / dSafe) * w;
+              closestThreatDist = Math.min(closestThreatDist, dn);
+            }
+          }
+
+          let movedDist = 0;
+          const isSpookedNow = threatVecX !== 0 || threatVecZ !== 0;
+          if (isSpookedNow) {
+            pr.aiState = "flee";
+            pr.fleeTail = 0.65;
+            const tLen = Math.hypot(threatVecX, threatVecZ) || 1;
+            const dirX = threatVecX / tLen;
+            const dirZ = threatVecZ / tLen;
+            pr.lastFleeYaw = Math.atan2(dirX, dirZ);
+          } else if (pr.fleeTail > 0) {
+            pr.fleeTail = Math.max(0, pr.fleeTail - dt);
+            pr.aiState = pr.fleeTail > 0 ? "flee" : "forage";
+            if (pr.aiState === "forage") pr.stateTimer = 0.9 + Math.random() * 1.4;
+          } else if (alertHeading !== null && pr.aiState !== "flee") {
+            pr.aiState = "alert";
+          } else if (pr.aiState === "alert") {
+            pr.aiState = "forage";
+            pr.stateTimer = 0.8 + Math.random() * 1.3;
+          }
+
+          const fleeing = pr.aiState === "flee";
+
+          // 2. Execute Behavioral State Machine
+          if (fleeing) {
+            pr.jukeTimer -= dt;
+            if (pr.jukeTimer <= 0) {
+              pr.jukeTimer = 0.55 + Math.random() * 0.55;
+              const jukeMag = species === "rabbit" || species === "squirrel" ? 0.36 : species === "fish" ? 0.22 : 0.28;
+              pr.jukeAngle = (pr.jukeAngle >= 0 ? -1 : 1) * (jukeMag * (0.75 + Math.random() * 0.5));
+            }
+            const baseEscapeYaw = pr.lastFleeYaw !== undefined ? pr.lastFleeYaw : pr.yaw;
+            const cover = computePreyCoverPull(pr, species, Math.sin(baseEscapeYaw), Math.cos(baseEscapeYaw));
+            const combinedYaw = Math.atan2(
+              Math.sin(baseEscapeYaw + pr.jukeAngle) + cover.x,
+              Math.cos(baseEscapeYaw + pr.jukeAngle) + cover.z
+            );
+            const fleeSpeed =
+              species === "bird"
+                ? 9.2
+                : species === "squirrel"
+                  ? 8.8
+                  : species === "fish"
+                    ? 8.8
+                    : species === "rabbit"
+                      ? 8.5
+                      : species === "frog"
+                        ? 7.8
+                        : 8.2;
+            const speedScale = isSpookedNow ? 1.0 : 0.68;
+            movedDist = steerPreyStep(pr, combinedYaw, fleeSpeed * speedScale, dt, bound, true);
+          } else if (pr.aiState === "alert") {
+            // Ear-perk freeze: watch/listen calmly without spinning in circles
+            movedDist = 0;
+            if (alertHeading !== null) {
+              pr.yaw = turnAngleToward(pr.yaw, alertHeading, 5.5 * dt);
+            }
+          } else if (pr.aiState === "forage") {
+            // Calm grazing / nibbling / lily-pad rest — zero spinning!
+            movedDist = 0;
+            if (pr.stateTimer <= 0) {
+              const wp = pickSmartPreyWaypoint(pr, species, bound);
+              pr.targetX = wp.x;
+              pr.targetZ = wp.z;
+              pr.aiState = "wander";
+              pr.stateTimer = 1.8 + Math.random() * 2.6;
+              pr.frogBurstTimer = 0.38;
+            }
+          } else {
+            // "wander": purposeful movement toward chosen foraging waypoint
+            const toTargetX = pr.targetX - pr.x;
+            const toTargetZ = pr.targetZ - pr.z;
+            const distToTarget = Math.hypot(toTargetX, toTargetZ);
+            if (distToTarget < 0.72 || pr.stateTimer <= 0) {
+              pr.aiState = "forage";
+              pr.stateTimer = species === "fish" ? 0.35 + Math.random() * 0.6 : 1.1 + Math.random() * 2.1;
+            } else {
+              let wanderSpeed =
+                species === "squirrel"
+                  ? 3.1
+                  : species === "rabbit"
+                    ? 2.6
+                    : species === "frog"
+                      ? 2.8
+                      : species === "fish"
+                        ? 2.3
+                        : 2.35;
+              // Frogs move in discrete hop bursts with brief rests between leaps
+              if (species === "frog") {
+                pr.frogBurstTimer -= dt;
+                if (pr.frogBurstTimer < -0.38) pr.frogBurstTimer = 0.36;
+                if (pr.frogBurstTimer < 0) wanderSpeed = 0;
+              }
+              if (wanderSpeed > 0) {
+                const wantYaw = Math.atan2(toTargetX, toTargetZ);
+                movedDist = steerPreyStep(pr, wantYaw, wanderSpeed, dt, bound, false);
+                if (movedDist < wanderSpeed * dt * 0.22) {
+                  // Reached obstacle or bank — settle to forage & pick a fresh clear spot next
+                  pr.aiState = "forage";
+                  pr.stateTimer = 0.6 + Math.random() * 1.0;
                 }
               }
-              nx = col.x;
-              nz = col.z;
             }
-            if (pr.typeDef.aquatic === isWaterAt(nx, nz)) {
-              pr.x = nx;
-              pr.z = nz;
-            } else pr.yaw += 1.4;
-          } else if (pr.hopTimer <= 0) {
-            pr.hopTimer = 1.2 + Math.random() * 2.4;
-            pr.yaw += (Math.random() - 0.5) * 2.2;
-          } else {
-            let nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 1.8 * dt, -bound, bound);
-            let nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 1.8 * dt, -bound, bound);
-            if (!pr.typeDef.aquatic) {
-              const col = resolveWorldCollisions(nx, nz, 0.28);
-              nx = col.x;
-              nz = col.z;
-            }
-            if (pr.typeDef.aquatic === isWaterAt(nx, nz)) {
-              pr.x = nx;
-              pr.z = nz;
-            } else pr.yaw += Math.PI * 0.7;
           }
+
+          pr.moveSpeed = dt > 0.0001 ? movedDist / dt : 0;
+
+          // 3. Thorn Trap Snaring Check
           let snared = false;
           for (let si = activeStructures.length - 1; si >= 0; si--) {
             const st = activeStructures[si];
@@ -16966,18 +17360,49 @@
             }
           }
           if (snared) continue;
-          const hopH = fleeing ? Math.abs(Math.sin(game.time * 15 + pr.x)) * 0.24 : Math.abs(Math.sin(game.time * 7 + pr.x)) * 0.08;
-          const y = pr.typeDef.aquatic ? -0.06 : terrainHeight(pr.x, pr.z) + hopH;
-          pr.mesh.position.set(pr.x, y, pr.z);
-          pr.mesh.rotation.y = pr.yaw;
-        }
-      }
 
-      function normAngleDiff(targetA, curA) {
-        let d = targetA - curA;
-        while (d > Math.PI) d -= Math.PI * 2;
-        while (d < -Math.PI) d += Math.PI * 2;
-        return d;
+          // 4. Locomotion-Synced Animation (only hops/flutters when actually moving!)
+          let hopH = 0;
+          let pitchX = 0;
+          let bankZ = 0;
+          if (pr.typeDef.aquatic) {
+            if (pr.moveSpeed > 0.2) {
+              pr.hopPhase += dt * (4 + pr.moveSpeed * 1.4);
+              bankZ = Math.sin(pr.hopPhase) * 0.08;
+            }
+            pr.mesh.position.set(pr.x, -0.06, pr.z);
+          } else {
+            if (pr.moveSpeed > 0.18) {
+              const strideRate = fleeing ? 14.5 : 8.2;
+              pr.hopPhase += dt * strideRate;
+              if (species === "bird" && fleeing) {
+                // Spooked Meadow Pipits flutter into a low escape flight arc
+                hopH = 0.52 + Math.sin(pr.hopPhase * 1.4) * 0.18;
+                bankZ = Math.sin(pr.hopPhase) * 0.16;
+                pitchX = -0.14;
+              } else if (species === "frog") {
+                const sVal = Math.abs(Math.sin(pr.hopPhase));
+                hopH = sVal * (fleeing ? 0.34 : 0.22);
+                pitchX = -Math.cos(pr.hopPhase) * 0.22;
+              } else if (species === "rabbit" || species === "squirrel") {
+                const sVal = Math.abs(Math.sin(pr.hopPhase));
+                hopH = sVal * (fleeing ? 0.26 : 0.13);
+                pitchX = -Math.cos(pr.hopPhase) * (fleeing ? 0.18 : 0.1);
+              } else {
+                // Mice & voles scurry close to the turf
+                hopH = Math.abs(Math.sin(pr.hopPhase * 1.3)) * (fleeing ? 0.09 : 0.04);
+              }
+            } else if (pr.aiState === "forage") {
+              // Gentle grazing nibble when stationary (never hopping in place!)
+              pitchX = Math.max(0, Math.sin(game.time * 5.5 + pr.homeX)) * 0.12;
+            } else if (pr.aiState === "alert") {
+              // Upright vigilant posture
+              pitchX = -0.14;
+            }
+            pr.mesh.position.set(pr.x, terrainHeight(pr.x, pr.z) + hopH, pr.z);
+          }
+          pr.mesh.rotation.set(pitchX, pr.yaw, bankZ);
+        }
       }
 
       function sanitizeCampAndWorldTarget(tx, tz, clanId = null, keepInsideCampId = null) {
@@ -17189,7 +17614,8 @@
 
         let stepLen = 0;
         if (chosen && chosen.moved > 0.0005) {
-          npc.yaw = chosen.yaw;
+          const actualYaw = Math.atan2(chosen.x - npc.x, chosen.z - npc.z);
+          npc.yaw = turnAngleToward(npc.yaw, actualYaw, 11.5 * dt);
           stepLen = chosen.moved;
           npc.x = chosen.x;
           npc.z = chosen.z;
@@ -18337,9 +18763,18 @@
 
       let rnListenersBound = false;
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-11 08:21";
+        const CURRENT_VERSION = "2026-12-11 08:29";
         const STORAGE_KEY = "yamper:warrior-clans:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-11 08:29",
+            title: "Smart Small-Animal & Prey AI (Anti-Spin Steering, Multi-Predator Evasion & Species Behaviors)",
+            items: [
+              "Eliminated prey & small-animal spinning in place: replaced unscaled shoreline/obstacle yaw jumps with 12-feeler lookahead terrain/water/obstacle steering, collision-safe habitat spawning, and bounded smooth angular turn rates.",
+              "Added 4-state small-animal behavior (Forage, Wander, Ear-Perk Alert, and Flee): animals graze calmly on the turf without bouncing or spinning, detect both players (respecting Shift stalking & Master Hunter stealth) and hunting NPC cats/wild predators, and seek cover (Squirrels dart toward trees, Rabbits/Mice favor Hollow Logs, Meadow Pipits flutter aloft, Frogs leap in discrete bursts, and Silver Trout steer along river channels).",
+              "Upgraded ambient songbirds, beetles, butterflies, and dragonflies to cusp-free flight/foraging paths with perch-and-peck pauses and player flush reactions across Stylized, Pixel, and Realistic styles (verified by 72 headless tests).",
+            ],
+          },
           {
             version: "2026-12-11 08:21",
             title: "3D Cat Anatomy Customization: Ears, Legs, Body Build & Length, Snout, Tail Shapes & Fangs",
@@ -20057,6 +20492,194 @@
                   else localStorage.setItem(SAVES_STORAGE_KEY, origSavesRaw);
                   headlessBypassSaves = true;
                 }
+              },
+            },
+            {
+              name: "prey_and_small_animal_smart_ai_no_spinning",
+              fn: () => {
+                bootGame({ clanId: "thunder", specialty: "fighter", premadeMap: "fourtrees_classic", size: "small", isolated: true });
+                const p = game.player;
+                const dt = 0.05;
+
+                // 1. Shoreline / Riverbank Anti-Spin & Evasion: push a Moor Rabbit straight toward river water
+                const riverZ = 22;
+                const rxCenter = riverCenterX(riverZ);
+                let bankX = rxCenter + 3.0;
+                while (bankX < WORLD_HALF - 15 && (isWaterAt(bankX, riverZ) || isBridgeAt(bankX, riverZ))) {
+                  bankX += 0.6;
+                }
+                const bankCol = resolveWorldCollisions(bankX + 0.8, riverZ, 0.42);
+                bankX = bankCol.x;
+                const bankZ = bankCol.z;
+
+                game.prey.length = 0;
+                spawnPreyItem("wind");
+                const rabbit = game.prey[0];
+                rabbit.typeDef = { name: "Moor Rabbit", color: 0xb89f82, scale: 1.2, aquatic: false };
+                rabbit.x = bankX;
+                rabbit.z = bankZ;
+                rabbit.homeX = bankX;
+                rabbit.homeZ = bankZ;
+                rabbit.yaw = -Math.PI / 2; // facing directly toward the river!
+
+                // Place upright cat behind rabbit so naive flee vector points straight into the river
+                p.x = bankX + 3.6;
+                p.z = bankZ;
+
+                let maxYawStep = 0;
+                const startX = rabbit.x;
+                const startZ = rabbit.z;
+                for (let step = 0; step < 50; step++) {
+                  const prevYaw = rabbit.yaw;
+                  stepHeadlessSim(dt, 1);
+                  const dyaw = Math.abs(normAngleDiff(rabbit.yaw, prevYaw));
+                  if (dyaw > maxYawStep) maxYawStep = dyaw;
+                  assert(!isWaterAt(rabbit.x, rabbit.z), "Fleeing rabbit never enters deep water");
+                }
+                const shorelineTravel = Math.hypot(rabbit.x - startX, rabbit.z - startZ);
+                assert(
+                  maxYawStep <= 14.5 * dt + 0.03,
+                  `Fleeing rabbit at riverbank turns smoothly with zero spinning spikes (max Δyaw=${maxYawStep.toFixed(3)} rad/frame)`
+                );
+                assert(
+                  shorelineTravel > 6.0,
+                  `Rabbit smartly skirts along the riverbank (${shorelineTravel.toFixed(2)}u) instead of freezing & spinning at water's edge`
+                );
+
+                // 2. Idle Foraging (Zero Spin / Zero Hop-in-Place) & Tree Obstacle Avoidance
+                p.x = 95;
+                p.z = 95;
+                const tree = climbableTrees[0];
+                assert(!!tree, "Tree obstacle exists for prey steering test");
+                const nearTreeCol = resolveWorldCollisions(tree.x, tree.z - (tree.trunkR + 0.65), 0.35);
+                rabbit.x = nearTreeCol.x;
+                rabbit.z = nearTreeCol.z;
+                rabbit.homeX = tree.x;
+                rabbit.homeZ = tree.z + 5.0;
+                rabbit.aiState = "forage";
+                rabbit.stateTimer = 0.25;
+                rabbit.fleeTail = 0;
+                rabbit.yaw = 0; // pointing straight into the tree trunk!
+
+                const yawBeforeForage = rabbit.yaw;
+                stepHeadlessSim(dt, 3);
+                assert(
+                  rabbit.aiState === "forage" &&
+                    rabbit.moveSpeed === 0 &&
+                    Math.abs(normAngleDiff(rabbit.yaw, yawBeforeForage)) < 0.0001 &&
+                    Math.abs(rabbit.mesh.position.y - terrainHeight(rabbit.x, rabbit.z)) < 0.001,
+                  "Grazing rabbit stands calmly on turf without spinning or bouncing in place"
+                );
+
+                // Let forage finish & transition into wander straight toward the tree trunk across to homeZ
+                rabbit.targetX = tree.x;
+                rabbit.targetZ = tree.z + 5.5;
+                rabbit.aiState = "wander";
+                rabbit.stateTimer = 3.0;
+                let maxWanderYawStep = 0;
+                const wStartX = rabbit.x;
+                const wStartZ = rabbit.z;
+                for (let step = 0; step < 40; step++) {
+                  const prevYaw = rabbit.yaw;
+                  stepHeadlessSim(dt, 1);
+                  const dyaw = Math.abs(normAngleDiff(rabbit.yaw, prevYaw));
+                  if (dyaw > maxWanderYawStep) maxWanderYawStep = dyaw;
+                }
+                assert(
+                  maxWanderYawStep <= 7.5 * dt + 0.03 && Math.hypot(rabbit.x - wStartX, rabbit.z - wStartZ) > 1.5,
+                  `Wandering rabbit steers smoothly around tree trunk (max Δyaw=${maxWanderYawStep.toFixed(3)}) without getting pinned`
+                );
+
+                // 3. Alert Ear-Perk Ring, NPC Predator Evasion, Fluttering Birds & Smooth Trout Swimming
+                const openSpot = findOpenDrySpot(-32, -32);
+                rabbit.x = openSpot.x;
+                rabbit.z = openSpot.z;
+                rabbit.aiState = "forage";
+                rabbit.stateTimer = 2.0;
+                rabbit.fleeTail = 0;
+                p.x = openSpot.x + 13.0; // inside alertDist (11.5 * 1.32 = 15.18) but outside spookDist (11.5)
+                p.z = openSpot.z;
+                stepHeadlessSim(dt, 4);
+                assert(
+                  rabbit.aiState === "alert" && rabbit.moveSpeed === 0,
+                  "Rabbit enters vigilant ear-perk 'alert' freeze when sound is detected in outer awareness ring"
+                );
+
+                // Move player far away, spawn a wild Red Fox near the rabbit -> rabbit must flee from NPC predator too!
+                p.x = 95;
+                p.z = 95;
+                const fox = spawnWildMob("fox", openSpot.x - 3.2, openSpot.z, null);
+                fox.stateTimer = 99;
+                fox.targetX = fox.x;
+                fox.targetZ = fox.z;
+                stepHeadlessSim(dt, 14);
+                assert(
+                  Math.hypot(rabbit.x - fox.x, rabbit.z - fox.z) > 6.0,
+                  "Rabbit detects and flees from nearby wild predators & hunting NPC cats"
+                );
+                isolateArena(false);
+
+                // Spooked Meadow Pipit flutters above ground, and aquatic Silver Trout swims smoothly without spinning
+                game.prey.length = 0;
+                spawnPreyItem("wind");
+                const pipit = game.prey[0];
+                pipit.typeDef = { name: "Meadow Pipit", color: 0x8d7b68, scale: 0.85, aquatic: false };
+                pipit.x = openSpot.x;
+                pipit.z = openSpot.z;
+                p.x = openSpot.x + 3.0;
+                p.z = openSpot.z;
+                stepHeadlessSim(dt, 8);
+                assert(
+                  pipit.mesh.position.y > terrainHeight(pipit.x, pipit.z) + 0.22,
+                  "Spooked Meadow Pipit flutters upward into a low flight escape arc"
+                );
+
+                p.x = 95;
+                p.z = 95;
+                spawnPreyItem("river");
+                const trout = game.prey[game.prey.length - 1];
+                trout.typeDef = { name: "Silver Trout", color: 0x7dd3fc, scale: 1.1, aquatic: true };
+                const ws = pickRandomWaterSpot();
+                trout.x = ws.x;
+                trout.z = ws.z;
+                trout.aiState = "wander";
+                trout.targetX = ws.x + 6;
+                trout.targetZ = ws.z + 6;
+                trout.stateTimer = 2.5;
+                let maxTroutYawStep = 0;
+                for (let step = 0; step < 30; step++) {
+                  const prevYaw = trout.yaw;
+                  stepHeadlessSim(dt, 1);
+                  maxTroutYawStep = Math.max(maxTroutYawStep, Math.abs(normAngleDiff(trout.yaw, prevYaw)));
+                  assert(isWaterAt(trout.x, trout.z), "Silver Trout stays inside river/lake water channel");
+                }
+                assert(maxTroutYawStep <= 14.5 * dt + 0.03, "Silver Trout swims and turns smoothly at riverbanks without spinning");
+
+                // 4. Ambient Small Critters (songbirds, beetles, butterflies, dragonflies) turn smoothly with zero cusp flips
+                activeTheme.updateEnvironmentFrame(dt, game.time);
+                const sampleCritter = {
+                  type: "bird",
+                  g: new THREE.Group(),
+                  wL: new THREE.Group(),
+                  wR: new THREE.Group(),
+                  homeX: openSpot.x,
+                  homeZ: openSpot.z,
+                  yBase: 0.2,
+                  phase: 0,
+                  speed: 1.4,
+                  radius: 5.5,
+                };
+                stepAmbientCritter(sampleCritter, dt, terrainHeight, activeThemeId);
+                let maxCritterYawStep = 0;
+                for (let step = 0; step < 90; step++) {
+                  const prevCy = sampleCritter.g.rotation.y;
+                  stepAmbientCritter(sampleCritter, dt, terrainHeight, activeThemeId);
+                  maxCritterYawStep = Math.max(maxCritterYawStep, Math.abs(normAngleDiff(sampleCritter.g.rotation.y, prevCy)));
+                }
+                assert(
+                  maxCritterYawStep <= 7.5 * dt + 0.03,
+                  `Ambient birds & small critters follow cusp-free paths with smooth yaw turning (max Δyaw=${maxCritterYawStep.toFixed(3)})`
+                );
               },
             },
           ];

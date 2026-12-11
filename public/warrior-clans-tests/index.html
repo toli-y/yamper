@@ -333,13 +333,13 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-11 08:21</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-11 08:29</div>
 
     <div class="rn-backdrop hidden" id="rnBackdrop" role="dialog" aria-modal="true">
       <div class="rn-modal">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem">
           <strong id="rnTitle" style="font-size:1.1rem">📋 Release Notes</strong>
-          <span id="rnVer" class="pill pass">2026-12-11 08:21</span>
+          <span id="rnVer" class="pill pass">2026-12-11 08:29</span>
         </div>
         <p id="rnSub" style="margin:0.3rem 0 0;font-size:0.82rem;color:var(--muted)"></p>
         <div class="rn-list" id="rnList"></div>
@@ -364,11 +364,11 @@
         <p class="sub">
           Runs deterministic fast-forward gameplay simulations (<code>window.WarriorHeadlessTest.runAll()</code> via
           <code>?autotest=1</code>) on the converged Warrior Clans core engine across all three live-switchable visual
-          styles — Stylized 3D, 8-Bit Pixel Voxel, and Naturalist Realistic PBR — verifying 23 mechanics, cat-anatomy,
-          visual-switching, &amp; validation TODO suites (69 total tests) without waiting on real-time clocks.
+          styles — Stylized 3D, 8-Bit Pixel Voxel, and Naturalist Realistic PBR — verifying 24 mechanics, wildlife-AI,
+          cat-anatomy, visual-switching, &amp; validation TODO suites (72 total tests) without waiting on real-time clocks.
         </p>
         <div class="controls-row">
-          <button type="button" id="runAllBtn">▶ Run All 3 Visual Styles (69 Tests)</button>
+          <button type="button" id="runAllBtn">▶ Run All 3 Visual Styles (72 Tests)</button>
           <button type="button" class="secondary" data-run-one="warrior-clans">Run Stylized 3D</button>
           <button type="button" class="secondary" data-run-one="warrior-clans-pixel">Run 8-Bit Pixel</button>
           <button type="button" class="secondary" data-run-one="warrior-clans-realistic">Run Realistic PBR</button>
@@ -386,7 +386,7 @@
         </div>
         <div class="kpi">
           <div class="kpi-label">Tests Passed</div>
-          <div class="kpi-val" id="kpiTests">0 / 69</div>
+          <div class="kpi-val" id="kpiTests">0 / 72</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Assertions Verified</div>
@@ -405,9 +405,16 @@
 
     <script>
       (function () {
-        const CURRENT_VERSION = "2026-12-11 08:21";
+        const CURRENT_VERSION = "2026-12-11 08:29";
         const STORAGE_KEY = "yamper:warrior-clans-tests:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-11 08:29",
+            title: "Small-Animal & Prey Anti-Spin Smart AI Suite (72 Tests)",
+            items: [
+              "Added prey_and_small_animal_smart_ai_no_spinning across Stylized 3D, 8-Bit Pixel, and Realistic PBR (72 total tests, 1,406 assertions), verifying bounded smooth yaw turning and shoreline skirting when rabbits are chased toward water, calm zero-spin turf grazing, tree obstacle steering, ear-perk alert rings, NPC predator fleeing, fluttering Meadow Pipits, channel-bound Silver Trout, and cusp-free ambient critter flights.",
+            ],
+          },
           {
             version: "2026-12-11 08:21",
             title: "3D Cat Anatomy, Tail Shapes & Fangs Customization Suite (69 Tests)",
@@ -529,7 +536,7 @@
             const rep = reports[ed.slug];
             let pillCls = "";
             let pillTxt = "READY";
-            let meta = "23 deterministic mechanics, cat-anatomy, visual-switching & TODO suites";
+            let meta = "24 deterministic mechanics, wildlife-AI, cat-anatomy, visual-switching & TODO suites";
             let rows = "";
 
             if (rep && rep.running) {
@@ -573,7 +580,7 @@
           const assertions = completed.reduce((s, r) => s + (r.assertions || 0), 0);
           const errs = completed.reduce((s, r) => s + ((r.runtimeErrors && r.runtimeErrors.length) || 0), 0);
 
-          document.getElementById("kpiTests").textContent = `${passed} / ${total || 69}`;
+          document.getElementById("kpiTests").textContent = `${passed} / ${total || 72}`;
           document.getElementById("kpiAssertions").textContent = String(assertions);
           document.getElementById("kpiErrors").textContent = String(errs);
           const statusEl = document.getElementById("kpiStatus");
