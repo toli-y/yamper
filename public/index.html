@@ -366,7 +366,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 10:32</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 16:56</div>
     <main>
       <header>
         <div class="eyebrow">Three.js Arcade</div>
@@ -376,7 +376,7 @@
         </p>
         <div class="header-meta">
           <p class="byline">Made by <strong>Rama Yevtushenko</strong></p>
-          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-10 10:32</button>
+          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-10 16:56</button>
           <a class="rn-chip" href="gameplay_ideas.html" style="text-decoration:none">💡 Warrior Clans: 10 Gameplay Ideas</a>
           <a class="rn-chip" href="warrior-clans-tests/index.html" style="text-decoration:none">🧪 Warrior Clans: Headless Tests</a>
         </div>
@@ -434,7 +434,7 @@
         <article class="card">
           <div>
             <h2>Warrior Clans · Headless Tests</h2>
-            <p>Deterministic headless simulation runner verifying 16 mechanics &amp; gameplay suites (48 tests) across Standard, Pixel, and Realistic Editions.</p>
+            <p>Deterministic headless simulation runner verifying 18 mechanics &amp; gameplay suites (54 tests) across Standard, Pixel, and Realistic Editions.</p>
           </div>
           <a class="play-link" href="warrior-clans-tests/index.html">Run Suite <span aria-hidden="true">→</span></a>
         </article>
@@ -458,9 +458,17 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-10 10:32";
+        const CURRENT_VERSION = "2026-12-10 16:56";
         const STORAGE_KEY = "yamper:hub:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-10 16:56",
+            title: "Warrior Clans · 5-Slot Save/Load, Permadeath & Smarter Camp-Gate AI",
+            items: [
+              "Added 2-button Starting Screen (New Game & Load Game) with up to 5 persistent saved games (auto-save + manual Save & Menu + Delete), 5-save slot limit Warning (YES/NO), and permadeath auto-delete returning to the Starting Screen.",
+              "Upgraded AI camp-gate routing, 8-whisker obstacle avoidance, open-gate horseshoe camp den layouts, and smooth pocket-free camp walls across all 3 editions (verified by 54 headless tests).",
+            ],
+          },
           {
             version: "2026-12-10 10:32",
             title: "Warrior Clans · Headless Mechanics & Gameplay Test Suite",

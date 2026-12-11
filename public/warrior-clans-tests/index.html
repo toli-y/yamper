@@ -333,7 +333,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 10:32</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 16:56</div>
 
     <div class="rn-backdrop hidden" id="rnBackdrop" role="dialog" aria-modal="true">
       <div class="rn-modal">
@@ -364,10 +364,10 @@
         <p class="sub">
           Runs deterministic fast-forward gameplay simulations (<code>window.WarriorHeadlessTest.runAll()</code> via
           <code>?autotest=1</code>) across all three editions — Stylized Standard, 8-Bit Pixel Voxel, and Naturalist
-          Realistic PBR — verifying 16 core mechanics suites (48 total tests) without waiting on real-time clocks.
+          Realistic PBR — verifying 18 core mechanics suites (54 total tests) without waiting on real-time clocks.
         </p>
         <div class="controls-row">
-          <button type="button" id="runAllBtn">▶ Run All 3 Editions (48 Tests)</button>
+          <button type="button" id="runAllBtn">▶ Run All 3 Editions (54 Tests)</button>
           <button type="button" class="secondary" data-run-one="warrior-clans">Run Standard</button>
           <button type="button" class="secondary" data-run-one="warrior-clans-pixel">Run Pixel Edition</button>
           <button type="button" class="secondary" data-run-one="warrior-clans-realistic">Run Realistic PBR</button>
@@ -385,7 +385,7 @@
         </div>
         <div class="kpi">
           <div class="kpi-label">Tests Passed</div>
-          <div class="kpi-val" id="kpiTests">0 / 48</div>
+          <div class="kpi-val" id="kpiTests">0 / 54</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Assertions Verified</div>
@@ -404,9 +404,16 @@
 
     <script>
       (function () {
-        const CURRENT_VERSION = "2026-12-10 10:32";
+        const CURRENT_VERSION = "2026-12-10 16:56";
         const STORAGE_KEY = "yamper:warrior-clans-tests:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-10 16:56",
+            title: "5-Slot Save/Load/Permadeath & Camp-Gate AI Suites (54 Tests)",
+            items: [
+              "Added save_load_5_slots_warning_and_permadeath and smart_camp_wall_and_gate_navigation across all 3 editions (54 total tests), verifying 2-button Starting Screen, 5-slot persistence, exact 5-save WARNING dialog (YES/NO), slot deletion, full state & fieldcraft restoration, permadeath auto-delete, and camp-gate AI pathfinding.",
+            ],
+          },
           {
             version: "2026-12-10 10:32",
             title: "Headless Mechanics & Gameplay Test Suite Launch",
@@ -500,7 +507,7 @@
             const rep = reports[ed.slug];
             let pillCls = "";
             let pillTxt = "READY";
-            let meta = "16 deterministic mechanics & simulation tests";
+            let meta = "18 deterministic mechanics & simulation tests";
             let rows = "";
 
             if (rep && rep.running) {
@@ -544,7 +551,7 @@
           const assertions = completed.reduce((s, r) => s + (r.assertions || 0), 0);
           const errs = completed.reduce((s, r) => s + ((r.runtimeErrors && r.runtimeErrors.length) || 0), 0);
 
-          document.getElementById("kpiTests").textContent = `${passed} / ${total || 48}`;
+          document.getElementById("kpiTests").textContent = `${passed} / ${total || 54}`;
           document.getElementById("kpiAssertions").textContent = String(assertions);
           document.getElementById("kpiErrors").textContent = String(errs);
           const statusEl = document.getElementById("kpiStatus");

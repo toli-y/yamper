@@ -1009,7 +1009,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 10:32</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-10 16:56</div>
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
       <button type="button" id="skyLightingBtn" class="sky-btn" title="Change natural sky lighting">
@@ -1028,13 +1028,41 @@
         <div class="start-header">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
             <div class="edition-tag">Naturalist PBR · Atmospheric Sky Edition</div>
-            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-10 10:32</button>
+            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-10 16:56</button>
           </div>
           <h1>Warrior Clans · Realistic</h1>
           <p>
             Sculpted feline anatomy with velvet fur sheen, procedural bark &amp; turf textures, swaying grass meadows, reflective rivers, and atmospheric sky light.
           </p>
         </div>
+
+        <div id="startHomeView" style="display:flex;flex-direction:column;gap:0.85rem;padding:0.4rem 0">
+          <div id="deathNoticeBanner" class="hidden" style="padding:0.75rem 0.9rem;border-radius:10px;background:rgba(239,68,68,0.16);border:1px solid rgba(248,113,113,0.45);color:#fecaca;font-size:0.82rem;line-height:1.45"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:0.55rem 0.85rem;border-radius:10px;background:rgba(12,17,24,0.72);border:1px solid rgba(226,232,240,0.18);font-size:0.8rem;color:#cbd5e1">
+            <span>💾 Saved Clan Chronicles</span>
+            <span><b id="homeSaveCount" style="color:#fcd34d">0</b> / 5 Slots Used</span>
+          </div>
+          <button type="button" id="btnMenuNewGame" class="btn btn-primary" style="padding:0.95rem 1.2rem;font-size:1.02rem">
+            ✨ New Game
+          </button>
+          <button type="button" id="btnMenuLoadGame" class="btn" style="padding:0.9rem 1.2rem;font-size:0.98rem;background:rgba(15,23,42,0.84);border:1px solid rgba(252,211,77,0.38);color:#fef3c7;font-weight:700">
+            📂 Load Game
+          </button>
+        </div>
+
+        <div id="loadGameView" class="hidden" style="display:flex;flex-direction:column;gap:0.75rem">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
+            <span style="font-size:0.9rem;font-weight:700;color:#f8fafc">📂 Saved Games (<span id="loadViewCount">0</span> / 5)</span>
+            <button type="button" id="btnBackFromLoad" class="chip">← Back</button>
+          </div>
+          <div id="savedGamesList" style="display:flex;flex-direction:column;gap:0.6rem;max-height:52vh;overflow-y:auto;padding-right:0.2rem"></div>
+        </div>
+
+        <div id="newGameCreatorView" class="hidden">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.75rem">
+            <button type="button" id="btnBackFromCreator" class="chip">← Back to Menu</button>
+            <span id="creatorSavePill" style="font-size:0.72rem;font-weight:700;padding:0.22rem 0.6rem;border-radius:999px;background:rgba(34,197,94,0.16);border:1px solid rgba(74,222,128,0.4);color:#86efac">💾 New Save Slot</span>
+          </div>
 
         <div class="field-group">
           <div class="field-label">
@@ -1153,6 +1181,20 @@
         </div>
 
         <button type="button" id="startGameBtn" class="btn btn-primary">Enter the Wilderness →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="saveLimitWarningOverlay" class="overlay hidden" role="alertdialog" aria-modal="true" style="z-index:9400">
+      <div class="modal-card" style="max-width:500px;border:1px solid rgba(248,113,113,0.65)">
+        <h2 id="warnSaveLimitTitle" style="color:#f87171;letter-spacing:0.06em;margin:0 0 0.65rem">WARNING</h2>
+        <p id="warnSaveLimitBody" style="color:#f8fafc;font-weight:700;line-height:1.55;margin:0 0 1.45rem">
+          YOU ALREADY HAVE 5 SAVED GAMES, IF YOU MAKE THIS GAME YOU WILL NOT BE ABLE TO SAVE THIS GAME, DO YOU WISH TO CONTINUE?
+        </p>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1.5rem">
+          <button type="button" id="warnSaveLimitYesBtn" class="btn" style="min-width:110px;width:auto;background:rgba(239,68,68,0.22);border:1px solid #f87171;color:#fecaca;font-weight:800">YES</button>
+          <button type="button" id="warnSaveLimitNoBtn" class="btn btn-primary" style="min-width:110px;width:auto;margin:0;font-weight:800">NO</button>
+        </div>
       </div>
     </div>
 
@@ -1219,6 +1261,10 @@
             <span>Perk: <b id="hudPerkShort" style="color:#fde68a">50% Double Prey</b></span>
           </div>
           <div id="hudNextUnlock" style="font-size:0.6rem; color:#e2e8f0; margin-top:0.16rem">Next Lv.2: Battle Yowl [X]</div>
+          <div style="display:flex;gap:0.35rem;margin-top:0.38rem">
+            <button type="button" id="hudSaveGameBtn" class="chip" style="flex:1;justify-content:center;font-weight:700">💾 Save</button>
+            <button type="button" id="hudMainMenuBtn" class="chip" style="flex:1;justify-content:center">🏠 Menu</button>
+          </div>
         </div>
       </div>
 
@@ -1303,7 +1349,7 @@
       <div class="rn-modal">
         <div class="rn-head">
           <h2 id="rnTitle">📋 Release Notes</h2>
-          <span class="rn-ver" id="rnCurrentVer">2026-12-10 10:32</span>
+          <span class="rn-ver" id="rnCurrentVer">2026-12-10 16:56</span>
         </div>
         <p class="rn-sub" id="rnSub"></p>
         <div class="rn-list" id="rnList"></div>
@@ -4150,8 +4196,12 @@
           const grp = new THREE.Group();
           grp.position.set(cx, cy, cz);
           const entranceAngle = Math.atan2(-cz, -cx);
+          const campPt = (angOff, rad) => ({
+            x: Math.cos(entranceAngle + angOff) * rad,
+            z: Math.sin(entranceAngle + angOff) * rad,
+          });
 
-          // Interlocking bramble & boulder camp perimeter wall
+          // Interlocking bramble & boulder camp perimeter wall + dense smooth collider ring (zero V-pocket snagging)
           for (let i = 0; i < 28; i++) {
             const a = (i / 28) * Math.PI * 2;
             const diff = Math.atan2(Math.sin(a - entranceAngle), Math.cos(a - entranceAngle));
@@ -4170,7 +4220,18 @@
               baseStone.position.set(bx * 0.92, 0.28, bz * 0.92);
               grp.add(baseStone);
             }
-            worldObstacles.push({ kind: "circle", x: cx + bx, z: cz + bz, r: 1.32, topY: 1.85 });
+          }
+          for (let i = 0; i < 56; i++) {
+            const a = (i / 56) * Math.PI * 2;
+            const diff = Math.atan2(Math.sin(a - entranceAngle), Math.cos(a - entranceAngle));
+            if (Math.abs(diff) < 0.47) continue;
+            worldObstacles.push({
+              kind: "circle",
+              x: cx + Math.cos(a) * 13.8,
+              z: cz + Math.sin(a) * 13.8,
+              r: 1.28,
+              topY: 1.85,
+            });
           }
 
           // =================================================================
@@ -4251,7 +4312,7 @@
           // FRESH-KILL PLINTH (Fern-lined Timber Tray + Fish/Prey/Bone Props)
           // & SHARING-TONGUES CLEARING STONES
           // =================================================================
-          const pileLocal = { x: 2.2, z: 1.8 };
+          const pileLocal = campPt(Math.PI * 0.65, 2.5);
           const trayBase = new THREE.Mesh(SHARED_3D.cyl, mossPadMat);
           trayBase.scale.set(2.05, 0.16, 2.05);
           trayBase.position.set(pileLocal.x, 0.08, pileLocal.z);
@@ -4318,10 +4379,10 @@
           }
 
           // =================================================================
-          // 5 DETAILED SOLID DENS
+          // 5 DETAILED SOLID DENS (Open-gate horseshoe layout around camp clearing)
           // =================================================================
           // 1. Apprentice Den (Moss-woven dome with green moss bedding)
-          const appLocal = { x: -6.2, z: 5.2 };
+          const appLocal = campPt(1.18, 8.2);
           const appDen = new THREE.Mesh(SHARED_3D.dome, mossPadMat);
           appDen.scale.setScalar(2.35);
           appDen.position.set(appLocal.x, 0, appLocal.z);
@@ -4331,7 +4392,7 @@
           worldObstacles.push({ kind: "circle", x: cx + appLocal.x, z: cz + appLocal.z, r: 1.95, topY: 2.2, jumpTop: true });
 
           // 2. Warriors Den (Interwoven bramble-rib dome with warm moss & straw bedding)
-          const warLocal = { x: 6.2, z: -5.0 };
+          const warLocal = campPt(-1.18, 8.2);
           const warDen = new THREE.Mesh(SHARED_3D.dome, brambleMat);
           warDen.scale.setScalar(2.85);
           warDen.position.set(warLocal.x, 0, warLocal.z);
@@ -4340,8 +4401,9 @@
           decorateDetailedDen(grp, warLocal.x, warLocal.z, 2.85, mossPadMat, false);
           worldObstacles.push({ kind: "circle", x: cx + warLocal.x, z: cz + warLocal.z, r: 2.4, topY: 2.5, jumpTop: true });
 
-          // 3. Leader's Multi-Tier Highrock + Protruding Calling Ledge (jumpTop: true)
-          const leadLocal = { x: -5.8, z: -5.8 };
+          // 3. Leader's Multi-Tier Highrock + Protruding Calling Ledge opposite the entrance gate
+          const leadLocal = campPt(Math.PI, 8.1);
+          const callFace = Math.atan2(-leadLocal.x, -leadLocal.z);
           const highrock = new THREE.Mesh(SHARED_3D.ico2, stoneMat);
           highrock.position.set(leadLocal.x, 1.35, leadLocal.z);
           highrock.scale.set(3.48, 2.8, 3.24);
@@ -4349,22 +4411,23 @@
           highrock.receiveShadow = true;
           grp.add(highrock);
 
+          const stepX = leadLocal.x + Math.sin(callFace + 0.65) * 2.35;
+          const stepZ = leadLocal.z + Math.cos(callFace + 0.65) * 2.35;
           const midStep = new THREE.Mesh(SHARED_3D.ico1, mossStoneMat);
           midStep.scale.set(1.65, 0.85, 1.45);
-          midStep.position.set(leadLocal.x + 2.35, 0.72, leadLocal.z + 0.55);
+          midStep.position.set(stepX, 0.72, stepZ);
           midStep.castShadow = true;
           grp.add(midStep);
           worldObstacles.push({
             kind: "circle",
-            x: cx + leadLocal.x + 2.35,
-            z: cz + leadLocal.z + 0.55,
+            x: cx + stepX,
+            z: cz + stepZ,
             r: 1.45,
             topY: 1.35,
             jumpTop: true,
           });
 
           // Protruding flat Calling Ledge cantilevered toward camp center!
-          const callFace = Math.atan2(-leadLocal.x, -leadLocal.z);
           const ledgeX = leadLocal.x + Math.sin(callFace) * 1.95;
           const ledgeZ = leadLocal.z + Math.cos(callFace) * 1.95;
           const callingLedge = new THREE.Mesh(SHARED_3D.ico1, stoneMat);
@@ -4383,7 +4446,7 @@
           worldObstacles.push({ kind: "circle", x: cx + leadLocal.x, z: cz + leadLocal.z, r: 2.55, topY: 2.75, jumpTop: true });
 
           // 4. Medicine Cat Den + Outdoor Herb-Drying Rack & Carved Stone Mortar
-          const medLocal = { x: 6.4, z: 5.4 };
+          const medLocal = campPt(2.16, 8.2);
           const medDen = new THREE.Mesh(SHARED_3D.dome, medDomeMat);
           medDen.scale.setScalar(2.25);
           medDen.position.set(medLocal.x, 0, medLocal.z);
@@ -4392,9 +4455,10 @@
           decorateDetailedDen(grp, medLocal.x, medLocal.z, 2.25, mossPadMat, false);
 
           // Outdoor A-Frame Herb-Drying Rack with 4 colorful hanging herb bundles
+          const medFace = Math.atan2(-medLocal.x, -medLocal.z);
           const rackGrp = new THREE.Group();
-          rackGrp.position.set(medLocal.x - 2.35, 0, medLocal.z - 1.55);
-          rackGrp.rotation.y = 0.55;
+          rackGrp.position.set(medLocal.x + Math.sin(medFace - 0.85) * 2.45, 0, medLocal.z + Math.cos(medFace - 0.85) * 2.45);
+          rackGrp.rotation.y = medFace;
           for (const sx of [-0.85, 0.85]) {
             for (const tilt of [-1, 1]) {
               const leg = new THREE.Mesh(SHARED_3D.cyl, timberMat);
@@ -4436,7 +4500,7 @@
           worldObstacles.push({ kind: "circle", x: cx + medLocal.x, z: cz + medLocal.z, r: 1.9, topY: 2.1, jumpTop: true });
 
           // 5. Nursery (Thick Thorn-Woven Dome with Golden Straw Bedding)
-          const nursLocal = { x: 0.2, z: -7.2 };
+          const nursLocal = campPt(-2.16, 8.2);
           const nursDen = new THREE.Mesh(SHARED_3D.dome, nursDomeMat);
           nursDen.scale.setScalar(2.45);
           nursDen.position.set(nursLocal.x, 0, nursLocal.z);
@@ -5490,6 +5554,9 @@
       }
 
       function createNpcCat({ name, clanId, role, fur, eyes, x, z, maxHp = 95, lives = 1, hostileRogue = false, prefix = null }) {
+        const safePos = resolveWorldCollisions(x, z, 0.5, { clanId });
+        x = safePos.x;
+        z = safePos.z;
         const scale = role === "Leader" ? 1.15 : role === "Deputy" ? 1.06 : role === "Kit" ? 0.56 : role === "Apprentice" || role === "Med. Apprentice" ? 0.82 : 1.0;
         const model = createCatModel(fur, eyes, scale);
         model.root.position.set(x, terrainHeight(x, z), z);
@@ -5505,6 +5572,8 @@
           prefix: prefix || name.replace(/(kit|paw|star)$/i, ""),
           clanId,
           role,
+          fur,
+          eyes,
           hostileRogue,
           x,
           z,
@@ -6218,6 +6287,425 @@
         });
       }
 
+      const MAX_SAVE_SLOTS = 5;
+      const SAVES_STORAGE_KEY = "yamper:warrior-clans-realistic:savedGames";
+      let pendingUnsavedGame = false;
+      let headlessBypassSaves = false;
+
+      function getSavedGames() {
+        try {
+          const raw = localStorage.getItem(SAVES_STORAGE_KEY);
+          if (!raw) return [];
+          const arr = JSON.parse(raw);
+          return Array.isArray(arr) ? arr.slice(0, MAX_SAVE_SLOTS) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function writeSavedGames(list) {
+        try {
+          localStorage.setItem(SAVES_STORAGE_KEY, JSON.stringify(list.slice(0, MAX_SAVE_SLOTS)));
+        } catch {}
+        refreshSaveMenuCounts();
+      }
+
+      function deleteSavedGameById(saveId) {
+        if (!saveId) return;
+        writeSavedGames(getSavedGames().filter((s) => s && s.id !== saveId));
+      }
+
+      function refreshSaveMenuCounts() {
+        const saves = getSavedGames();
+        const hc = document.getElementById("homeSaveCount");
+        if (hc) hc.textContent = String(saves.length);
+        const lc = document.getElementById("loadViewCount");
+        if (lc) lc.textContent = String(saves.length);
+        const loadBtn = document.getElementById("btnMenuLoadGame");
+        if (loadBtn) loadBtn.textContent = `📂 Load Game (${saves.length} / ${MAX_SAVE_SLOTS})`;
+      }
+
+      function showStartScreenView(view) {
+        const homeEl = document.getElementById("startHomeView");
+        const loadEl = document.getElementById("loadGameView");
+        const createEl = document.getElementById("newGameCreatorView");
+        homeEl.classList.toggle("hidden", view !== "home");
+        homeEl.style.display = view === "home" ? "flex" : "none";
+        loadEl.classList.toggle("hidden", view !== "load");
+        loadEl.style.display = view === "load" ? "flex" : "none";
+        createEl.classList.toggle("hidden", view !== "create");
+        createEl.style.display = view === "create" ? "block" : "none";
+        refreshSaveMenuCounts();
+        if (view === "load") renderSavedGamesList();
+        if (view === "create") {
+          const pill = document.getElementById("creatorSavePill");
+          if (pill) {
+            if (pendingUnsavedGame) {
+              pill.textContent = "⚠️ UNSAVED RUN (5/5 Slots Full)";
+              pill.style.background = "rgba(239,68,68,0.18)";
+              pill.style.borderColor = "rgba(248,113,113,0.5)";
+              pill.style.color = "#fecaca";
+            } else {
+              const slotNum = Math.min(MAX_SAVE_SLOTS, getSavedGames().length + 1);
+              pill.textContent = `💾 Save Slot ${slotNum} / ${MAX_SAVE_SLOTS}`;
+              pill.style.background = "rgba(34,197,94,0.16)";
+              pill.style.borderColor = "rgba(74,222,128,0.4)";
+              pill.style.color = "#86efac";
+            }
+          }
+        }
+      }
+
+      function syncHudSaveButton() {
+        const saveBtn = document.getElementById("hudSaveGameBtn");
+        if (!saveBtn) return;
+        if (game.unsavedRun || !game.activeSaveId) {
+          saveBtn.disabled = true;
+          saveBtn.style.opacity = "0.5";
+          saveBtn.textContent = "🚫 Unsaved";
+        } else {
+          saveBtn.disabled = false;
+          saveBtn.style.opacity = "1";
+          saveBtn.textContent = "💾 Save";
+        }
+      }
+
+      function serializeCurrentGameSnapshot() {
+        const p = game.player;
+        if (!p || !game.activeSaveId || game.unsavedRun) return null;
+        return {
+          id: game.activeSaveId,
+          savedAt: new Date().toLocaleString(),
+          savedEpoch: Date.now(),
+          catName: getPlayerDisplayName(p),
+          mapConfig: { ...mapConfig },
+          creationState: { ...creationState },
+          camOrbit: { yaw: camOrbit.yaw, pitch: camOrbit.pitch, dist: camOrbit.dist },
+          gameMeta: {
+            time: game.time,
+            clanStock: { ...game.clanStock },
+            clanHerbs: { ...game.clanHerbs },
+            nurseryTimer: game.nurseryTimer,
+            aiBuildTimer: game.aiBuildTimer,
+            mentorTeachTimer: game.mentorTeachTimer,
+            lessons: { ...game.lessons },
+            assessment: { ...game.assessment },
+            leaderElectMoonpoolNeeded: !!game.leaderElectMoonpoolNeeded,
+            gathering: { ...game.gathering },
+            cooldowns: { ...game.cooldowns },
+            skirmishTimer: game.skirmishTimer,
+            stats: { ...game.stats },
+            mentorTipIdx: game.mentorTipIdx,
+          },
+          player: {
+            prefix: p.prefix,
+            suffix: p.suffix,
+            clanId: p.clanId,
+            specialty: p.specialty,
+            fur: p.fur,
+            eyes: p.eyes,
+            rank: p.rank,
+            level: p.level,
+            xp: p.xp,
+            deputyId: p.deputyId,
+            x: p.x,
+            z: p.z,
+            yaw: p.yaw,
+            hp: Math.round(p.hp * 10) / 10,
+            maxHp: p.maxHp,
+            hunger: Math.round(p.hunger * 10) / 10,
+            hungerTickTimer: p.hungerTickTimer || 0,
+            popularity: Math.round(p.popularity * 10) / 10,
+            lives: p.lives,
+            carriedPrey: p.carriedPrey,
+            buffCatnip: p.buffCatnip || 0,
+            buffFury: p.buffFury || 0,
+            buffShield: p.buffShield || 0,
+          },
+          clanNpcs: game.npcs
+            .filter((n) => !!n.clanId && !n.isWildMob)
+            .map((n) => ({
+              name: n.name,
+              prefix: n.prefix,
+              clanId: n.clanId,
+              role: n.role,
+              fur: n.fur || "#c26d38",
+              eyes: n.eyes || "#4ade80",
+              x: n.x,
+              z: n.z,
+              yaw: n.yaw,
+              hp: n.hp,
+              maxHp: n.maxHp,
+              lives: n.lives || 1,
+              carriedPrey: n.carriedPrey || 0,
+              carriedHerbs: n.carriedHerbs || 0,
+              ageTimer: n.ageTimer || 0,
+            })),
+          structures: activeStructures.map((s) => ({
+            type: s.type,
+            clanId: s.clanId,
+            ownerName: s.ownerName,
+            x: s.x,
+            z: s.z,
+            yaw: s.yaw,
+            hp: s.hp,
+          })),
+        };
+      }
+
+      function saveCurrentGameProgress(silent = false) {
+        if (headlessBypassSaves || game.unsavedRun || !game.activeSaveId || !game.player || game.mode !== "playing") return false;
+        const snap = serializeCurrentGameSnapshot();
+        if (!snap) return false;
+        const list = getSavedGames();
+        const idx = list.findIndex((s) => s && s.id === snap.id);
+        if (idx !== -1) list[idx] = snap;
+        else {
+          if (list.length >= MAX_SAVE_SLOTS) return false;
+          list.push(snap);
+        }
+        writeSavedGames(list);
+        if (!silent) showToast(`💾 Saved ${snap.catName} (${CLANS[snap.player.clanId].name})!`, "#4ade80");
+        return true;
+      }
+
+      function loadSavedGameById(saveId) {
+        const snap = getSavedGames().find((s) => s && s.id === saveId);
+        if (!snap || !snap.player) return false;
+        pendingUnsavedGame = false;
+        Object.assign(creationState, snap.creationState || {});
+        Object.assign(mapConfig, snap.mapConfig || {});
+        document.getElementById("mapSizeSelect").value = mapConfig.size || "medium";
+        document.getElementById("mapRuleSelect").value = mapConfig.mapRule || "standard";
+        document.getElementById("terrainReliefSelect").value = mapConfig.relief || "highlands";
+        document.getElementById("powerupsSelect").value = mapConfig.powerups || "normal";
+        document.getElementById("preyAbundanceSelect").value = mapConfig.prey || "normal";
+        document.getElementById("dangerSelect").value = mapConfig.danger || "normal";
+        document.getElementById("foliageSelect").value = mapConfig.foliage || "standard";
+
+        clearDynamicWorld();
+        rebuildWorld();
+
+        document.getElementById("modalOverlay").classList.add("hidden");
+        document.getElementById("startOverlay").classList.add("hidden");
+        document.getElementById("saveLimitWarningOverlay").classList.add("hidden");
+        document.getElementById("hud").classList.remove("hidden");
+        previewStage.visible = false;
+
+        const sp = snap.player;
+        const clan = CLANS[sp.clanId] || CLANS.thunder;
+        const model = createCatModel(sp.fur, sp.eyes, 0.94);
+        model.root.position.set(sp.x, terrainHeight(sp.x, sp.z), sp.z);
+        dynamicGroup.add(model.root);
+
+        const gm = snap.gameMeta || {};
+        game.time = gm.time || 0;
+        game.clanStock = { thunder: 4, shadow: 4, wind: 4, river: 4, ...(gm.clanStock || {}) };
+        game.clanHerbs = { thunder: 3, shadow: 3, wind: 3, river: 3, ...(gm.clanHerbs || {}) };
+        game.nurseryTimer = gm.nurseryTimer ?? 60;
+        game.aiBuildTimer = gm.aiBuildTimer ?? 22;
+        game.mentorTeachTimer = gm.mentorTeachTimer ?? 5;
+        game.lessons = { huntedDeposited: 0, sparOrFightWon: 0, ...(gm.lessons || {}) };
+        game.assessment = { active: false, timer: 0, deposited: 0, fightsWon: 0, ...(gm.assessment || {}) };
+        game.leaderElectMoonpoolNeeded = !!gm.leaderElectMoonpoolNeeded;
+        game.gathering = { active: false, timer: 0, attended: false, ...(gm.gathering || {}) };
+        game.cooldowns = { huntPatrol: 0, battlePatrol: 0, gathering: 0, ...(gm.cooldowns || {}) };
+        game.skirmishTimer = gm.skirmishTimer ?? 32;
+        game.stats = { preyDeposited: 0, enemiesDefeated: 0, leadersDefeated: 0, ...(gm.stats || {}) };
+        game.mentorTipIdx = gm.mentorTipIdx || 0;
+
+        game.player = {
+          prefix: sp.prefix,
+          suffix: sp.suffix,
+          clanId: clan.id,
+          specialty: sp.specialty || "fighter",
+          fur: sp.fur,
+          eyes: sp.eyes,
+          rank: sp.rank || "Apprentice",
+          level: sp.level || 1,
+          xp: sp.xp || 0,
+          deputyId: sp.deputyId || null,
+          x: sp.x,
+          z: sp.z,
+          jumpY: 0,
+          vy: 0,
+          jumpsUsed: 0,
+          yaw: sp.yaw || 0,
+          hp: sp.hp,
+          maxHp: sp.maxHp || 100,
+          hunger: sp.hunger ?? 100,
+          hungerTickTimer: sp.hungerTickTimer || 0,
+          popularity: sp.popularity ?? 18,
+          lives: sp.lives || 1,
+          carriedPrey: sp.carriedPrey || 0,
+          attackCd: 0,
+          attackAnim: 0,
+          airKickAnim: 0,
+          strongCd: 0,
+          strongWindup: 0,
+          strongLeapAnim: 0,
+          dashCd: 0,
+          dashTimer: 0,
+          dashDirX: 0,
+          dashDirZ: 1,
+          yowlCd: 0,
+          yowlBuff: 0,
+          healCd: 0,
+          furyCd: 0,
+          furyAnim: 0,
+          burrowCd: 0,
+          fenceCd: 0,
+          trapCd: 0,
+          perchedTree: null,
+          lastTreeId: null,
+          lastTreeCd: 0,
+          canopyLeapTimer: 0,
+          treeAmbushActive: false,
+          inBurrow: null,
+          buffCatnip: sp.buffCatnip || 0,
+          buffFury: sp.buffFury || 0,
+          buffShield: sp.buffShield || 0,
+          invulnTimer: 0,
+          swimRippleCd: 0,
+          waterWarnCd: 0,
+          animPhase: 0,
+          model,
+        };
+        if (game.player.carriedPrey > 0) model.heldPrey.visible = true;
+
+        if (Array.isArray(snap.clanNpcs) && snap.clanNpcs.length > 0) {
+          for (const cn of snap.clanNpcs) {
+            const npc = createNpcCat({
+              name: cn.name,
+              prefix: cn.prefix,
+              clanId: cn.clanId,
+              role: cn.role,
+              fur: cn.fur || "#c26d38",
+              eyes: cn.eyes || "#4ade80",
+              x: cn.x,
+              z: cn.z,
+              maxHp: cn.maxHp || 95,
+              lives: cn.lives || 1,
+            });
+            npc.hp = Math.min(npc.maxHp, Math.max(1, cn.hp || npc.maxHp));
+            npc.yaw = cn.yaw || 0;
+            npc.carriedPrey = cn.carriedPrey || 0;
+            npc.carriedHerbs = cn.carriedHerbs || 0;
+            npc.ageTimer = cn.ageTimer || 0;
+            if (npc.carriedPrey > 0 && npc.model.heldPrey) npc.model.heldPrey.visible = true;
+            updateNpcLabel(npc);
+          }
+        } else {
+          spawnClansAndPopulation(clan.id);
+        }
+
+        const preyMult = mapConfig.prey === "scarce" ? 0.6 : mapConfig.prey === "abundant" ? 1.65 : 1.0;
+        const sizeMult = mapConfig.size === "small" ? 0.85 : mapConfig.size === "large" ? 1.55 : mapConfig.size === "epic" ? 2.1 : 1.15;
+        for (let i = 0; i < Math.round(48 * preyMult * sizeMult); i++) spawnPreyItem();
+        const rogueCount = mapConfig.mapRule === "peaceful_explore" ? 0 : mapConfig.danger === "peaceful" ? 1 : mapConfig.danger === "fierce" ? 4 : 2;
+        for (let r = 0; r < rogueCount; r++) spawnRogueNearClan(clan.id);
+        spawnWildMobEcosystem();
+
+        if (Array.isArray(snap.structures)) {
+          for (const stData of snap.structures) {
+            const created = createFieldcraftStructure(stData.type, stData.clanId, stData.ownerName, stData.x, stData.z, stData.yaw || 0);
+            if (created && stData.hp) {
+              created.hp = Math.min(created.maxHp, stData.hp);
+              updateStructureLabel(created);
+            }
+          }
+        }
+
+        if (snap.camOrbit) {
+          camOrbit.yaw = snap.camOrbit.yaw;
+          camOrbit.pitch = snap.camOrbit.pitch;
+          camOrbit.dist = snap.camOrbit.dist;
+        } else {
+          camOrbit.yaw = Math.atan2(-clan.camp.x, -clan.camp.z);
+        }
+
+        game.activeSaveId = snap.id;
+        game.unsavedRun = false;
+        game.autoSaveTimer = 8.0;
+        game.mode = "playing";
+        syncHudSaveButton();
+        updateMentorBox();
+        refreshQuestPanel();
+        showToast(`📂 Loaded ${getPlayerDisplayName(game.player)} (${clan.name} · ${game.player.rank})!`, clan.color);
+        return true;
+      }
+
+      function renderSavedGamesList() {
+        const listEl = document.getElementById("savedGamesList");
+        if (!listEl) return;
+        const saves = getSavedGames();
+        refreshSaveMenuCounts();
+        if (saves.length === 0) {
+          listEl.innerHTML = `<div style="padding:1.1rem;border-radius:10px;background:rgba(12,17,24,0.6);border:1px dashed rgba(226,232,240,0.25);color:#cbd5e1;text-align:center;font-size:0.84rem">No saved games yet. Click <b>New Game</b> to start your Clan adventure!</div>`;
+          return;
+        }
+        listEl.innerHTML = saves
+          .map((s, idx) => {
+            const cl = CLANS[s.player && s.player.clanId] || CLANS.thunder;
+            const pmId = (s.mapConfig && s.mapConfig.premadeMap) || "fourtrees_classic";
+            const pm = Array.isArray(PREMADE_MAPS) ? PREMADE_MAPS.find((m) => m.id === pmId) : PREMADE_MAPS[pmId];
+            const mapName = pm ? pm.name : "Forest of Fourtrees";
+            const livesTxt = s.player.rank === "Leader" && !s.gameMeta?.leaderElectMoonpoolNeeded ? ` · ★ ${s.player.lives} Lives` : "";
+            return `<div class="save-slot-card" data-slot-id="${s.id}" style="padding:0.75rem 0.85rem;border-radius:12px;background:rgba(12,17,24,0.82);border:1px solid rgba(226,232,240,0.22);display:flex;flex-direction:column;gap:0.48rem">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
+                <div style="font-weight:800;font-size:0.95rem;color:#f8fafc">
+                  <span style="color:${cl.color}">●</span> Slot ${idx + 1}: ${s.catName || "Clan Cat"}
+                  <span style="font-size:0.75rem;font-weight:600;color:#cbd5e1">(${cl.name} · ${s.player.rank} · Lv.${s.player.level || 1}${livesTxt})</span>
+                </div>
+                <span style="font-size:0.68rem;color:#94a3b8">${s.savedAt || ""}</span>
+              </div>
+              <div style="font-size:0.74rem;color:#e2e8f0;display:flex;gap:0.75rem;flex-wrap:wrap">
+                <span>🗺️ ${mapName}</span>
+                <span>❤️ HP ${Math.round(s.player.hp)}/${s.player.maxHp}</span>
+                <span>🍖 Hunger ${Math.round(s.player.hunger)}%</span>
+              </div>
+              <div style="display:flex;gap:0.5rem;margin-top:0.15rem">
+                <button type="button" class="btn btn-primary" data-load-save="${s.id}" style="flex:1;padding:0.46rem 0.75rem;font-size:0.8rem">▶ Continue</button>
+                <button type="button" class="btn" data-delete-save="${s.id}" style="width:auto;padding:0.46rem 0.8rem;font-size:0.8rem;background:rgba(239,68,68,0.16);border:1px solid rgba(248,113,113,0.45);color:#fca5a5">🗑 Delete</button>
+              </div>
+            </div>`;
+          })
+          .join("");
+
+        listEl.querySelectorAll("[data-load-save]").forEach((btn) => {
+          btn.addEventListener("click", () => loadSavedGameById(btn.getAttribute("data-load-save")));
+        });
+        listEl.querySelectorAll("[data-delete-save]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            deleteSavedGameById(btn.getAttribute("data-delete-save"));
+            renderSavedGamesList();
+            showToast("🗑 Deleted saved game slot.", "#f87171");
+          });
+        });
+      }
+
+      function returnToStartingScreen(deathNoticeText = "") {
+        clearDynamicWorld();
+        document.getElementById("modalOverlay").classList.add("hidden");
+        document.getElementById("saveLimitWarningOverlay").classList.add("hidden");
+        document.getElementById("hud").classList.add("hidden");
+        document.getElementById("starveFlash").style.opacity = "0";
+        document.getElementById("startOverlay").classList.remove("hidden");
+        const banner = document.getElementById("deathNoticeBanner");
+        if (banner) {
+          if (deathNoticeText) {
+            banner.textContent = deathNoticeText;
+            banner.classList.remove("hidden");
+          } else {
+            banner.classList.add("hidden");
+          }
+        }
+        pendingUnsavedGame = false;
+        showStartScreenView("home");
+        previewStage.visible = true;
+        game.mode = "start";
+      }
+
       function startNewGame() {
         refreshStartPreview();
         clearDynamicWorld();
@@ -6329,6 +6817,23 @@
         camOrbit.dist = 12.5;
 
         game.mode = "playing";
+        game.autoSaveTimer = 8.0;
+        if (!headlessBypassSaves) {
+          const curSaves = getSavedGames();
+          if (pendingUnsavedGame || curSaves.length >= MAX_SAVE_SLOTS) {
+            game.activeSaveId = null;
+            game.unsavedRun = true;
+          } else {
+            game.activeSaveId = `save_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            game.unsavedRun = false;
+            saveCurrentGameProgress(true);
+          }
+        } else {
+          game.activeSaveId = null;
+          game.unsavedRun = false;
+        }
+        pendingUnsavedGame = false;
+        syncHudSaveButton();
         updateMentorBox();
         refreshQuestPanel();
         showToast(`Welcome to ${clan.name}, ${getPlayerDisplayName(game.player)} (${SPECIALTIES[creationState.specialty].name})!`, clan.color);
@@ -7474,31 +7979,24 @@
           p.hunger = Math.max(p.hunger, 45);
           spawnBurstFX(p.x, 1.3, p.z, 0xe0f2fe, 28);
           showToast(`✨ Lost a life (${cause})! StarClan revives you — ${p.lives} lives remaining!`, "#fde68a");
+          saveCurrentGameProgress(true);
           return;
         }
         p.lives = 0;
         p.hp = 0;
-        game.mode = "gameover";
-        const card = document.getElementById("modalCard");
-        card.innerHTML = `
-          <h2 style="color:#f87171">${getPlayerDisplayName(p)} Walks with StarClan</h2>
-          <p>${cause}. Begin a new life across the four territories!</p>
-          <div class="roster-list">
-            <div class="roster-item"><span>Highest Rank</span><b>${p.rank}</b></div>
-            <div class="roster-item"><span>Fresh-Kill Supplied</span><b>${game.stats.preyDeposited}</b></div>
-            <div class="roster-item"><span>Battles Won</span><b>${game.stats.enemiesDefeated}</b></div>
-          </div>
-          <button type="button" class="btn btn-primary" id="restartBtn">Restart &amp; Create New Cat →</button>
-        `;
-        document.getElementById("modalOverlay").classList.remove("hidden");
-        document.getElementById("restartBtn").addEventListener("click", () => {
-          document.getElementById("modalOverlay").classList.add("hidden");
-          document.getElementById("hud").classList.add("hidden");
-          document.getElementById("startOverlay").classList.remove("hidden");
-          clearDynamicWorld();
-          previewStage.visible = true;
-          game.mode = "start";
-        });
+        const finalName = getPlayerDisplayName(p);
+        const clanName = CLANS[p.clanId].name;
+        const hadSave = !!game.activeSaveId && !game.unsavedRun;
+        if (game.activeSaveId) {
+          deleteSavedGameById(game.activeSaveId);
+          game.activeSaveId = null;
+        }
+        game.unsavedRun = false;
+        const deathMsg = hadSave
+          ? `☠ ${finalName} of ${clanName} walked with StarClan (${cause}). Saved game was automatically deleted.`
+          : `☠ ${finalName} of ${clanName} walked with StarClan (${cause}).`;
+        returnToStartingScreen(deathMsg);
+        showToast(deathMsg, "#f87171");
       }
 
       // Smooth organic quadruped stride + S-wave tail + combat poses
@@ -7587,6 +8085,13 @@
         p.invulnTimer = Math.max(0, p.invulnTimer - dt);
         p.swimRippleCd = Math.max(0, p.swimRippleCd - dt);
         p.waterWarnCd = Math.max(0, p.waterWarnCd - dt);
+        if (game.activeSaveId && !game.unsavedRun && !headlessBypassSaves) {
+          game.autoSaveTimer = (game.autoSaveTimer || 8.0) - dt;
+          if (game.autoSaveTimer <= 0) {
+            game.autoSaveTimer = 8.0;
+            saveCurrentGameProgress(true);
+          }
+        }
 
         // Animate & auto-pickup nearby Power-Up Shrines
         for (const it of worldInteractables) {
@@ -7861,6 +8366,222 @@
         } else banner.classList.add("hidden");
       }
 
+      function normAngleDiff(targetA, curA) {
+        let d = targetA - curA;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        return d;
+      }
+
+      function sanitizeCampAndWorldTarget(tx, tz, clanId = null, keepInsideCampId = null) {
+        const bound = WORLD_HALF - 6;
+        let x = THREE.MathUtils.clamp(tx, -bound, bound);
+        let z = THREE.MathUtils.clamp(tz, -bound, bound);
+        if (keepInsideCampId && CLANS[keepInsideCampId]) {
+          const c = CLANS[keepInsideCampId];
+          const dx = x - c.camp.x;
+          const dz = z - c.camp.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 10.6) {
+            x = c.camp.x + (dx / d) * 10.6;
+            z = c.camp.z + (dz / d) * 10.6;
+          }
+        } else {
+          for (const c of Object.values(CLANS)) {
+            const dx = x - c.camp.x;
+            const dz = z - c.camp.z;
+            const d = Math.hypot(dx, dz);
+            if (d > 11.2 && d < 16.6) {
+              const a = d > 0.01 ? Math.atan2(dz, dx) : 0;
+              x = c.camp.x + Math.cos(a) * 17.8;
+              z = c.camp.z + Math.sin(a) * 17.8;
+            }
+          }
+        }
+        const col = resolveWorldCollisions(x, z, 0.72, { clanId });
+        return { x: col.x, z: col.z };
+      }
+
+      function routeAroundCampWalls(ax, az, gx, gz, preferSign = 1) {
+        const WALL_R = 13.8;
+        const OUTER_SAFE_R = 16.1;
+        const ORBIT_R = 17.9;
+        const pSign = preferSign >= 0 ? 1 : -1;
+
+        for (const clan of Object.values(CLANS)) {
+          const cx = clan.camp.x;
+          const cz = clan.camp.z;
+          const dNow = Math.hypot(ax - cx, az - cz);
+          const dGoal = Math.hypot(gx - cx, gz - cz);
+          if (dNow > 46 && dGoal > 46) continue;
+
+          const gateAngle = Math.atan2(-cz, -cx);
+          const gateInnerX = cx + Math.cos(gateAngle) * 8.4;
+          const gateInnerZ = cz + Math.sin(gateAngle) * 8.4;
+          const gateOuterX = cx + Math.cos(gateAngle) * ORBIT_R;
+          const gateOuterZ = cz + Math.sin(gateAngle) * ORBIT_R;
+          const angNow = dNow > 0.25 ? Math.atan2(az - cz, ax - cx) : gateAngle + Math.PI;
+          const toGate = normAngleDiff(gateAngle, angNow);
+
+          if (dNow < WALL_R && dGoal >= WALL_R) {
+            if (Math.abs(toGate) < 0.28 && dNow > 6.0) {
+              return { x: gateOuterX, z: gateOuterZ };
+            }
+            return { x: gateInnerX, z: gateInnerZ };
+          }
+
+          if (dNow >= WALL_R && dGoal < WALL_R) {
+            if (Math.abs(toGate) < 0.24 && dNow < 22.0) {
+              return { x: gateInnerX, z: gateInnerZ };
+            }
+            if (dNow > 23.5 && Math.abs(toGate) < 0.9) {
+              return { x: gateOuterX, z: gateOuterZ };
+            }
+            const dir = Math.abs(toGate) > 2.5 ? pSign : Math.sign(toGate || pSign);
+            const stepAng = angNow + dir * Math.min(Math.abs(toGate), 0.28);
+            return { x: cx + Math.cos(stepAng) * ORBIT_R, z: cz + Math.sin(stepAng) * ORBIT_R };
+          }
+
+          if (dNow >= WALL_R && dGoal >= WALL_R) {
+            const sx = gx - ax;
+            const sz = gz - az;
+            const len2 = sx * sx + sz * sz;
+            if (len2 > 0.04) {
+              const t = Math.max(0, Math.min(1, ((cx - ax) * sx + (cz - az) * sz) / len2));
+              if (t > 0.01 && t < 0.99) {
+                const nearX = ax + sx * t;
+                const nearZ = az + sz * t;
+                if (Math.hypot(nearX - cx, nearZ - cz) < OUTER_SAFE_R) {
+                  const angGoal = Math.atan2(gz - cz, gx - cx);
+                  const diff = normAngleDiff(angGoal, angNow);
+                  const dir = Math.abs(diff) > 2.5 ? pSign : Math.sign(diff || pSign);
+                  const stepAng = angNow + dir * Math.min(Math.abs(diff), 0.28);
+                  return { x: cx + Math.cos(stepAng) * ORBIT_R, z: cz + Math.sin(stepAng) * ORBIT_R };
+                }
+              }
+            }
+          }
+        }
+        return { x: gx, z: gz };
+      }
+
+      function advanceNpcSmart(npc, rawGoalX, rawGoalZ, speed, dt, canSwim, npcBound) {
+        const preferSign = npc.steerSign || (npc.id.charCodeAt(0) % 2 === 0 ? 1 : -1);
+        npc.steerSign = preferSign;
+        npc.steerCommit = Math.max(0, (npc.steerCommit || 0) - dt);
+
+        const wp = npc.aerialMob
+          ? { x: rawGoalX, z: rawGoalZ }
+          : routeAroundCampWalls(npc.x, npc.z, rawGoalX, rawGoalZ, preferSign);
+
+        const dx = wp.x - npc.x;
+        const dz = wp.z - npc.z;
+        const dg = Math.hypot(dx, dz);
+        const finalDist = Math.hypot(rawGoalX - npc.x, rawGoalZ - npc.z);
+        if (dg <= 0.62 && finalDist <= 0.65) return 0;
+
+        const wantStep = Math.min(Math.max(dg, 0.05), speed * dt);
+        const baseYaw = Math.atan2(dx, dz);
+
+        const onFence = (f) => {
+          if (npc.attackCd <= 0) {
+            npc.hp = Math.max(1, npc.hp - 4);
+            f.hp -= 14;
+            npc.attackCd = 0.9;
+            if (f.hp <= 0) removeFieldcraftStructure(f, true);
+            else updateStructureLabel(f);
+          }
+        };
+
+        const tryHeading = (yaw, withFenceHook) => {
+          const rx = THREE.MathUtils.clamp(npc.x + Math.sin(yaw) * wantStep, -npcBound, npcBound);
+          const rz = THREE.MathUtils.clamp(npc.z + Math.cos(yaw) * wantStep, -npcBound, npcBound);
+          const col = npc.aerialMob
+            ? { x: rx, z: rz }
+            : resolveWorldCollisions(rx, rz, 0.48, {
+                clanId: npc.clanId,
+                onHitFence: withFenceHook ? onFence : undefined,
+              });
+          if (!canSwim && isWaterAt(col.x, col.z) && !isBridgeAt(col.x, col.z)) return null;
+          const moved = Math.hypot(col.x - npc.x, col.z - npc.z);
+          const rem = Math.hypot(wp.x - col.x, wp.z - col.z);
+          return { x: col.x, z: col.z, moved, rem, yaw };
+        };
+
+        let chosen = tryHeading(baseYaw, true);
+        if (!chosen || chosen.moved < wantStep * 0.7) {
+          const s = npc.steerSign;
+          const offsets =
+            npc.steerCommit > 0
+              ? [0.45 * s, 0.9 * s, 1.38 * s, 1.88 * s, -0.45 * s, -0.9 * s, -1.38 * s, -1.88 * s]
+              : [0.45 * s, -0.45 * s, 0.9 * s, -0.9 * s, 1.38 * s, -1.38 * s, 1.88 * s, -1.88 * s];
+          let bestScore = chosen ? chosen.moved * 1.35 + (dg - chosen.rem) : -Infinity;
+          let bestOff = 0;
+          for (let k = 0; k < offsets.length; k++) {
+            const off = offsets[k];
+            const cand = tryHeading(baseYaw + off, false);
+            if (!cand || cand.moved < wantStep * 0.32) continue;
+            const score = cand.moved * 1.45 + (dg - cand.rem) - Math.abs(off) * 0.14 * wantStep;
+            if (score > bestScore) {
+              bestScore = score;
+              chosen = cand;
+              bestOff = off;
+            }
+          }
+          if (bestOff !== 0) {
+            npc.steerSign = Math.sign(bestOff);
+            npc.steerCommit = 0.7;
+          }
+        }
+
+        let stepLen = 0;
+        if (chosen && chosen.moved > 0.0005) {
+          npc.yaw = chosen.yaw;
+          stepLen = chosen.moved;
+          npc.x = chosen.x;
+          npc.z = chosen.z;
+        } else {
+          npc.stateTimer = 0;
+          npc.steerSign = -preferSign;
+          npc.steerCommit = 0.9;
+        }
+
+        if (!npc.aerialMob && finalDist > 1.4) {
+          if (npc.progCheckX === undefined) {
+            npc.progCheckX = npc.x;
+            npc.progCheckZ = npc.z;
+            npc.progTimer = 1.1;
+            npc.stuckStrikes = 0;
+          } else {
+            npc.progTimer -= dt;
+            if (npc.progTimer <= 0) {
+              const netMoved = Math.hypot(npc.x - npc.progCheckX, npc.z - npc.progCheckZ);
+              if (netMoved < Math.min(0.45, speed * 0.12)) {
+                npc.steerSign = -npc.steerSign;
+                npc.steerCommit = 1.25;
+                npc.stuckStrikes = (npc.stuckStrikes || 0) + 1;
+                if (npc.stuckStrikes >= 3) {
+                  npc.stateTimer = Math.min(npc.stateTimer, 0);
+                  npc.stuckStrikes = 0;
+                }
+              } else {
+                npc.stuckStrikes = 0;
+              }
+              npc.progCheckX = npc.x;
+              npc.progCheckZ = npc.z;
+              npc.progTimer = 1.1;
+            }
+          }
+        } else {
+          npc.progTimer = 1.1;
+          npc.progCheckX = npc.x;
+          npc.progCheckZ = npc.z;
+          npc.stuckStrikes = 0;
+        }
+
+        return stepLen;
+      }
+
       function updatePreyAndNpcs(dt) {
         const p = game.player;
         const preyBound = WORLD_HALF - 6;
@@ -7877,7 +8598,19 @@
             let nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 8.2 * dt, -preyBound, preyBound);
             let nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 8.2 * dt, -preyBound, preyBound);
             if (!pr.typeDef.aquatic) {
-              const col = resolveWorldCollisions(nx, nz, 0.28);
+              let col = resolveWorldCollisions(nx, nz, 0.28);
+              if (Math.hypot(col.x - pr.x, col.z - pr.z) < 8.2 * dt * 0.45) {
+                for (const turn of [1.05, -1.05]) {
+                  const altX = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw + turn) * 8.2 * dt, -preyBound, preyBound);
+                  const altZ = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw + turn) * 8.2 * dt, -preyBound, preyBound);
+                  const altCol = resolveWorldCollisions(altX, altZ, 0.28);
+                  if (Math.hypot(altCol.x - pr.x, altCol.z - pr.z) > Math.hypot(col.x - pr.x, col.z - pr.z)) {
+                    col = altCol;
+                    pr.yaw += turn;
+                    break;
+                  }
+                }
+              }
               nx = col.x;
               nz = col.z;
             }
@@ -7894,7 +8627,19 @@
             let nx = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw) * 1.4 * dt, -preyBound, preyBound);
             let nz = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw) * 1.4 * dt, -preyBound, preyBound);
             if (!pr.typeDef.aquatic) {
-              const col = resolveWorldCollisions(nx, nz, 0.28);
+              let col = resolveWorldCollisions(nx, nz, 0.28);
+              if (Math.hypot(col.x - pr.x, col.z - pr.z) < 8.2 * dt * 0.45) {
+                for (const turn of [1.05, -1.05]) {
+                  const altX = THREE.MathUtils.clamp(pr.x + Math.sin(pr.yaw + turn) * 8.2 * dt, -preyBound, preyBound);
+                  const altZ = THREE.MathUtils.clamp(pr.z + Math.cos(pr.yaw + turn) * 8.2 * dt, -preyBound, preyBound);
+                  const altCol = resolveWorldCollisions(altX, altZ, 0.28);
+                  if (Math.hypot(altCol.x - pr.x, altCol.z - pr.z) > Math.hypot(col.x - pr.x, col.z - pr.z)) {
+                    col = altCol;
+                    pr.yaw += turn;
+                    break;
+                  }
+                }
+              }
               nx = col.x;
               nz = col.z;
             }
@@ -8204,8 +8949,13 @@
               setHerbVis(false);
               if (npc.aiState !== "gatherHerbs") {
                 npc.aiState = "gatherHerbs";
-                npc.targetX = clan.quad.sx * (22 + Math.random() * Math.max(24, WORLD_HALF - 38));
-                npc.targetZ = clan.quad.sz * (22 + Math.random() * Math.max(24, WORLD_HALF - 38));
+                const hPt = sanitizeCampAndWorldTarget(
+                  clan.quad.sx * (22 + Math.random() * Math.max(24, WORLD_HALF - 38)),
+                  clan.quad.sz * (22 + Math.random() * Math.max(24, WORLD_HALF - 38)),
+                  clan.id
+                );
+                npc.targetX = hPt.x;
+                npc.targetZ = hPt.z;
               }
               gx = npc.targetX;
               gz = npc.targetZ;
@@ -8258,8 +9008,14 @@
                     { x: clan.camp.x - 5, z: clan.camp.z - 5 },
                   ];
                   const pick = campSpots[Math.floor(Math.random() * campSpots.length)];
-                  npc.targetX = pick.x + (Math.random() - 0.5) * 3.5;
-                  npc.targetZ = pick.z + (Math.random() - 0.5) * 3.5;
+                  const cPt = sanitizeCampAndWorldTarget(
+                    (pick.x + clan.camp.x) * 0.5 + (Math.random() - 0.5) * 4,
+                    (pick.z + clan.camp.z) * 0.5 + (Math.random() - 0.5) * 4,
+                    clan.id,
+                    clan.id
+                  );
+                  npc.targetX = cPt.x;
+                  npc.targetZ = cPt.z;
                 }
                 gx = npc.targetX;
                 gz = npc.targetZ;
@@ -8296,8 +9052,14 @@
             } else {
               if (npc.stateTimer <= 0) {
                 npc.stateTimer = 2 + Math.random() * 2.5;
-                npc.targetX = np.x + (Math.random() - 0.5) * 6;
-                npc.targetZ = np.z + (Math.random() - 0.5) * 6;
+                const kPt = sanitizeCampAndWorldTarget(
+                  (np.x + clan.camp.x) * 0.5 + (Math.random() - 0.5) * 5.0,
+                  (np.z + clan.camp.z) * 0.5 + (Math.random() - 0.5) * 5.0,
+                  clan.id,
+                  clan.id
+                );
+                npc.targetX = kPt.x;
+                npc.targetZ = kPt.z;
               }
               gx = npc.targetX;
               gz = npc.targetZ;
@@ -8335,44 +9097,27 @@
                 npc.targetX = ws.x;
                 npc.targetZ = ws.z;
               } else if (clan) {
-                npc.targetX = clan.quad.sx * (18 + Math.random() * (WORLD_HALF - 34));
-                npc.targetZ = clan.quad.sz * (18 + Math.random() * (WORLD_HALF - 34));
+                const pPt = sanitizeCampAndWorldTarget(
+                  clan.quad.sx * (18 + Math.random() * (WORLD_HALF - 34)),
+                  clan.quad.sz * (18 + Math.random() * (WORLD_HALF - 34)),
+                  clan.id
+                );
+                npc.targetX = pPt.x;
+                npc.targetZ = pPt.z;
               } else {
-                npc.targetX = (Math.random() - 0.5) * (WORLD_HALF * 1.4);
-                npc.targetZ = (Math.random() - 0.5) * (WORLD_HALF * 1.4);
+                const wPt = sanitizeCampAndWorldTarget(
+                  (Math.random() - 0.5) * (WORLD_HALF * 1.4),
+                  (Math.random() - 0.5) * (WORLD_HALF * 1.4),
+                  null
+                );
+                npc.targetX = wPt.x;
+                npc.targetZ = wPt.z;
               }
             }
           }
 
-          const dx = gx - npc.x;
-          const dz = gz - npc.z;
-          const dg = Math.hypot(dx, dz);
-          let step = 0;
           const canSwim = npc.clanId === "river" || npc.swimmerMob || npc.aerialMob;
-          if (dg > 0.65) {
-            npc.yaw = Math.atan2(dx, dz);
-            const rawX = THREE.MathUtils.clamp(npc.x + (dx / dg) * spd * dt, -npcBound, npcBound);
-            const rawZ = THREE.MathUtils.clamp(npc.z + (dz / dg) * spd * dt, -npcBound, npcBound);
-            const col = npc.aerialMob
-              ? { x: rawX, z: rawZ }
-              : resolveWorldCollisions(rawX, rawZ, 0.48, {
-                  clanId: npc.clanId,
-                  onHitFence: (f) => {
-                    if (npc.attackCd <= 0) {
-                      npc.hp = Math.max(1, npc.hp - 4);
-                      f.hp -= 14;
-                      npc.attackCd = 0.9;
-                      if (f.hp <= 0) removeFieldcraftStructure(f, true);
-                      else updateStructureLabel(f);
-                    }
-                  },
-                });
-            if (!(isWaterAt(col.x, col.z) && !isBridgeAt(col.x, col.z)) || canSwim) {
-              step = Math.hypot(col.x - npc.x, col.z - npc.z);
-              npc.x = col.x;
-              npc.z = col.z;
-            } else npc.stateTimer = 0;
-          }
+          const step = advanceNpcSmart(npc, gx, gz, spd, dt, canSwim, npcBound);
           const swim = !npc.aerialMob && canSwim && isWaterAt(npc.x, npc.z) && !isBridgeAt(npc.x, npc.z);
           if (npc.hitFlash > 0) {
             npc.hitFlash -= dt;
@@ -8908,10 +9653,62 @@
         composer.setSize(window.innerWidth, window.innerHeight);
       });
 
+      function initSaveAndMenuUI() {
+        document.getElementById("btnMenuNewGame").addEventListener("click", () => {
+          const banner = document.getElementById("deathNoticeBanner");
+          if (banner) banner.classList.add("hidden");
+          if (getSavedGames().length >= MAX_SAVE_SLOTS) {
+            document.getElementById("saveLimitWarningOverlay").classList.remove("hidden");
+          } else {
+            pendingUnsavedGame = false;
+            showStartScreenView("create");
+          }
+        });
+        document.getElementById("btnMenuLoadGame").addEventListener("click", () => showStartScreenView("load"));
+        document.getElementById("btnBackFromLoad").addEventListener("click", () => showStartScreenView("home"));
+        document.getElementById("btnBackFromCreator").addEventListener("click", () => {
+          pendingUnsavedGame = false;
+          showStartScreenView("home");
+        });
+        document.getElementById("warnSaveLimitYesBtn").addEventListener("click", () => {
+          document.getElementById("saveLimitWarningOverlay").classList.add("hidden");
+          pendingUnsavedGame = true;
+          showStartScreenView("create");
+        });
+        document.getElementById("warnSaveLimitNoBtn").addEventListener("click", () => {
+          document.getElementById("saveLimitWarningOverlay").classList.add("hidden");
+          pendingUnsavedGame = false;
+          showStartScreenView("home");
+        });
+        document.getElementById("hudSaveGameBtn").addEventListener("click", () => saveCurrentGameProgress(false));
+        document.getElementById("hudMainMenuBtn").addEventListener("click", () => {
+          if (game.activeSaveId && !game.unsavedRun) saveCurrentGameProgress(false);
+          returnToStartingScreen("");
+        });
+        window.addEventListener("beforeunload", () => {
+          if (game.mode === "playing" && game.activeSaveId && !game.unsavedRun) saveCurrentGameProgress(true);
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "hidden" && game.mode === "playing" && game.activeSaveId && !game.unsavedRun) {
+            saveCurrentGameProgress(true);
+          }
+        });
+        showStartScreenView("home");
+      }
+
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-10 10:32";
+        const CURRENT_VERSION = "2026-12-10 16:56";
         const STORAGE_KEY = "yamper:warrior-clans-realistic:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-10 16:56",
+            title: "5-Slot Persistent Save/Load System, Permadeath & Smarter Camp-Gate AI",
+            items: [
+              "Added 2-button Starting Screen (New Game & Load Game) with up to 5 persistent saved games in browser storage (auto-saves + manual Save & Menu so you can close the tab and resume anytime) plus per-slot Delete.",
+              "Added 5-save slot limit Warning confirmation (YES to play an unsaved game, NO to return) and automatic saved-game deletion & return to Starting Screen upon permanent death.",
+              "Smarter AI camp-gate routing, 8-whisker local obstacle avoidance, open-gate horseshoe camp den layouts, and smooth pocket-free PBR camp walls.",
+            ],
+          },
           {
             version: "2026-12-10 10:32",
             title: "Deterministic Headless Mechanics & Gameplay Test Suite",
@@ -9075,6 +9872,7 @@
       }
 
       initStartScreenUI();
+      initSaveAndMenuUI();
       initReleaseNotes();
       requestAnimationFrame(tick);
 
@@ -9153,6 +9951,7 @@
           const bootGame = (cfg = {}) => {
             clearKeys();
             removeAllStructures();
+            headlessBypassSaves = !cfg.useSaveSystem;
             const pm = cfg.premadeMap || "fourtrees_classic";
             creationState.premadeMap = pm;
             mapConfig.premadeMap = pm;
@@ -9772,8 +10571,158 @@
 
                 p.lives = 1;
                 handlePlayerZeroHp("Final lethal blow");
-                assert(game.mode === "gameover", `Losing final life transitions mode to gameover (got ${game.mode})`);
-                document.getElementById("modalOverlay").classList.add("hidden");
+                assert(game.mode === "start" && !document.getElementById("startOverlay").classList.contains("hidden"), `Losing final life returns player to Starting Screen (mode=${game.mode})`);
+              },
+            },
+            {
+              name: "smart_camp_wall_and_gate_navigation",
+              fn: () => {
+                bootGame({ clanId: "thunder", size: "medium", isolated: true });
+                for (const clan of Object.values(CLANS)) {
+                  const cx = clan.camp.x;
+                  const cz = clan.camp.z;
+                  const ga = Math.atan2(-cz, -cx);
+                  for (let r = 3; r <= 18; r += 1.5) {
+                    const gx = cx + Math.cos(ga) * r;
+                    const gz = cz + Math.sin(ga) * r;
+                    const col = resolveWorldCollisions(gx, gz, 0.5, { clanId: clan.id });
+                    assert(Math.hypot(col.x - gx, col.z - gz) < 0.05, `${clan.id} gate corridor clear at r=${r}`);
+                  }
+                }
+
+                const tc = CLANS.thunder.camp;
+                const backA = Math.atan2(-tc.z, -tc.x) + Math.PI;
+                let sx = tc.x + Math.cos(backA) * 15.3;
+                let sz = tc.z + Math.sin(backA) * 15.3;
+                const startSX = sx;
+                const startSZ = sz;
+                for (let k = 0; k < 14; k++) {
+                  const pushA = backA + Math.PI * 0.72;
+                  const col = resolveWorldCollisions(sx + Math.cos(pushA) * 0.45, sz + Math.sin(pushA) * 0.45, 0.52, { clanId: "thunder" });
+                  sx = col.x;
+                  sz = col.z;
+                }
+                assert(Math.hypot(sx - startSX, sz - startSZ) > 2.4, "Cat slides smoothly along curved camp wall without wedging in bush notches");
+
+                game.prey.length = 0;
+                const rawBehind = sanitizeCampAndWorldTarget(tc.x + Math.cos(backA) * 23, tc.z + Math.sin(backA) * 23, "thunder");
+                const behindX = rawBehind.x;
+                const behindZ = rawBehind.z;
+                const scout = createNpcCat({
+                  name: "GateScout",
+                  clanId: "thunder",
+                  role: "Warrior",
+                  fur: "#c26d38",
+                  eyes: "#4ade80",
+                  x: tc.x + Math.cos(backA) * 3.8,
+                  z: tc.z + Math.sin(backA) * 3.8,
+                  maxHp: 100,
+                });
+                scout.targetX = behindX;
+                scout.targetZ = behindZ;
+                scout.stateTimer = 99;
+                stepHeadlessSim(0.05, 340);
+                const dToBehind = Math.hypot(scout.x - behindX, scout.z - behindZ);
+                assert(dToBehind < 3.5, `AI warrior exits front gate & skirts around camp to back-wall target (rem=${dToBehind.toFixed(2)})`);
+
+                scout.x = behindX;
+                scout.z = behindZ;
+                scout.carriedPrey = 1;
+                const stock0 = game.clanStock.thunder;
+                stepHeadlessSim(0.05, 320);
+                assert(scout.carriedPrey === 0 && game.clanStock.thunder === stock0 + 1, "AI warrior behind camp wall orbits to front gate and deposits prey on Fresh-Kill Plinth");
+              },
+            },
+            {
+              name: "save_load_5_slots_warning_and_permadeath",
+              fn: () => {
+                const backup = localStorage.getItem(SAVES_STORAGE_KEY);
+                try {
+                  localStorage.removeItem(SAVES_STORAGE_KEY);
+                  headlessBypassSaves = false;
+                  returnToStartingScreen("");
+
+                  const homeView = document.getElementById("startHomeView");
+                  const newBtn = document.getElementById("btnMenuNewGame");
+                  const loadBtn = document.getElementById("btnMenuLoadGame");
+                  assert(!homeView.classList.contains("hidden") && !!newBtn && !!loadBtn, "Starting screen displays New Game & Load Game buttons");
+
+                  for (let i = 1; i <= 5; i++) {
+                    returnToStartingScreen("");
+                    newBtn.click();
+                    assert(!document.getElementById("newGameCreatorView").classList.contains("hidden"), `Slot ${i}: New Game opens creator`);
+                    document.getElementById("prefixInput").value = `Slotcat${i}`;
+                    refreshStartPreview();
+                    bootGame({ clanId: i % 2 === 0 ? "wind" : "thunder", prefix: `Slotcat${i}`, size: "small", isolated: true, useSaveSystem: true });
+                    if (i === 1) {
+                      const spot = findOpenDrySpot(26, 26);
+                      game.player.rank = "Warrior";
+                      game.player.level = 3;
+                      game.player.x = spot.x;
+                      game.player.z = spot.z;
+                      game.player.hunger = 77;
+                      createFieldcraftStructure("burrow", game.player.clanId, "Slotcat1heart", spot.x + 2, spot.z, 0);
+                      document.getElementById("hudSaveGameBtn").click();
+                    }
+                  }
+                  assert(getSavedGames().length === 5, `Created 5 saved games (got ${getSavedGames().length})`);
+
+                  document.getElementById("hudMainMenuBtn").click();
+                  assert(game.mode === "start", "Menu button returns to Starting Screen");
+                  newBtn.click();
+                  const warnOverlay = document.getElementById("saveLimitWarningOverlay");
+                  assert(!warnOverlay.classList.contains("hidden"), "5-save limit WARNING modal appears on 6th New Game");
+                  const warnTitle = document.getElementById("warnSaveLimitTitle").textContent.trim();
+                  const warnBody = document.getElementById("warnSaveLimitBody").textContent.replace(/\s+/g, " ").trim();
+                  assert(warnTitle === "WARNING", `Warning title is WARNING (got ${warnTitle})`);
+                  assert(
+                    warnBody === "YOU ALREADY HAVE 5 SAVED GAMES, IF YOU MAKE THIS GAME YOU WILL NOT BE ABLE TO SAVE THIS GAME, DO YOU WISH TO CONTINUE?",
+                    `Exact warning text shown`
+                  );
+
+                  document.getElementById("warnSaveLimitNoBtn").click();
+                  assert(warnOverlay.classList.contains("hidden") && !homeView.classList.contains("hidden"), "Clicking NO dismisses warning back to Starting Screen");
+
+                  newBtn.click();
+                  document.getElementById("warnSaveLimitYesBtn").click();
+                  pendingUnsavedGame = true;
+                  bootGame({ clanId: "shadow", prefix: "Unsaved", size: "small", isolated: true, useSaveSystem: true });
+                  assert(game.unsavedRun && game.activeSaveId === null, "6th game after YES runs in unsaved mode");
+                  assert(document.getElementById("hudSaveGameBtn").disabled, "HUD Save button is disabled in unsaved 6th game");
+                  assert(getSavedGames().length === 5, "Unsaved 6th game does not add or overwrite the 5 saved games");
+
+                  returnToStartingScreen("");
+                  loadBtn.click();
+                  const delBtns = document.querySelectorAll("#savedGamesList [data-delete-save]");
+                  assert(delBtns.length === 5, "Load Game screen lists all 5 saved games with Delete buttons");
+                  delBtns[4].click();
+                  assert(getSavedGames().length === 4, "Deleting a saved game frees a slot (5 -> 4)");
+
+                  const slot1Id = getSavedGames()[0].id;
+                  const contBtn = document.querySelector(`#savedGamesList [data-load-save="${slot1Id}"]`);
+                  assert(!!contBtn, "Continue button exists for Slot 1");
+                  contBtn.click();
+                  assert(
+                    game.mode === "playing" &&
+                      game.player.rank === "Warrior" &&
+                      game.player.level === 3 &&
+                      Math.round(game.player.hunger) === 77 &&
+                      activeStructures.some((s) => s.type === "burrow"),
+                    "Loading saved game restores rank, level, hunger, position & fieldcraft burrows"
+                  );
+
+                  handlePlayerZeroHp("Fell in border battle");
+                  assert(game.mode === "start" && !homeView.classList.contains("hidden"), "Death returns player to Starting Screen");
+                  assert(
+                    getSavedGames().length === 3 && !getSavedGames().some((s) => s.id === slot1Id),
+                    "Dying in a saved game automatically deletes that saved game from storage"
+                  );
+                } finally {
+                  headlessBypassSaves = true;
+                  if (backup === null) localStorage.removeItem(SAVES_STORAGE_KEY);
+                  else localStorage.setItem(SAVES_STORAGE_KEY, backup);
+                  refreshSaveMenuCounts();
+                }
               },
             },
           ];
