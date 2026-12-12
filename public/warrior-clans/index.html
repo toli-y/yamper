@@ -1175,7 +1175,7 @@
     </style>
   </head>
   <body data-visual-style="stylized">
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-11 08:44</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 13:52</div>
 
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
@@ -1199,7 +1199,7 @@
         <div class="start-header">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
             <h1>Warrior Clans</h1>
-            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-11 08:44</button>
+            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-12 13:52</button>
           </div>
           <p id="startHeaderSubtitle">
             Forge your destiny across four rival territories — rise from apprentice to nine-lived Clan Leader in Stylized 3D, 8-Bit Pixel Voxel, or Realistic PBR.
@@ -1598,10 +1598,10 @@
             <div class="ability-top"><span>🐾 Yowl</span><span id="cdYowlTxt">Lv.2</span></div>
             <div class="ability-sub">Stun + Buff [X]</div>
           </button>
-          <button type="button" class="ability-slot locked" id="btnHeal">
+          <button type="button" class="ability-slot locked" id="btnHeal" title="Herb Heal [H] — Restores HP only (eat from Camp Fresh-Kill Pile to restore Hunger)">
             <div class="ability-cd-fill" id="cdHealFill"></div>
             <div class="ability-top"><span>🌿 Heal</span><span id="cdHealTxt">Lv.4</span></div>
-            <div class="ability-sub">Herb Grace [H]</div>
+            <div class="ability-sub">HP Only [H]</div>
           </button>
           <button type="button" class="ability-slot locked" id="btnFury">
             <div class="ability-cd-fill" id="cdFuryFill"></div>
@@ -15973,7 +15973,6 @@
         p.healCd = HEAL_CD_MAX;
         const healAmt = p.specialty === "medicine" ? 68 : 45;
         p.hp = Math.min(p.maxHp, p.hp + healAmt);
-        p.hunger = Math.min(100, p.hunger + 22);
         const py = terrainHeight(p.x, p.z);
         spawnBurstFX(p.x, py + 0.5, p.z, 0x4ade80, 16);
         spawnFloatingText(p.x, py + 1.6, p.z, `🌿 +${healAmt} HP`, "#4ade80");
@@ -16705,7 +16704,6 @@
         p.lives = 9;
         p.maxHp = 175;
         p.hp = p.maxHp;
-        p.hunger = 100;
         spawnBurstFX(MOONPOOL_POS.x, 1.6, MOONPOOL_POS.z, 0x7dd3fc, 36);
 
         const card = document.getElementById("modalCard");
@@ -16919,7 +16917,6 @@
             p.yowlCd = 0;
             p.healCd = 0;
             p.furyCd = 0;
-            p.hunger = Math.min(100, p.hunger + 25);
             addPopularity(10);
             gainXp(55);
             showToast("💎 STARCLAN CRYSTAL! +55 XP, +10% Popularity & all cooldowns reset!", "#7dd3fc");
@@ -17090,7 +17087,6 @@
         if (p.rank === "Leader" && !game.leaderElectMoonpoolNeeded && p.lives > 1) {
           p.lives -= 1;
           p.hp = p.maxHp;
-          p.hunger = Math.max(p.hunger, 45);
           spawnBurstFX(p.x, 1.3, p.z, 0xe0f2fe, 30);
           // Push nearby enemies back
           for (const n of game.npcs) {
@@ -19294,9 +19290,17 @@
 
       let rnListenersBound = false;
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-11 08:44";
+        const CURRENT_VERSION = "2026-12-12 13:52";
         const STORAGE_KEY = "yamper:warrior-clans:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 13:52",
+            title: "Herb Heal Restores Health Only — Fresh-Kill Pile Exclusive Hunger Restoration",
+            items: [
+              "Updated the [H] Herb Heal medicine ability to restore Health (HP) only without increasing the Hunger meter.",
+              "Enforced strict Fresh-Kill economy: only eating prey from your Camp's Fresh-Kill Pile restores Hunger (removed passive hunger refills from shrines, ceremonies, and revivals).",
+            ],
+          },
           {
             version: "2026-12-11 08:44",
             title: "Realistic Species-Accurate Mouth-Held Prey Across All 3 Visual Styles",
@@ -19861,8 +19865,10 @@
               fn: () => {
                 bootGame({ clanId: "thunder", specialty: "medicine", size: "small", isolated: true });
                 game.player.hp = 30;
+                game.player.hunger = 42;
                 triggerHerbHeal();
                 assert(game.player.hp === 98, `Medicine Sage casts Herb Heal [H] at Level 1 (hp=${game.player.hp})`);
+                assert(game.player.hunger === 42, `Herb Heal [H] restores HP only and does not increase Hunger (hunger=${game.player.hunger})`);
 
                 bootGame({ clanId: "thunder", specialty: "fighter", size: "small", isolated: true });
                 const p = game.player;
@@ -20102,6 +20108,7 @@
                   if (kind === "mooncrystal") {
                     p.strongCd = 4;
                     p.dashCd = 2;
+                    p.hunger = 44;
                   }
                   const popBefore = p.popularity;
                   collectWorldInteractable(it);
@@ -20109,7 +20116,7 @@
                   if (kind === "catnip") assert(p.buffCatnip >= 24, "Swiftmint Catnip grants speed/jump buff");
                   if (kind === "fireberry") assert(p.buffFury >= 24, "Firethorn Shrine grants claw damage buff");
                   if (kind === "oakshield") assert(p.buffShield >= 24 && p.hp >= 85, "Oakheart Amber heals and grants shield");
-                  if (kind === "mooncrystal") assert(p.strongCd === 0 && p.dashCd === 0, "StarClan Crystal resets ability cooldowns");
+                  if (kind === "mooncrystal") assert(p.strongCd === 0 && p.dashCd === 0 && p.hunger === 44, "StarClan Crystal resets ability cooldowns without restoring hunger");
                   if (kind === "cairn") assert(p.popularity > popBefore, "Ancient Cairn scent-mark increases Clan popularity");
                 }
               },
@@ -20248,12 +20255,19 @@
 
                 p.x = MOONPOOL_POS.x;
                 p.z = MOONPOOL_POS.z;
+                p.hunger = 35;
                 completeMoonpoolCeremony();
-                assert(p.lives === 9 && !game.leaderElectMoonpoolNeeded && getPlayerDisplayName(p) === "Firestar", `Moonpool grants 9 StarClan lives and -star name (${getPlayerDisplayName(p)}, lives=${p.lives})`);
+                assert(
+                  p.lives === 9 && !game.leaderElectMoonpoolNeeded && getPlayerDisplayName(p) === "Firestar" && p.hunger === 35,
+                  `Moonpool grants 9 StarClan lives and -star name without restoring hunger (${getPlayerDisplayName(p)}, lives=${p.lives}, hunger=${p.hunger})`
+                );
 
-                // Losing 1 of 9 lives revives Leader
+                // Losing 1 of 9 lives revives Leader HP without increasing Hunger
                 handlePlayerZeroHp("Test lethal blow");
-                assert(game.mode === "playing" && p.lives === 8 && p.hp === p.maxHp, `Leader revives with 8 lives remaining (lives=${p.lives})`);
+                assert(
+                  game.mode === "playing" && p.lives === 8 && p.hp === p.maxHp && p.hunger === 35,
+                  `Leader revives with 8 lives remaining and unchanged hunger (lives=${p.lives}, hunger=${p.hunger})`
+                );
 
                 // Losing final life returns player to Starting Screen
                 p.lives = 1;

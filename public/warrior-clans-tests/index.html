@@ -333,13 +333,13 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-11 08:44</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 13:52</div>
 
     <div class="rn-backdrop hidden" id="rnBackdrop" role="dialog" aria-modal="true">
       <div class="rn-modal">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem">
           <strong id="rnTitle" style="font-size:1.1rem">📋 Release Notes</strong>
-          <span id="rnVer" class="pill pass">2026-12-11 08:44</span>
+          <span id="rnVer" class="pill pass">2026-12-12 13:52</span>
         </div>
         <p id="rnSub" style="margin:0.3rem 0 0;font-size:0.82rem;color:var(--muted)"></p>
         <div class="rn-list" id="rnList"></div>
@@ -405,9 +405,16 @@
 
     <script>
       (function () {
-        const CURRENT_VERSION = "2026-12-11 08:44";
+        const CURRENT_VERSION = "2026-12-12 13:52";
         const STORAGE_KEY = "yamper:warrior-clans-tests:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 13:52",
+            title: "HP-Only Herb Heal & Fresh-Kill Pile Hunger Economy Assertions",
+            items: [
+              "Added assertions across Stylized, Pixel, and Realistic headless suites verifying that Herb Heal [H], StarClan Crystal shrines, Moonpool ceremonies, and 9-lives revivals restore HP/cooldowns without increasing Hunger — only eating from the Camp Fresh-Kill Pile restores Hunger.",
+            ],
+          },
           {
             version: "2026-12-11 08:44",
             title: "Species-Accurate Mouth-Held Prey Suite (75 Tests)",
