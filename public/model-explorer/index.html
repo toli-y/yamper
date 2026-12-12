@@ -157,7 +157,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 14:02</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 14:07</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -259,9 +259,16 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 14:02";
+        const CURRENT_VERSION = "2026-12-12 14:07";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 14:07",
+            title: "Dog warrior",
+            items: [
+              "A dog warrior you can move and jump with. The model has no skeleton, so it glides.",
+            ],
+          },
           {
             version: "2026-12-12 14:02",
             title: "Tuxedo cat and The Eternal",
@@ -524,6 +531,18 @@
             jump: { height: 1.6 },
             actions: [{ slot: "attack", label: "Build galaxy", clips: ["Rig|GalaxyBuilding"] }],
           },
+        },
+        {
+          id: "dog-warrior",
+          label: "Dog warrior",
+          size: 4,
+          file: "models/dog_warrior.glb",
+          note: "A textured model with no skeleton or animations, so it glides and has no attacks.",
+          credit:
+            '"Dog warrior 3D character model free" by <a href="https://sketchfab.com/rt699448" target="_blank" rel="noopener">iRahulRajput</a>, ' +
+            '<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> ' +
+            '(<a href="https://sketchfab.com/3d-models/dog-warrior-3d-character-model-free-1b9ed8294c514a08b1df2b27e678155f" target="_blank" rel="noopener">source</a>).',
+          play: { smooth: true, walk: { speed: 2.6 }, run: { speed: 7 }, jump: { height: 1.4 }, actions: [] },
         },
         {
           id: "cat-rigged",

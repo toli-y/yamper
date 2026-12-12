@@ -159,7 +159,7 @@ Model Explorer uses a compressed copy, `public/model-explorer/models/sphynx_cat.
 
 ## dog_warrior_3d_character_model_free.glb
 
-Not used in Model Explorer yet.
+In Model Explorer as `dog_warrior.glb` (unchanged copy).
 
 - **Title / author:** "Dog warrior 3D character model free" by [iRahulRajput](https://sketchfab.com/rt699448)
 - **Source:** https://sketchfab.com/3d-models/dog-warrior-3d-character-model-free-1b9ed8294c514a08b1df2b27e678155f
