@@ -663,6 +663,68 @@
         color: #fef3c7;
       }
 
+      .lunar-hud-box {
+        margin-top: 0.28rem;
+        padding: 0.32rem 0.44rem;
+        border-radius: 0.5rem;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(125, 211, 252, 0.28);
+        font-size: 0.62rem;
+        line-height: 1.32;
+        color: #e2e8f0;
+      }
+
+      .gathering-panel {
+        position: fixed;
+        top: 4.35rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 27;
+        width: min(31rem, calc(100vw - 1.5rem));
+        max-height: 55vh;
+        overflow-y: auto;
+        padding: 0.6rem 0.75rem;
+        border: 1px solid rgba(253, 224, 71, 0.55);
+        background: rgba(10, 16, 30, 0.92);
+      }
+
+      .gathering-panel.hidden {
+        display: none !important;
+      }
+
+      .gath-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.35rem;
+        margin-top: 0.35rem;
+      }
+
+      .gath-report-card {
+        padding: 0.34rem 0.45rem;
+        border-radius: 0.48rem;
+        background: rgba(30, 41, 59, 0.68);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        font-size: 0.61rem;
+        line-height: 1.32;
+      }
+
+      .gath-dispute-card {
+        margin-top: 0.34rem;
+        padding: 0.36rem 0.48rem;
+        border-radius: 0.48rem;
+        background: rgba(127, 29, 29, 0.28);
+        border: 1px solid rgba(248, 113, 113, 0.36);
+        font-size: 0.62rem;
+        line-height: 1.34;
+      }
+
+      .chip.picked {
+        background: rgba(250, 204, 21, 0.24);
+        border-color: rgba(253, 224, 71, 0.7);
+        color: #fef08a;
+        font-weight: 700;
+      }
+
       .minimap-wrap {
         position: fixed;
         bottom: 0.7rem;
@@ -1175,7 +1237,7 @@
     </style>
   </head>
   <body data-visual-style="stylized">
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 13:52</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 14:20</div>
 
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
@@ -1185,7 +1247,7 @@
         <button type="button" class="style-seg-btn" data-style-btn="realistic" title="Naturalist PBR &amp; Atmospheric Sky">🌅 Realistic</button>
       </div>
       <button type="button" id="pixelScaleBtn" class="style-sub-btn hidden" title="Toggle pixel crunchiness">👾 Pixel: 4× Retro</button>
-      <button type="button" id="skyLightingBtn" class="style-sub-btn hidden" title="Change natural sky lighting">🌅 Sky: Golden Hour</button>
+      <button type="button" id="skyLightingBtn" class="style-sub-btn hidden" title="Change natural sky lighting">🌅 Sky: Live Day/Night</button>
     </div>
 
     <canvas id="scene"></canvas>
@@ -1199,7 +1261,7 @@
         <div class="start-header">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
             <h1>Warrior Clans</h1>
-            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-12 13:52</button>
+            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-12 14:20</button>
           </div>
           <p id="startHeaderSubtitle">
             Forge your destiny across four rival territories — rise from apprentice to nine-lived Clan Leader in Stylized 3D, 8-Bit Pixel Voxel, or Realistic PBR.
@@ -1476,6 +1538,23 @@
         <div id="bossHudSub" style="font-size:0.61rem;color:#cbd5e1">300 / 300 HP · Middle of Map · All Clans Attacking!</div>
       </div>
 
+      <div id="gatheringCouncilPanel" class="hud-card gathering-panel resizable-panel hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem">
+          <div style="font-size:0.76rem;font-weight:800;color:#fde68a" id="gatheringPanelTitle">🌕 Full-Moon Gathering at Fourtrees</div>
+          <div style="display:flex;align-items:center;gap:0.28rem">
+            <span id="gathTimerBadge" style="font-size:0.64rem;font-weight:700;color:#bae6fd">42s</span>
+            <button type="button" class="collapse-btn" data-collapse="gatheringPanelBody" title="Minimize/Expand">−</button>
+            <button type="button" class="collapse-btn" id="closeGatheringPanelBtn" title="Hide panel">✕</button>
+          </div>
+        </div>
+        <div id="gatheringPanelBody" style="margin-top:0.3rem;display:flex;flex-direction:column;gap:0.38rem">
+          <div id="gathSubBanner" style="font-size:0.66rem;color:#e2e8f0;line-height:1.38"></div>
+          <div id="gathDelegationBox" style="font-size:0.63rem;line-height:1.42;padding:0.34rem 0.48rem;border-radius:0.45rem;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.18)"></div>
+          <div id="gathReportsGrid" class="gath-grid"></div>
+          <div id="gathDisputesList" style="display:flex;flex-direction:column;gap:0.32rem"></div>
+        </div>
+      </div>
+
       <div class="hud-card status-panel resizable-panel" style="top:3.1rem" title="Drag bottom-right corner to resize">
         <div class="cat-header">
           <div class="cat-name" id="hudName">Firepaw</div>
@@ -1537,6 +1616,20 @@
             <span>Perk: <b id="hudPerkShort" style="color:#bae6fd">2× Prey Chance</b></span>
           </div>
           <div id="hudNextUnlock" style="font-size:0.6rem; color:#cbd5e1; margin-top:0.18rem">Next Lv.2: Battle Yowl [X]</div>
+          <div class="lunar-hud-box" id="hudLunarBox">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.25rem">
+              <span id="hudTimeOfDay" style="font-weight:700;color:#fde68a">☀️ Sunhigh (Day)</span>
+              <button type="button" id="hudOpenCouncilBtn" class="chip" style="padding:0.1rem 0.38rem;font-size:0.58rem">🌕 Council</button>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.12rem">
+              <span id="hudMoonPhase" style="color:#bae6fd;font-weight:700">🌑 new moon</span>
+              <span id="hudMoonCountdown" style="color:#94a3b8;font-size:0.57rem">4 moons to Gathering</span>
+            </div>
+            <div class="bar-track" style="height:4px;margin-top:0.16rem">
+              <div class="bar-fill" id="hudDayCycleBar" style="width:15%;background:linear-gradient(90deg,#f59e0b,#38bdf8)"></div>
+            </div>
+            <div id="hudDiplomacyLine" style="margin-top:0.18rem;font-size:0.58rem;color:#cbd5e1">🕊️ Clan Borders: Calm until Gathering</div>
+          </div>
           <div style="display:flex;gap:0.35rem;margin-top:0.38rem">
             <button type="button" id="hudSaveGameBtn" class="chip" style="flex:1;justify-content:center;font-weight:700">💾 Save</button>
             <button type="button" id="hudMainMenuBtn" class="chip" style="flex:1;justify-content:center">🏠 Menu</button>
@@ -1625,7 +1718,7 @@
       <div class="rn-modal">
         <div class="rn-head">
           <h2 id="rnTitle">📋 Release Notes</h2>
-          <span class="rn-ver" id="rnCurrentVer">2026-12-10 20:45</span>
+          <span class="rn-ver" id="rnCurrentVer">2026-12-12 14:20</span>
         </div>
         <p class="rn-sub" id="rnSub"></p>
         <div class="rn-list" id="rnList"></div>
@@ -1957,6 +2050,20 @@
         "Clear Sight",
       ];
 
+      const MOON_PHASES = [
+        { id: "new_moon", name: "new moon", label: "New Moon", icon: "🌑", illum: 0.06, light: 0.1, isGathering: false, isFull: false },
+        { id: "waxing_crescent", name: "waxing crescent", label: "Waxing Crescent", icon: "🌒", illum: 0.25, light: 0.28, isGathering: false, isFull: false },
+        { id: "first_quarter", name: "first quarter", label: "First Quarter", icon: "🌓", illum: 0.5, light: 0.52, isGathering: false, isFull: false },
+        { id: "waxing_gibbous", name: "waxing gibbous", label: "Waxing Gibbous", icon: "🌔", illum: 0.78, light: 0.78, isGathering: false, isFull: false },
+        { id: "full_moon", name: "full moon (gathering)", label: "Full Moon (Gathering)", icon: "🌕", illum: 1.0, light: 1.0, isGathering: true, isFull: true },
+        { id: "waning_gibbous", name: "waning gibbous", label: "Waning Gibbous", icon: "🌖", illum: 0.78, light: 0.78, isGathering: false, isFull: false },
+        { id: "third_quarter", name: "3rd quarter", label: "3rd Quarter", icon: "🌗", illum: 0.5, light: 0.52, isGathering: false, isFull: false },
+        { id: "waning_crescent", name: "waning crescent", label: "Waning Crescent", icon: "🌘", illum: 0.25, light: 0.28, isGathering: false, isFull: false },
+      ];
+      const LUNAR_DAY_DURATION = 72; // 44s Day (Dawn -> Sunhigh -> Dusk) + 28s Night (Moonrise -> Moonhigh -> Dawn)
+      const NIGHT_START_FRAC = 0.61;
+      const FULL_MOON_PHASE_IDX = 4;
+
       const SPECIALTIES = {
         hunter: {
           id: "hunter",
@@ -2230,6 +2337,132 @@
 
       const dynamicGroup = new THREE.Group();
       scene.add(dynamicGroup);
+
+      // 3D Sky Celestial Vault: Sun, Phase-Accurate 8-Phase Moon & Twinkling StarClan Stars
+      const celestialGroup = new THREE.Group();
+      scene.add(celestialGroup);
+
+      const moonCanvas = document.createElement("canvas");
+      moonCanvas.width = 128;
+      moonCanvas.height = 128;
+      const moonTex = new THREE.CanvasTexture(moonCanvas);
+      moonTex.colorSpace = THREE.SRGBColorSpace;
+      moonTex.userData = { shared: true, persistent: true };
+      let lastRenderedMoonKey = "";
+
+      function refreshMoonCanvasTexture(phaseIdx = 0, isPixelMode = false) {
+        const size = isPixelMode ? 24 : 128;
+        const key = `${phaseIdx}_${size}`;
+        if (key === lastRenderedMoonKey) return;
+        lastRenderedMoonKey = key;
+        if (moonCanvas.width !== size) {
+          moonCanvas.width = size;
+          moonCanvas.height = size;
+        }
+        moonTex.minFilter = isPixelMode ? THREE.NearestFilter : THREE.LinearFilter;
+        moonTex.magFilter = isPixelMode ? THREE.NearestFilter : THREE.LinearFilter;
+
+        const ctx = moonCanvas.getContext("2d");
+        ctx.clearRect(0, 0, size, size);
+        const cx = size / 2;
+        const cy = size / 2;
+        const rad = size * 0.44;
+        const img = ctx.createImageData(size, size);
+        const d = img.data;
+        // Phase angle phi in [0, 2*PI): 0 = new moon, PI/2 = first quarter, PI = full moon, 3*PI/2 = 3rd quarter
+        const phi = ((phaseIdx % 8) / 8) * Math.PI * 2;
+        const sx = Math.sin(phi);
+        const sz = -Math.cos(phi);
+
+        for (let py = 0; py < size; py++) {
+          for (let px = 0; px < size; px++) {
+            const nx = (px + 0.5 - cx) / rad;
+            const ny = (cy - (py + 0.5)) / rad;
+            const r2 = nx * nx + ny * ny;
+            if (r2 > 1.0) continue;
+            const nz = Math.sqrt(Math.max(0, 1 - r2));
+            const ndotl = nx * sx + nz * sz;
+            // Subtle lunar maria craters
+            const crater =
+              Math.sin(nx * 5.2 + ny * 3.1) * Math.cos(nx * 2.7 - ny * 4.4) * 0.08 +
+              (Math.hypot(nx - 0.22, ny - 0.18) < 0.24 ? -0.1 : 0) +
+              (Math.hypot(nx + 0.25, ny - 0.08) < 0.2 ? -0.08 : 0);
+            const lit = isPixelMode
+              ? ndotl > 0.02 ? 1.0 : 0.0
+              : THREE.MathUtils.smoothstep(ndotl, -0.08, 0.09);
+            const idx = (py * size + px) * 4;
+            const brightR = phaseIdx === FULL_MOON_PHASE_IDX ? 255 : 238;
+            const brightG = phaseIdx === FULL_MOON_PHASE_IDX ? 246 : 243;
+            const brightB = phaseIdx === FULL_MOON_PHASE_IDX ? 205 : 255;
+            const darkR = 20;
+            const darkG = 30;
+            const darkB = 52;
+            const shade = THREE.MathUtils.clamp(0.92 + crater, 0.72, 1.05);
+            d[idx] = Math.round(THREE.MathUtils.lerp(darkR, brightR * shade, lit));
+            d[idx + 1] = Math.round(THREE.MathUtils.lerp(darkG, brightG * shade, lit));
+            d[idx + 2] = Math.round(THREE.MathUtils.lerp(darkB, brightB * shade, lit));
+            // Outer rim visibility even on New Moon
+            const rim = r2 > 0.86 ? 0.95 : 0.88;
+            d[idx + 3] = Math.round(255 * THREE.MathUtils.lerp(rim * 0.65, 1.0, lit));
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        moonTex.needsUpdate = true;
+      }
+
+      const sunOrbGrp = new THREE.Group();
+      const sunCoreMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(9.5, 16, 14),
+        new THREE.MeshBasicMaterial({ color: 0xfff3c4, fog: false })
+      );
+      const sunHaloMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(15.5, 16, 14),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.24, fog: false, depthWrite: false })
+      );
+      sunOrbGrp.add(sunCoreMesh, sunHaloMesh);
+      celestialGroup.add(sunOrbGrp);
+
+      const moonOrbGrp = new THREE.Group();
+      const moonSpriteMat = new THREE.SpriteMaterial({ map: moonTex, transparent: true, fog: false, depthWrite: false });
+      const moonSprite = new THREE.Sprite(moonSpriteMat);
+      moonSprite.scale.set(24, 24, 1);
+      const moonHaloMat = new THREE.MeshBasicMaterial({
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.18,
+        fog: false,
+        depthWrite: false,
+      });
+      const moonHaloMesh = new THREE.Mesh(new THREE.SphereGeometry(15, 14, 12), moonHaloMat);
+      moonOrbGrp.add(moonHaloMesh, moonSprite);
+      celestialGroup.add(moonOrbGrp);
+
+      // StarClan Night Starfield Dome
+      const starCount = 210;
+      const starPositions = new Float32Array(starCount * 3);
+      for (let si = 0; si < starCount; si++) {
+        const u = ((si * 73 + 19) % 210) / 210;
+        const v = ((si * 137 + 41) % 210) / 210;
+        const theta = u * Math.PI * 2;
+        const elev = 0.16 + v * 1.32;
+        const r = 245;
+        starPositions[si * 3] = Math.cos(theta) * Math.cos(elev) * r;
+        starPositions[si * 3 + 1] = Math.sin(elev) * r;
+        starPositions[si * 3 + 2] = Math.sin(theta) * Math.cos(elev) * r;
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+      const starMat = new THREE.PointsMaterial({
+        color: 0xe2e8f0,
+        size: 1.9,
+        sizeAttenuation: false,
+        transparent: true,
+        opacity: 0,
+        fog: false,
+        depthWrite: false,
+      });
+      const starFieldPoints = new THREE.Points(starGeo, starMat);
+      celestialGroup.add(starFieldPoints);
 
       /* =====================================================================
          3A. PLUGGABLE VISUAL RENDERER #1 — STYLIZED 3D THEME
@@ -5900,6 +6133,33 @@
           drawMinimap,
           updateEnvironmentFrame,
           renderFrame,
+          resetAutoDayNightSky: () => {
+            skyIdx = 0;
+            const btn = document.getElementById("skyLightingBtn");
+            if (btn) btn.textContent = SKY_PRESETS[0].name;
+          },
+          syncAutoDayNightSky: (frac, nf, moonBoost) => {
+            ensureRealisticAssets();
+            if (SKY_PRESETS[skyIdx] && SKY_PRESETS[skyIdx].auto) {
+              const dayT = THREE.MathUtils.clamp(frac / NIGHT_START_FRAC, 0, 1);
+              const elev = nf >= 0.85 ? -4 + moonBoost * 8 : THREE.MathUtils.lerp(Math.sin(dayT * Math.PI) * 52 + 6, 4, nf);
+              const azim = THREE.MathUtils.lerp(115 + dayT * 90, 210, nf);
+              const fogC = new THREE.Color(0x9ab8cf)
+                .lerp(new THREE.Color(0xb89678), Math.sin(Math.min(1, nf * 1.4) * Math.PI) * 0.7)
+                .lerp(new THREE.Color(0x111c2d), nf);
+              const sunC = new THREE.Color(0xfff4e0)
+                .lerp(new THREE.Color(0xffb074), Math.min(1, nf * 1.8))
+                .lerp(new THREE.Color(0x93c5fd), Math.max(0, (nf - 0.45) / 0.55));
+              const sunInt = THREE.MathUtils.lerp(1.62, 0.28 + moonBoost * 0.68, nf);
+              const hemiInt = THREE.MathUtils.lerp(0.72, 0.22 + moonBoost * 0.28, nf);
+              const expVal = THREE.MathUtils.lerp(0.7, 0.62 + moonBoost * 0.12, nf);
+              const turb = THREE.MathUtils.lerp(3.2, 2.0, nf);
+              const ray = THREE.MathUtils.lerp(1.15, 0.32, nf);
+              applySkyDynamicState(elev, azim, fogC.getHex(), sunC.getHex(), sunInt, hemiInt, expVal, turb, ray);
+              return true;
+            }
+            return false;
+          },
         };
       }
 
@@ -8754,6 +9014,33 @@
           drawMinimap,
           updateEnvironmentFrame,
           renderFrame,
+          resetAutoDayNightSky: () => {
+            skyIdx = 0;
+            const btn = document.getElementById("skyLightingBtn");
+            if (btn) btn.textContent = SKY_PRESETS[0].name;
+          },
+          syncAutoDayNightSky: (frac, nf, moonBoost) => {
+            ensureRealisticAssets();
+            if (SKY_PRESETS[skyIdx] && SKY_PRESETS[skyIdx].auto) {
+              const dayT = THREE.MathUtils.clamp(frac / NIGHT_START_FRAC, 0, 1);
+              const elev = nf >= 0.85 ? -4 + moonBoost * 8 : THREE.MathUtils.lerp(Math.sin(dayT * Math.PI) * 52 + 6, 4, nf);
+              const azim = THREE.MathUtils.lerp(115 + dayT * 90, 210, nf);
+              const fogC = new THREE.Color(0x9ab8cf)
+                .lerp(new THREE.Color(0xb89678), Math.sin(Math.min(1, nf * 1.4) * Math.PI) * 0.7)
+                .lerp(new THREE.Color(0x111c2d), nf);
+              const sunC = new THREE.Color(0xfff4e0)
+                .lerp(new THREE.Color(0xffb074), Math.min(1, nf * 1.8))
+                .lerp(new THREE.Color(0x93c5fd), Math.max(0, (nf - 0.45) / 0.55));
+              const sunInt = THREE.MathUtils.lerp(1.62, 0.28 + moonBoost * 0.68, nf);
+              const hemiInt = THREE.MathUtils.lerp(0.72, 0.22 + moonBoost * 0.28, nf);
+              const expVal = THREE.MathUtils.lerp(0.7, 0.62 + moonBoost * 0.12, nf);
+              const turb = THREE.MathUtils.lerp(3.2, 2.0, nf);
+              const ray = THREE.MathUtils.lerp(1.15, 0.32, nf);
+              applySkyDynamicState(elev, azim, fogC.getHex(), sunC.getHex(), sunInt, hemiInt, expVal, turb, ray);
+              return true;
+            }
+            return false;
+          },
         };
       }
 
@@ -9470,37 +9757,47 @@
         geo.computeVertexNormals();
       }
       const SKY_PRESETS = [
+        { name: "🌅 Sky: Live Day/Night", auto: true },
         { name: "🌅 Sky: Golden Hour", elevation: 18, azimuth: 128, fog: 0xb89678, sun: 0xffd2a1, intensity: 1.45, hemi: 0.62, exp: 0.72, turbidity: 4.2, rayleigh: 1.6, mie: 0.0018, mieG: 0.62 },
         { name: "☀️ Sky: Sunhigh", elevation: 52, azimuth: 158, fog: 0x9ab8cf, sun: 0xfff4e0, intensity: 1.65, hemi: 0.72, exp: 0.70, turbidity: 3.2, rayleigh: 1.1, mie: 0.0014, mieG: 0.58 },
         { name: "🌙 Sky: Moonhigh", elevation: 8, azimuth: 210, fog: 0x172436, sun: 0x93c5fd, intensity: 0.95, hemi: 0.48, exp: 0.72, turbidity: 2.0, rayleigh: 0.35, mie: 0.0012, mieG: 0.55 },
       ];
       let skyIdx = 0;
 
-      function applySkyPreset(idx) {
-        const p = SKY_PRESETS[idx];
+      function applySkyDynamicState(elevationDeg, azimuthDeg, fogHex, sunHex, sunInt, hemiInt, expVal, turbidity, rayleigh) {
+        if (!sky) return;
         const uniforms = sky.material.uniforms;
-        uniforms["turbidity"].value = p.turbidity;
-        uniforms["rayleigh"].value = p.rayleigh;
-        uniforms["mieCoefficient"].value = p.mie;
-        uniforms["mieDirectionalG"].value = p.mieG;
-
-        const phi = THREE.MathUtils.degToRad(90 - p.elevation);
-        const theta = THREE.MathUtils.degToRad(p.azimuth);
+        uniforms["turbidity"].value = turbidity;
+        uniforms["rayleigh"].value = rayleigh;
+        uniforms["mieCoefficient"].value = 0.0015;
+        uniforms["mieDirectionalG"].value = 0.6;
+        const phi = THREE.MathUtils.degToRad(90 - elevationDeg);
+        const theta = THREE.MathUtils.degToRad(azimuthDeg);
         const sunVec = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
         uniforms["sunPosition"].value.copy(sunVec);
+        sunLight.color.setHex(sunHex);
+        sunLight.intensity = sunInt;
+        hemiLight.intensity = hemiInt;
+        if (scene.fog) scene.fog.color.setHex(fogHex);
+        renderer.toneMappingExposure = expVal;
+      }
 
-        sunLight.position.copy(sunVec).multiplyScalar(95);
-        sunLight.color.setHex(p.sun);
-        sunLight.intensity = p.intensity;
-        hemiLight.intensity = p.hemi;
-        scene.fog.color.setHex(p.fog);
-        renderer.toneMappingExposure = p.exp;
+      function applySkyPreset(idx) {
+        const p = SKY_PRESETS[idx];
+        if (!p || p.auto) return;
+        applySkyDynamicState(p.elevation, p.azimuth, p.fog, p.sun, p.intensity, p.hemi, p.exp, p.turbidity, p.rayleigh);
+        const phi = THREE.MathUtils.degToRad(90 - p.elevation);
+        const theta = THREE.MathUtils.degToRad(p.azimuth);
+        sunLight.position.setFromSphericalCoords(95, phi, theta);
       }
 
         document.getElementById("skyLightingBtn").addEventListener("click", (e) => {
           ensureRealisticAssets();
           skyIdx = (skyIdx + 1) % SKY_PRESETS.length;
-          if (activeThemeId === "realistic") applySkyPreset(skyIdx);
+          if (activeThemeId === "realistic") {
+            if (SKY_PRESETS[skyIdx].auto) syncCelestialSkyAndLighting();
+            else applySkyPreset(skyIdx);
+          }
           e.currentTarget.textContent = SKY_PRESETS[skyIdx].name;
         });
 
@@ -13203,6 +13500,33 @@
           drawMinimap,
           updateEnvironmentFrame,
           renderFrame,
+          resetAutoDayNightSky: () => {
+            skyIdx = 0;
+            const btn = document.getElementById("skyLightingBtn");
+            if (btn) btn.textContent = SKY_PRESETS[0].name;
+          },
+          syncAutoDayNightSky: (frac, nf, moonBoost) => {
+            ensureRealisticAssets();
+            if (SKY_PRESETS[skyIdx] && SKY_PRESETS[skyIdx].auto) {
+              const dayT = THREE.MathUtils.clamp(frac / NIGHT_START_FRAC, 0, 1);
+              const elev = nf >= 0.85 ? -4 + moonBoost * 8 : THREE.MathUtils.lerp(Math.sin(dayT * Math.PI) * 52 + 6, 4, nf);
+              const azim = THREE.MathUtils.lerp(115 + dayT * 90, 210, nf);
+              const fogC = new THREE.Color(0x9ab8cf)
+                .lerp(new THREE.Color(0xb89678), Math.sin(Math.min(1, nf * 1.4) * Math.PI) * 0.7)
+                .lerp(new THREE.Color(0x111c2d), nf);
+              const sunC = new THREE.Color(0xfff4e0)
+                .lerp(new THREE.Color(0xffb074), Math.min(1, nf * 1.8))
+                .lerp(new THREE.Color(0x93c5fd), Math.max(0, (nf - 0.45) / 0.55));
+              const sunInt = THREE.MathUtils.lerp(1.62, 0.28 + moonBoost * 0.68, nf);
+              const hemiInt = THREE.MathUtils.lerp(0.72, 0.22 + moonBoost * 0.28, nf);
+              const expVal = THREE.MathUtils.lerp(0.7, 0.62 + moonBoost * 0.12, nf);
+              const turb = THREE.MathUtils.lerp(3.2, 2.0, nf);
+              const ray = THREE.MathUtils.lerp(1.15, 0.32, nf);
+              applySkyDynamicState(elev, azim, fogC.getHex(), sunC.getHex(), sunInt, hemiInt, expVal, turb, ray);
+              return true;
+            }
+            return false;
+          },
         };
       }
 
@@ -13458,7 +13782,10 @@
         if (!VISUAL_THEMES[nextStyleId]) return;
         const silent = !!opts.silent;
         if (nextStyleId === activeThemeId && !opts.force) {
-          syncVisualStyleControlsUI();
+          if (typeof syncCelestialSkyAndLighting === "function" && game && game.lunar) {
+          syncCelestialSkyAndLighting();
+        }
+        syncVisualStyleControlsUI();
           return;
         }
 
@@ -13591,6 +13918,9 @@
           drawMinimap();
         }
 
+        if (typeof syncCelestialSkyAndLighting === "function" && game && game.lunar) {
+          syncCelestialSkyAndLighting();
+        }
         syncVisualStyleControlsUI();
         if (!silent && !headlessRunning) {
           showToast(`🎨 Visual Style switched to ${activeTheme.label}!`, activeTheme.color);
@@ -13646,6 +13976,9 @@
             setVisualStyle(th.id);
           });
           styleGrid.appendChild(card);
+        }
+        if (typeof syncCelestialSkyAndLighting === "function" && game && game.lunar) {
+          syncCelestialSkyAndLighting();
         }
         syncVisualStyleControlsUI();
 
@@ -13872,6 +14205,47 @@
       /* =====================================================================
          7. GAME STATE, ENTITIES, AI, COMBAT & PROGRESSION
       ===================================================================== */
+      function createFreshClanChronicles() {
+        return {
+          thunder: { fallen: [], born: [], threats: [], slainBy: {}, grievances: {} },
+          shadow: { fallen: [], born: [], threats: [], slainBy: {}, grievances: {} },
+          wind: { fallen: [], born: [], threats: [], slainBy: {}, grievances: {} },
+          river: { fallen: [], born: [], threats: [], slainBy: {}, grievances: {} },
+        };
+      }
+
+      function createFreshLunarState() {
+        return {
+          phaseIdx: 0, // 0 = new moon -> 4 = full moon (gathering) -> 7 = waning crescent -> 0
+          cycleCount: 1,
+          dayClock: 10.0,
+          isNight: false,
+          gatheringHeldThisFullMoon: false,
+        };
+      }
+
+      function createFreshGatheringState() {
+        return {
+          active: false,
+          timer: 0,
+          attended: false,
+          playerPicked: false,
+          stage: "reports",
+          stepTimer: 3.5,
+          delegations: { thunder: [], shadow: [], wind: [], river: [] },
+          reports: [],
+          disputes: [],
+          outcomes: [],
+          panelOpen: false,
+        };
+      }
+
+      function createFreshDiplomacyState() {
+        return {
+          relations: {}, // keyed by clanPairKey(cA, cB): { id, clanA, clanB, type: "border_war" | "prey_feud" | "allied_aid", summary, timer, aidTimer }
+        };
+      }
+
       const game = {
         mode: "start", // "start" | "playing" | "gameover"
         time: 0,
@@ -13884,15 +14258,136 @@
         prey: [],
         fx: [],
         mentorTipIdx: 0,
-        // Progression state
+        // Progression, Lunar Cycle, Chronicles & Post-Gathering Diplomacy
         lessons: { huntedDeposited: 0, sparOrFightWon: 0 },
         assessment: { active: false, timer: 0, deposited: 0, fightsWon: 0 },
         leaderElectMoonpoolNeeded: false,
-        gathering: { active: false, timer: 0, attended: false },
+        lunar: createFreshLunarState(),
+        clanChronicles: createFreshClanChronicles(),
+        gathering: createFreshGatheringState(),
+        diplomacy: createFreshDiplomacyState(),
         cooldowns: { huntPatrol: 0, battlePatrol: 0, gathering: 0 },
         skirmishTimer: 26,
         stats: { preyDeposited: 0, enemiesDefeated: 0, leadersDefeated: 0 },
       };
+
+      function recordClanDeath(clanId, catName, killerClanId = null) {
+        if (!clanId || !game.clanChronicles || !game.clanChronicles[clanId]) return;
+        const ch = game.clanChronicles[clanId];
+        if (catName && !ch.fallen.includes(catName)) ch.fallen.push(catName);
+        if (killerClanId && killerClanId !== clanId && CLANS[killerClanId]) {
+          ch.slainBy = ch.slainBy || {};
+          ch.grievances = ch.grievances || {};
+          ch.slainBy[killerClanId] = (ch.slainBy[killerClanId] || 0) + 1;
+          ch.grievances[killerClanId] = (ch.grievances[killerClanId] || 0) + 3;
+          recordClanThreat(clanId, `${CLANS[killerClanId].name} border raiders`, killerClanId);
+        }
+      }
+
+      function recordClanBirth(clanId, kitName) {
+        if (!clanId || !game.clanChronicles || !game.clanChronicles[clanId]) return;
+        const ch = game.clanChronicles[clanId];
+        if (kitName && !ch.born.includes(kitName)) ch.born.push(kitName);
+      }
+
+      function recordClanThreat(clanId, threatLabel, blameClanId = null) {
+        if (!clanId || !game.clanChronicles || !game.clanChronicles[clanId] || !threatLabel) return;
+        const ch = game.clanChronicles[clanId];
+        if (!ch.threats.includes(threatLabel)) {
+          ch.threats.push(threatLabel);
+          if (ch.threats.length > 4) ch.threats.shift();
+        }
+        if (blameClanId && blameClanId !== clanId && CLANS[blameClanId]) {
+          ch.grievances = ch.grievances || {};
+          ch.grievances[blameClanId] = (ch.grievances[blameClanId] || 0) + 2;
+        }
+      }
+
+      function clanPairKey(cA, cB) {
+        return cA < cB ? `${cA}__${cB}` : `${cB}__${cA}`;
+      }
+
+      function getClanRelation(cA, cB) {
+        if (!cA || !cB || cA === cB || !game.diplomacy || !game.diplomacy.relations) return null;
+        return game.diplomacy.relations[clanPairKey(cA, cB)] || null;
+      }
+
+      function areClansAllied(cA, cB) {
+        if (!cA || !cB) return false;
+        if (cA === cB) return true;
+        const rel = getClanRelation(cA, cB);
+        return !!(rel && rel.type === "allied_aid");
+      }
+
+      function setClanRelation(cA, cB, type, summary, durationSec = 110) {
+        if (!cA || !cB || cA === cB || !CLANS[cA] || !CLANS[cB]) return null;
+        if (!game.diplomacy || !game.diplomacy.relations) game.diplomacy = createFreshDiplomacyState();
+        const id = clanPairKey(cA, cB);
+        if (!type || type === "neutral") {
+          delete game.diplomacy.relations[id];
+          return null;
+        }
+        const entry = {
+          id,
+          clanA: cA,
+          clanB: cB,
+          type, // "border_war" | "prey_feud" | "allied_aid"
+          kind: type,
+          summary:
+            summary ||
+            (type === "border_war"
+              ? `${CLANS[cA].name} & ${CLANS[cB].name} at war over border disputes`
+              : type === "prey_feud"
+                ? `${CLANS[cA].name} & ${CLANS[cB].name} clashing over hunting prey`
+                : `${CLANS[cA].name} & ${CLANS[cB].name} helping each other in alliance`),
+          timer: durationSec,
+          aidTimer: 18,
+        };
+        game.diplomacy.relations[id] = entry;
+
+        // If a Prey Feud erupts, seed contested hunting prey along their shared border!
+        if (type === "prey_feud" && game.mode === "playing") {
+          const spot = getSharedBorderSpot(cA, cB);
+          for (let k = 0; k < 3; k++) {
+            spawnPreyItem(k % 2 === 0 ? cA : cB);
+            const pr = game.prey[game.prey.length - 1];
+            if (pr && !pr.typeDef.aquatic) {
+              const ox = spot.x + (k - 1) * 4.5;
+              const oz = spot.z + ((k % 2) - 0.5) * 4.5;
+              const col = resolveWorldCollisions(ox, oz, 0.36);
+              if (!isWaterAt(col.x, col.z)) {
+                pr.x = col.x;
+                pr.z = col.z;
+                pr.homeX = col.x;
+                pr.homeZ = col.z;
+                pr.contestedPrey = true;
+                pr.mesh.position.set(pr.x, terrainHeight(pr.x, pr.z), pr.z);
+              }
+            }
+          }
+        }
+        return entry;
+      }
+
+      function getSharedBorderSpot(cA, cB) {
+        const clA = CLANS[cA];
+        const clB = CLANS[cB];
+        if (!clA || !clB) return { x: 24, z: 24 };
+        let mx = (clA.camp.x + clB.camp.x) * 0.36;
+        let mz = (clA.camp.z + clB.camp.z) * 0.36;
+        if (Math.hypot(mx, mz) < 20) {
+          mx = clA.quad.sx * 28;
+          mz = clB.quad.sz * 28;
+        }
+        const safe = sanitizeCampAndWorldTarget(mx, mz, null);
+        if (!isWaterAt(safe.x, safe.z)) return safe;
+        // Shift slightly inland from river bank if midpoint fell on river channel
+        for (const shift of [7, -7, 13, -13]) {
+          const alt = sanitizeCampAndWorldTarget(mx + shift, mz + shift * 0.5, null);
+          if (!isWaterAt(alt.x, alt.z)) return alt;
+        }
+        return safe;
+      }
 
       function showToast(msg, borderColor = "rgba(148,163,184,0.35)") {
         const wrap = document.getElementById("toasts");
@@ -14496,6 +14991,16 @@
         };
         updateStructureLabel(st);
         activeStructures.push(st);
+        if (clanId && CLANS[clanId]) {
+          const terrHere = getTerritoryAt(x, z);
+          if (terrHere && terrHere.id && CLANS[terrHere.id] && terrHere.id !== clanId) {
+            recordClanThreat(
+              terrHere.id,
+              `${CLANS[clanId].name} erected a ${type} inside ${CLANS[terrHere.id].name} borders`,
+              clanId
+            );
+          }
+        }
         return st;
       }
 
@@ -15251,7 +15756,10 @@
             lessons: { ...game.lessons },
             assessment: { ...game.assessment },
             leaderElectMoonpoolNeeded: !!game.leaderElectMoonpoolNeeded,
-            gathering: { ...game.gathering },
+            lunar: { ...game.lunar },
+            clanChronicles: JSON.parse(JSON.stringify(game.clanChronicles || createFreshClanChronicles())),
+            gathering: JSON.parse(JSON.stringify(game.gathering || createFreshGatheringState())),
+            diplomacy: JSON.parse(JSON.stringify(game.diplomacy || createFreshDiplomacyState())),
             cooldowns: { ...game.cooldowns },
             skirmishTimer: game.skirmishTimer,
             bossCycleIdx: game.bossCycleIdx || 0,
@@ -15390,7 +15898,10 @@
         game.lessons = { huntedDeposited: 0, sparOrFightWon: 0, ...(gm.lessons || {}) };
         game.assessment = { active: false, timer: 0, deposited: 0, fightsWon: 0, ...(gm.assessment || {}) };
         game.leaderElectMoonpoolNeeded = !!gm.leaderElectMoonpoolNeeded;
-        game.gathering = { active: false, timer: 0, attended: false, ...(gm.gathering || {}) };
+        game.lunar = { ...createFreshLunarState(), ...(gm.lunar || {}) };
+        game.clanChronicles = { ...createFreshClanChronicles(), ...(gm.clanChronicles || {}) };
+        game.gathering = { ...createFreshGatheringState(), ...(gm.gathering || {}) };
+        game.diplomacy = { ...createFreshDiplomacyState(), ...(gm.diplomacy || {}) };
         game.cooldowns = { huntPatrol: 0, battlePatrol: 0, gathering: 0, ...(gm.cooldowns || {}) };
         game.skirmishTimer = gm.skirmishTimer ?? 28;
         game.bossCycleIdx = gm.bossCycleIdx ?? 0;
@@ -15524,6 +16035,10 @@
         game.autoSaveTimer = 8.0;
         game.mode = "playing";
         syncHudSaveButton();
+        if (VISUAL_THEMES.realistic && typeof VISUAL_THEMES.realistic.resetAutoDayNightSky === "function") {
+          VISUAL_THEMES.realistic.resetAutoDayNightSky();
+        }
+        syncCelestialSkyAndLighting();
         updateMentorBox();
         refreshQuestPanel();
         showToast(`📂 Loaded ${getPlayerDisplayName(game.player)} (${clan.name} · ${game.player.rank})!`, clan.color);
@@ -15583,6 +16098,8 @@
         clearDynamicWorld();
         document.getElementById("modalOverlay").classList.add("hidden");
         document.getElementById("saveLimitWarningOverlay").classList.add("hidden");
+        const gPanel = document.getElementById("gatheringCouncilPanel");
+        if (gPanel) gPanel.classList.add("hidden");
         document.getElementById("hud").classList.add("hidden");
         document.getElementById("starveFlash").style.opacity = "0";
         document.getElementById("startOverlay").classList.remove("hidden");
@@ -15615,6 +16132,8 @@
         rebuildWorld();
 
         document.getElementById("modalOverlay").classList.add("hidden");
+        const gPanelStart = document.getElementById("gatheringCouncilPanel");
+        if (gPanelStart) gPanelStart.classList.add("hidden");
         document.getElementById("startOverlay").classList.add("hidden");
         document.getElementById("hud").classList.remove("hidden");
         previewStage.visible = false;
@@ -15637,7 +16156,10 @@
         game.lessons = { huntedDeposited: 0, sparOrFightWon: 0 };
         game.assessment = { active: false, timer: 0, deposited: 0, fightsWon: 0 };
         game.leaderElectMoonpoolNeeded = false;
-        game.gathering = { active: false, timer: 0, attended: false };
+        game.lunar = createFreshLunarState();
+        game.clanChronicles = createFreshClanChronicles();
+        game.gathering = createFreshGatheringState();
+        game.diplomacy = createFreshDiplomacyState();
         game.cooldowns = { huntPatrol: 0, battlePatrol: 0, gathering: 0 };
         game.skirmishTimer = mapConfig.danger === "fierce" ? 18 : mapConfig.danger === "peaceful" ? 50 : 28;
         game.bossCycleIdx = 0;
@@ -15738,6 +16260,10 @@
         }
         pendingUnsavedGame = false;
         syncHudSaveButton();
+        if (VISUAL_THEMES.realistic && typeof VISUAL_THEMES.realistic.resetAutoDayNightSky === "function") {
+          VISUAL_THEMES.realistic.resetAutoDayNightSky();
+        }
+        syncCelestialSkyAndLighting();
         updateMentorBox();
         refreshQuestPanel();
         showToast(
@@ -15954,6 +16480,8 @@
         spawnFloatingText(p.x, py + 1.7, p.z, "🐾 BATTLE YOWL! (+35% DMG)", "#fde047");
         for (const npc of game.npcs) {
           if (npc.clanId === p.clanId) continue;
+          if (game.gathering && game.gathering.active && npc.clanId && !npc.hostileRogue && !npc.isWorldBoss) continue;
+          if (npc.clanId && areClansAllied(p.clanId, npc.clanId)) continue;
           const d = Math.hypot(npc.x - p.x, npc.z - p.z);
           if (d < 6.5) {
             const a = Math.atan2(npc.x - p.x, npc.z - p.z);
@@ -15994,6 +16522,8 @@
         for (let i = game.npcs.length - 1; i >= 0; i--) {
           const npc = game.npcs[i];
           if (npc.clanId === p.clanId) continue;
+          if (game.gathering && game.gathering.active && npc.clanId && !npc.hostileRogue && !npc.isWorldBoss) continue;
+          if (npc.clanId && areClansAllied(p.clanId, npc.clanId)) continue;
           if (Math.hypot(npc.x - p.x, npc.z - p.z) > 4.6) continue;
           npc.hp -= dmg;
           npc.hitFlash = 0.2;
@@ -16360,10 +16890,22 @@
 
           if (npc.clanId === p.clanId) continue;
 
-          if (game.gathering.active && Math.hypot(npc.x, npc.z) < 14 && !npc.hostileRogue && !npc.isWorldBoss) {
-            showToast("StarClan's Truce holds at Fourtrees during a Gathering!", "#fde68a");
+          if (game.gathering && game.gathering.active && npc.clanId && !npc.hostileRogue && !npc.isWorldBoss) {
+            showToast("🌕 StarClan's Truce holds during the Full-Moon Gathering — cats do NOT fight each other!", "#fde68a");
             return;
           }
+
+          if (npc.clanId && areClansAllied(p.clanId, npc.clanId)) {
+            setClanRelation(
+              p.clanId,
+              npc.clanId,
+              "border_war",
+              `${CLANS[p.clanId].name} broke the Gathering pact with ${CLANS[npc.clanId].name}!`,
+              75
+            );
+            showToast(`⚔️ Alliance broken with ${CLANS[npc.clanId].name}!`, "#f87171");
+          }
+          npc.lastAttackerClanId = p.clanId;
 
           if (npc.neutralWild) {
             npc.provoked = true;
@@ -16477,6 +17019,10 @@
         }
 
         // Remove fallen NPC
+        if (npc.clanId && !npc.hostileRogue && !npc.isWorldBoss) {
+          const killerCid = byPlayer && game.player ? game.player.clanId : npc.lastAttackerClanId || null;
+          recordClanDeath(npc.clanId, npc.name, killerCid);
+        }
         if (npc.labelEl) npc.labelEl.remove();
         disposeWorldTree(npc.model.root);
         dynamicGroup.remove(npc.model.root);
@@ -16860,19 +17406,789 @@
         showToast(`⚔️ Rallied ${rallied} warriors to follow you! Intruders spotted toward Fourtrees border!`, "#38bdf8");
       }
 
+      /* =====================================================================
+         9B. DAY & NIGHT CYCLE, 8-PHASE MOON, FULL-MOON GATHERING & AFTERMATH
+      ===================================================================== */
+      function getCurrentMoonPhase() {
+        const idx = (((game.lunar && game.lunar.phaseIdx) || 0) % MOON_PHASES.length + MOON_PHASES.length) % MOON_PHASES.length;
+        return MOON_PHASES[idx];
+      }
+
+      function getDayNightSnapshot() {
+        if (!game.lunar) game.lunar = createFreshLunarState();
+        const frac = THREE.MathUtils.clamp((game.lunar.dayClock || 0) / LUNAR_DAY_DURATION, 0, 1);
+        const isNight = frac >= NIGHT_START_FRAC;
+        game.lunar.isNight = isNight;
+        let label = "☀️ Sunhigh";
+        let period = "sunhigh";
+        if (frac < 0.14) {
+          label = "🌅 Dawn";
+          period = "dawn";
+        } else if (frac < 0.49) {
+          label = "☀️ Sunhigh";
+          period = "sunhigh";
+        } else if (frac < NIGHT_START_FRAC) {
+          label = "🌇 Dusk";
+          period = "dusk";
+        } else {
+          label = "🌙 Night";
+          period = "night";
+        }
+        // Smooth nightFactor (0 = bright sunhigh, 1 = deep moonhigh)
+        let nightFactor = 0;
+        if (frac >= 0.5 && frac < NIGHT_START_FRAC) {
+          nightFactor = (frac - 0.5) / (NIGHT_START_FRAC - 0.5);
+        } else if (frac >= NIGHT_START_FRAC && frac <= 0.92) {
+          nightFactor = 1;
+        } else if (frac > 0.92) {
+          nightFactor = 1 - (frac - 0.92) / 0.08;
+        } else if (frac < 0.08) {
+          nightFactor = (0.08 - frac) / 0.08;
+        }
+        nightFactor = THREE.MathUtils.clamp(nightFactor, 0, 1);
+        return { frac, isNight, period, label, nightFactor };
+      }
+
+      const _skyDayCol = new THREE.Color();
+      const _skyDuskCol = new THREE.Color(0x3b2d4a);
+      const _skyNightCol = new THREE.Color(0x070d1d);
+      const _sunDayCol = new THREE.Color(0xfff4d8);
+      const _sunDuskCol = new THREE.Color(0xf97316);
+      const _moonLightCol = new THREE.Color(0x93c5fd);
+
+      function syncCelestialSkyAndLighting() {
+        if (!game.lunar) game.lunar = createFreshLunarState();
+        const snap = getDayNightSnapshot();
+        const phase = getCurrentMoonPhase();
+        const phaseIdx = game.lunar.phaseIdx % MOON_PHASES.length;
+        refreshMoonCanvasTexture(phaseIdx, activeThemeId === "pixel");
+
+        // Orbit Sun during Day (frac 0..0.61) and Moon during Night (frac 0.61..1.0)
+        const R = 210;
+        if (!snap.isNight) {
+          const t = snap.frac / NIGHT_START_FRAC;
+          const elev = Math.sin(t * Math.PI) * 1.18 + 0.06;
+          const azim = (t - 0.5) * Math.PI * 0.92;
+          sunOrbGrp.visible = true;
+          sunOrbGrp.position.set(Math.sin(azim) * Math.cos(elev) * R, Math.sin(elev) * R, -Math.cos(azim) * Math.cos(elev) * R * 0.85);
+          moonOrbGrp.visible = snap.nightFactor > 0.25 && phase.illum > 0.02;
+          if (moonOrbGrp.visible) {
+            moonOrbGrp.position.set(-sunOrbGrp.position.x * 0.8, 36, 95);
+          }
+        } else {
+          const t = (snap.frac - NIGHT_START_FRAC) / (1 - NIGHT_START_FRAC);
+          const elev = Math.sin(t * Math.PI) * 1.12 + 0.14;
+          const azim = (t - 0.5) * Math.PI * 0.88;
+          sunOrbGrp.visible = false;
+          moonOrbGrp.visible = true;
+          moonOrbGrp.position.set(-Math.sin(azim) * Math.cos(elev) * R, Math.sin(elev) * R, -Math.cos(azim) * Math.cos(elev) * R * 0.85);
+          const moonGlowAlpha = 0.06 + phase.illum * 0.28;
+          moonHaloMat.opacity = moonGlowAlpha;
+          moonSpriteMat.color.setHex(phaseIdx === FULL_MOON_PHASE_IDX ? 0xfef3c7 : 0xe2e8f0);
+        }
+
+        starMat.opacity = THREE.MathUtils.clamp((snap.nightFactor - 0.2) * (0.92 - phase.illum * 0.18), 0, 0.88);
+        starFieldPoints.visible = starMat.opacity > 0.01;
+
+        const nf = snap.nightFactor;
+        const moonBoost = phase.illum; // 0 on new moon, 1 on full moon
+
+        if (activeThemeId === "realistic" && activeTheme && typeof activeTheme.syncAutoDayNightSky === "function") {
+          activeTheme.syncAutoDayNightSky(snap.frac, nf, moonBoost);
+          return;
+        }
+
+        const isFrozen = mapConfig.premadeMap === "frozen_peaks";
+        const isPixel = activeThemeId === "pixel";
+        _skyDayCol.setHex(isFrozen ? (isPixel ? 0xb9d8ee : 0xcbe3f5) : isPixel ? 0x67a7d4 : 0x84b6dc);
+        const curSky = _skyDayCol.clone();
+        if (nf < 0.5) {
+          curSky.lerp(_skyDuskCol, nf * 2 * 0.65);
+        } else {
+          curSky.lerp(_skyDuskCol, 0.65).lerp(_skyNightCol, (nf - 0.5) * 2);
+        }
+        if (nf > 0.5 && moonBoost > 0.7) {
+          curSky.lerp(new THREE.Color(0x132342), (moonBoost - 0.7) * 0.55);
+        }
+        if (scene.background && scene.background.isColor) {
+          scene.background.copy(curSky);
+        } else {
+          scene.background = curSky.clone();
+        }
+        if (scene.fog) {
+          scene.fog.color.copy(curSky);
+        }
+
+        // Dynamic Directional & Hemisphere Lighting across Day -> Dusk -> Moonlit Night
+        const dayHemi = isPixel ? 0.92 : 0.78;
+        const nightHemi = 0.22 + moonBoost * 0.24;
+        hemiLight.intensity = THREE.MathUtils.lerp(dayHemi, nightHemi, nf);
+
+        const daySunInt = isPixel ? 1.15 : 1.28;
+        const nightMoonInt = 0.16 + moonBoost * 0.48;
+        sunLight.intensity = THREE.MathUtils.lerp(daySunInt, nightMoonInt, nf);
+        if (nf < 0.45) {
+          sunLight.color.copy(_sunDayCol).lerp(_sunDuskCol, nf / 0.45);
+          if (sunOrbGrp.visible) {
+            sunLight.position.set(
+              sunOrbGrp.position.x * 0.35,
+              Math.max(24, sunOrbGrp.position.y * 0.45),
+              sunOrbGrp.position.z * 0.35
+            );
+          }
+        } else {
+          sunLight.color.copy(_sunDuskCol).lerp(_moonLightCol, (nf - 0.45) / 0.55);
+          if (moonOrbGrp.visible) {
+            sunLight.position.set(
+              moonOrbGrp.position.x * 0.35,
+              Math.max(26, moonOrbGrp.position.y * 0.45),
+              moonOrbGrp.position.z * 0.35
+            );
+          }
+        }
+      }
+
+      function getClanLeaderSpeakerName(cid) {
+        const p = game.player;
+        if (p && p.clanId === cid && p.rank === "Leader" && !game.leaderElectMoonpoolNeeded) {
+          return getPlayerDisplayName(p);
+        }
+        const leader = game.npcs.find((n) => n.clanId === cid && n.role === "Leader");
+        if (leader) return leader.name;
+        const dep = game.npcs.find((n) => n.clanId === cid && n.role === "Deputy");
+        if (dep) return `${dep.name} (Acting)`;
+        return `${CLANS[cid].leaderPrefix}star`;
+      }
+
+      function scanActiveThreatsForClan(cid) {
+        const clan = CLANS[cid];
+        const recorded = ((game.clanChronicles && game.clanChronicles[cid] && game.clanChronicles[cid].threats) || []).slice();
+        const addUnique = (txt) => {
+          if (!recorded.includes(txt)) recorded.push(txt);
+        };
+        const boss = game.npcs.find((n) => n.isWorldBoss);
+        if (boss) addUnique(`World Boss ${boss.name} (${boss.lives}★) prowling Fourtrees`);
+        for (const n of game.npcs) {
+          if (n.isWildMob && !n.neutralWild && Math.hypot(n.x - clan.camp.x, n.z - clan.camp.z) < 72) {
+            addUnique(`${n.name} sighted near ${clan.name} hunting grounds`);
+            if (recorded.length >= 4) break;
+          } else if (n.hostileRogue && !n.isWildMob && Math.hypot(n.x - clan.camp.x, n.z - clan.camp.z) < 68) {
+            addUnique(`Hostile rogue ${n.name} lurking on the border`);
+          }
+        }
+        for (const st of activeStructures) {
+          if (st.clanId && st.clanId !== cid && getTerritoryAt(st.x, st.z).id === cid) {
+            addUnique(`${CLANS[st.clanId].name} ${st.type} built inside ${clan.name} territory`);
+          }
+        }
+        if ((game.clanStock[cid] || 0) <= 2) {
+          addUnique(`Scarce fresh-kill (${game.clanStock[cid] || 0} left on camp pile)`);
+        }
+        if (recorded.length === 0) {
+          recorded.push(`Border fox-scent & night patrols along ${clan.territoryName}`);
+        }
+        return recorded.slice(-3);
+      }
+
+      function buildGatheringDisputes() {
+        const clanIds = ["thunder", "shadow", "wind", "river"];
+        const p = game.player;
+        const disputes = [];
+        const usedPairs = new Set();
+
+        const makeDispute = (accuserCid, targetCid, topic, accusationText) => {
+          const pk = clanPairKey(accuserCid, targetCid);
+          if (usedPairs.has(pk)) return;
+          usedPairs.add(pk);
+          const accLeader = getClanLeaderSpeakerName(accuserCid);
+          const defLeader = getClanLeaderSpeakerName(targetCid);
+          const isPlayerTarget = !!(p && p.clanId === targetCid);
+
+          let defenseStance = "firm";
+          let defenseText = "";
+          if (!isPlayerTarget) {
+            // AI Leaders sometimes defend peacefully/conciliatorily and sometimes fiercely!
+            const roll = ((game.lunar ? game.lunar.cycleCount : 1) + accuserCid.charCodeAt(0) + targetCid.charCodeAt(1)) % 3;
+            if (roll === 0 || topic === "predator_aid") {
+              defenseStance = "conciliatory";
+              defenseText = `${defLeader} dips their head calmly: "${CLANS[targetCid].name} seeks no quarrel with ${CLANS[accuserCid].name}—let us share patrols and aid each other against common threats!"`;
+            } else if (topic === "prey_theft") {
+              defenseStance = "defiant_prey";
+              defenseText = `${defLeader} lashes their tail: "That prey ran from ${CLANS[targetCid].name} turf! Our hunters will claim every rabbit and vole along the border!"`;
+            } else {
+              defenseStance = "defiant_border";
+              defenseText = `${defLeader} unsheathes their claws on the Great Rock: "${CLANS[targetCid].name} bows to no accusation from ${accLeader}! Cross our scent-line and taste our claws!"`;
+            }
+          }
+
+          disputes.push({
+            id: `disp_${accuserCid}_${targetCid}_${disputes.length}`,
+            accuserCid,
+            targetCid,
+            accLeader,
+            defLeader,
+            topic,
+            accusationText,
+            defenseStance: isPlayerTarget ? null : defenseStance,
+            defenseText: isPlayerTarget ? "Awaiting your Clan's defense at the Great Rock..." : defenseText,
+            awaitingPlayerDefense: isPlayerTarget,
+            resolved: !isPlayerTarget,
+          });
+        };
+
+        // 1. Check real tracked grievances & low prey stocks first
+        for (const cid of clanIds) {
+          const chron = (game.clanChronicles && game.clanChronicles[cid]) || { grievances: {} };
+          let topRival = null;
+          let topScore = 0;
+          for (const [rcid, sc] of Object.entries(chron.grievances || {})) {
+            if (CLANS[rcid] && rcid !== cid && sc > topScore) {
+              topScore = sc;
+              topRival = rcid;
+            }
+          }
+          if (topRival && disputes.length < 3) {
+            const stockLow = (game.clanStock[cid] || 0) <= 3;
+            const topic = stockLow ? "prey_theft" : "border_trespass";
+            const accLeader = getClanLeaderSpeakerName(cid);
+            const txt =
+              topic === "prey_theft"
+                ? `${accLeader} accuses ${CLANS[topRival].name}: "Your warriors crossed our scent-markers and stole fresh-kill while ${CLANS[cid].name} kits went hungry!"`
+                : `${accLeader} accuses ${CLANS[topRival].name}: "${CLANS[topRival].name} patrols shed blood and trespassed across ${CLANS[cid].name}'s sacred border!"`;
+            makeDispute(cid, topRival, topic, txt);
+          }
+        }
+
+        // 2. Ensure the player's Clan is always involved in at least one Gathering exchange (and at least 2 total inter-Clan exchanges)
+        if (p && !disputes.some((d) => d.targetCid === p.clanId || d.accuserCid === p.clanId)) {
+          const rivals = clanIds.filter((c) => c !== p.clanId);
+          const accCid = rivals[((game.lunar ? game.lunar.cycleCount : 0) + 1) % rivals.length];
+          const accLeader = getClanLeaderSpeakerName(accCid);
+          const playerInRivalTerr = getTerritoryAt(p.x, p.z).id === accCid;
+          const topic = (game.clanStock[accCid] || 0) <= (game.clanStock[p.clanId] || 0) ? "prey_theft" : "border_trespass";
+          const txt = playerInRivalTerr
+            ? `${accLeader} points a tail at ${CLANS[p.clanId].name}: "Our scouts smelled ${getPlayerDisplayName(p)} deep inside ${CLANS[accCid].name} territory before moonrise!"`
+            : topic === "prey_theft"
+              ? `${accLeader} accuses ${CLANS[p.clanId].name}: "${CLANS[p.clanId].name} hunters have been chasing prey across our shared stream border!"`
+              : `${accLeader} accuses ${CLANS[p.clanId].name}: "Your border markers are pushed two fox-lengths onto ${CLANS[accCid].name} land!"`;
+          makeDispute(accCid, p.clanId, topic, txt);
+        }
+
+        if (disputes.length < 2) {
+          const remaining = clanIds.filter((c) => !disputes.some((d) => d.accuserCid === c && d.targetCid !== c));
+          const a = remaining[0] || "wind";
+          const b = clanIds.find((c) => c !== a && !usedPairs.has(clanPairKey(a, c))) || (a === "wind" ? "river" : "wind");
+          const aLead = getClanLeaderSpeakerName(a);
+          makeDispute(
+            a,
+            b,
+            "predator_aid",
+            `${aLead} challenges ${CLANS[b].name}: "Rogues and wild predators slipped across ${CLANS[b].name}'s unguarded frontier into our woods!"`
+          );
+        }
+
+        return disputes;
+      }
+
+      function syncGatheringDelegationList(cid) {
+        const p = game.player;
+        const names = [];
+        const leaderNpc = game.npcs.find((n) => n.clanId === cid && n.role === "Leader");
+        if (p && p.clanId === cid && p.rank === "Leader") names.push(`${getPlayerDisplayName(p)} (Leader ★You)`);
+        else if (leaderNpc) names.push(`${leaderNpc.name} (Leader)`);
+
+        if (p && p.clanId === cid && p.rank !== "Leader") {
+          names.push(`${getPlayerDisplayName(p)} (★You)`);
+        }
+        for (const n of game.npcs) {
+          if (n.clanId === cid && n.role !== "Leader" && n.gatheringSelected) {
+            names.push(n.name);
+          }
+        }
+        game.gathering.delegations[cid] = names;
+      }
+
+      function startFullMoonGathering(manualCall = false) {
+        const p = game.player;
+        if (!p) return;
+        if (!game.lunar) game.lunar = createFreshLunarState();
+        if (manualCall) {
+          game.lunar.phaseIdx = FULL_MOON_PHASE_IDX;
+          game.lunar.dayClock = Math.max(game.lunar.dayClock, LUNAR_DAY_DURATION * (NIGHT_START_FRAC + 0.04));
+          game.lunar.isNight = true;
+          game.lunar.gatheringHeldThisFullMoon = true;
+          syncCelestialSkyAndLighting();
+        }
+
+        const delegations = { thunder: [], shadow: [], wind: [], river: [] };
+        for (const n of game.npcs) n.gatheringSelected = false;
+
+        // Every Clan Leader picks cats (ALWAYS including the player in the player's Clan!) to attend the Gathering
+        for (const cid of Object.keys(CLANS)) {
+          const clanNpcs = game.npcs.filter((n) => n.clanId === cid && !n.hostileRogue && !n.isWorldBoss);
+          const leader = clanNpcs.find((n) => n.role === "Leader");
+          if (leader) {
+            leader.gatheringSelected = true;
+            leader.aiState = "gathering";
+            leader.stateTimer = 46;
+          }
+          const eligible = clanNpcs.filter(
+            (n) =>
+              n.role === "Deputy" ||
+              n.role === "Medicine Cat" ||
+              n.role === "Warrior" ||
+              n.role === "Mentor" ||
+              n.role === "Apprentice" ||
+              n.role === "Med. Apprentice"
+          );
+          // Sort so Deputy, Medicine Cat, Mentor & Warriors are prioritized
+          const rankWeight = (r) =>
+            r === "Deputy" ? 0 : r === "Medicine Cat" ? 1 : r === "Mentor" ? 2 : r === "Warrior" ? 3 : 4;
+          eligible.sort((a, b) => rankWeight(a.role) - rankWeight(b.role));
+          const pickQuota = cid === p.clanId ? 4 : 3;
+          for (const cat of eligible.slice(0, pickQuota)) {
+            cat.gatheringSelected = true;
+            cat.aiState = "gathering";
+            cat.stateTimer = 46;
+          }
+        }
+
+        // Build each Clan Leader's report: who died, who was born, and threats to their Clan
+        const reports = [];
+        for (const cid of ["thunder", "shadow", "wind", "river"]) {
+          const chron = (game.clanChronicles && game.clanChronicles[cid]) || { fallen: [], born: [], threats: [] };
+          reports.push({
+            clanId: cid,
+            leaderName: getClanLeaderSpeakerName(cid),
+            fallen: (chron.fallen || []).slice(-4),
+            born: (chron.born || []).slice(-4),
+            threats: scanActiveThreatsForClan(cid),
+          });
+        }
+
+        const disputes = buildGatheringDisputes();
+
+        game.gathering = {
+          active: true,
+          timer: 42,
+          attended: Math.hypot(p.x, p.z) < 15,
+          playerPicked: true,
+          stage: "reports",
+          stepTimer: 3.5,
+          delegations,
+          reports,
+          disputes,
+          outcomes: [],
+          panelOpen: true,
+        };
+        for (const cid of Object.keys(CLANS)) syncGatheringDelegationList(cid);
+
+        const ownLeaderName = getClanLeaderSpeakerName(p.clanId);
+        const pickMsg =
+          p.rank === "Leader"
+            ? `🌕 Full-Moon Gathering at Fourtrees! Pick your ${CLANS[p.clanId].name} delegation & speak from the Great Rock — StarClan's Truce holds!`
+            : `🌕 Full Moon! ${ownLeaderName} picked YOU (${getPlayerDisplayName(p)}) to represent ${CLANS[p.clanId].name} at the Gathering! Cats do NOT fight during the truce.`;
+        showToast(pickMsg, "#fde68a");
+        renderGatheringCouncilPanel();
+        refreshQuestPanel();
+      }
+
+      function toggleLeaderGatheringDelegate(npcId) {
+        const p = game.player;
+        if (!p || p.rank !== "Leader" || !game.gathering || !game.gathering.active) return;
+        const npc = game.npcs.find((n) => n.id === npcId && n.clanId === p.clanId && n.role !== "Kit");
+        if (!npc) return;
+        npc.gatheringSelected = !npc.gatheringSelected;
+        npc.aiState = npc.gatheringSelected ? "gathering" : "patrol";
+        npc.stateTimer = npc.gatheringSelected ? Math.max(12, game.gathering.timer) : 2;
+        syncGatheringDelegationList(p.clanId);
+        renderGatheringCouncilPanel();
+      }
+
+      function resolveGatheringDefense(disputeId, stance) {
+        const p = game.player;
+        if (!p || !game.gathering || !game.gathering.active) return;
+        const d = (game.gathering.disputes || []).find((x) => x.id === disputeId);
+        if (!d) return;
+        const speaker = p.rank === "Leader" ? getPlayerDisplayName(p) : `${getClanLeaderSpeakerName(p.clanId)} (backed by ${getPlayerDisplayName(p)})`;
+        if (stance === "conciliatory") {
+          d.defenseStance = "conciliatory";
+          d.defenseText = `${speaker} defends ${CLANS[p.clanId].name} with honor & calm: "We respect ${CLANS[d.accuserCid].name}'s borders and propose mutual aid against rogues and predators!"`;
+          addPopularity(8);
+        } else if (stance === "defiant_prey") {
+          d.defenseStance = "defiant_prey";
+          d.defenseText = `${speaker} bristles in defense: "${CLANS[p.clanId].name} hunters earned that prey fairly—we will contest every rabbit along the border!"`;
+          addPopularity(6);
+        } else {
+          d.defenseStance = "defiant_border";
+          d.defenseText = `${speaker} yowls back fiercely from the Great Rock: "${CLANS[p.clanId].name} rejects ${d.accLeader}'s false accusation! Defend your borders if you dare!"`;
+          addPopularity(10);
+        }
+        d.awaitingPlayerDefense = false;
+        d.resolved = true;
+        renderGatheringCouncilPanel();
+      }
+
+      function playerLeaderLaunchAccusation(targetCid, topic) {
+        const p = game.player;
+        if (!p || p.rank !== "Leader" || !game.gathering || !game.gathering.active || !CLANS[targetCid] || targetCid === p.clanId) return;
+        const existing = game.gathering.disputes.find(
+          (d) => clanPairKey(d.accuserCid, d.targetCid) === clanPairKey(p.clanId, targetCid)
+        );
+        const myName = getPlayerDisplayName(p);
+        const defLeader = getClanLeaderSpeakerName(targetCid);
+        const accText =
+          topic === "prey_theft"
+            ? `${myName} accuses ${defLeader}: "${CLANS[targetCid].name} patrols have been poaching fresh-kill across ${CLANS[p.clanId].name}'s border!"`
+            : topic === "allied_aid"
+              ? `${myName} calls upon ${defLeader}: "Dark threats stalk both our woods—will ${CLANS[targetCid].name} stand with ${CLANS[p.clanId].name} after moonhigh?"`
+              : `${myName} accuses ${defLeader}: "${CLANS[targetCid].name} warriors trespassed over ${CLANS[p.clanId].name}'s scent-line!"`;
+
+        const defStance = topic === "allied_aid" ? "conciliatory" : topic === "prey_theft" ? "defiant_prey" : "defiant_border";
+        const defText =
+          defStance === "conciliatory"
+            ? `${defLeader} dips their head to ${myName}: "${CLANS[targetCid].name} answers with peace—our warriors will aid ${CLANS[p.clanId].name} when danger strikes!"`
+            : defStance === "defiant_prey"
+              ? `${defLeader} snarls back: "Prey belongs to the swiftest hunter, ${myName}! Meet us on the hunting grounds after the truce!"`
+              : `${defLeader} flattens their ears: "${CLANS[targetCid].name} yields not a tail-length of turf to ${myName}!"`;
+
+        if (existing) {
+          existing.accuserCid = p.clanId;
+          existing.targetCid = targetCid;
+          existing.accLeader = myName;
+          existing.defLeader = defLeader;
+          existing.topic = topic;
+          existing.accusationText = accText;
+          existing.defenseStance = defStance;
+          existing.defenseText = defText;
+          existing.awaitingPlayerDefense = false;
+          existing.resolved = true;
+        } else {
+          game.gathering.disputes.unshift({
+            id: `disp_player_${targetCid}_${Date.now()}`,
+            accuserCid: p.clanId,
+            targetCid,
+            accLeader: myName,
+            defLeader,
+            topic,
+            accusationText: accText,
+            defenseStance: defStance,
+            defenseText: defText,
+            awaitingPlayerDefense: false,
+            resolved: true,
+          });
+        }
+        addPopularity(8);
+        renderGatheringCouncilPanel();
+      }
+
+      function stepGatheringCouncil(dt) {
+        if (!game.gathering || !game.gathering.active) return;
+        const p = game.player;
+        if (p && !game.gathering.attended && Math.hypot(p.x, p.z) < 14.5) {
+          game.gathering.attended = true;
+          p.hp = p.maxHp;
+          addPopularity(18);
+          gainXp(35);
+          spawnBurstFX(0, 3.2, 0, 0xfde68a, 24);
+          showToast(`🌕 ${getPlayerDisplayName(p)} joins the Fourtrees Full-Moon Gathering under StarClan's Truce! (+18% Pop)`, "#fde68a");
+        }
+        game.gathering.stepTimer = (game.gathering.stepTimer || 3.5) - dt;
+        if (game.gathering.stepTimer <= 0) {
+          game.gathering.stepTimer = 4.5;
+          if (game.gathering.stage === "reports") {
+            game.gathering.stage = "accusations";
+            renderGatheringCouncilPanel();
+          }
+        }
+      }
+
+      function concludeFullMoonGathering() {
+        if (!game.gathering) return;
+        const p = game.player;
+        game.gathering.active = false;
+
+        // Clear NPC gathering state
+        for (const n of game.npcs) {
+          n.gatheringSelected = false;
+          if (n.aiState === "gathering") {
+            n.aiState = "patrol";
+            n.stateTimer = 0.5;
+          }
+        }
+
+        // Translate Gathering accusations & defenses into Post-Gathering Clan Relations:
+        // border_war (war for border disputes), prey_feud (fight over prey), and allied_aid (help each other)!
+        const outcomes = [];
+        for (const d of game.gathering.disputes || []) {
+          let stance = d.defenseStance;
+          if (!stance) {
+            // Unanswered accusation defaults to tense border dispute or prey feud
+            stance = d.topic === "prey_theft" ? "defiant_prey" : "defiant_border";
+          }
+          let relType = "border_war";
+          let summary = "";
+          if (stance === "conciliatory") {
+            relType = "allied_aid";
+            summary = `🤝 ${CLANS[d.accuserCid].name} & ${CLANS[d.targetCid].name} forged a Mutual Aid Pact to help each other!`;
+          } else if (stance === "defiant_prey" || d.topic === "prey_theft") {
+            relType = "prey_feud";
+            summary = `🐇 ${CLANS[d.accuserCid].name} & ${CLANS[d.targetCid].name} broke into a Prey Feud along their hunting borders!`;
+          } else {
+            relType = "border_war";
+            summary = `⚔️ ${CLANS[d.accuserCid].name} & ${CLANS[d.targetCid].name} declared a Border War over disputed territory!`;
+          }
+          setClanRelation(d.accuserCid, d.targetCid, relType, summary, 110);
+          outcomes.push(summary);
+
+          // Dispatch initial patrols toward the shared border for immediate post-Gathering action!
+          if (relType === "border_war" || relType === "prey_feud") {
+            const spot = getSharedBorderSpot(d.accuserCid, d.targetCid);
+            for (const cid of [d.accuserCid, d.targetCid]) {
+              const fighters = game.npcs
+                .filter((n) => n.clanId === cid && (n.role === "Warrior" || n.role === "Deputy"))
+                .slice(0, 2);
+              for (const f of fighters) {
+                f.targetX = spot.x + (Math.random() - 0.5) * 6;
+                f.targetZ = spot.z + (Math.random() - 0.5) * 6;
+                f.stateTimer = 22;
+              }
+            }
+          }
+        }
+
+        game.gathering.outcomes = outcomes;
+        // Reset chronicles for the new lunar cycle!
+        game.clanChronicles = createFreshClanChronicles();
+
+        const panel = document.getElementById("gatheringCouncilPanel");
+        if (panel) panel.classList.add("hidden");
+        game.gathering.panelOpen = false;
+
+        const headline = outcomes[0] || "The four Clans return to their territories.";
+        showToast(`🌕 The Full-Moon Gathering ends! ${headline}`, "#fde68a");
+        refreshQuestPanel();
+      }
+
+      function updatePostGatheringDiplomacy(dt) {
+        if (!game.diplomacy || !game.diplomacy.relations) return;
+        const p = game.player;
+        for (const [key, rel] of Object.entries(game.diplomacy.relations)) {
+          rel.timer -= dt;
+          if (rel.type === "allied_aid") {
+            rel.aidTimer = (rel.aidTimer ?? 18) - dt;
+            if (rel.aidTimer <= 0) {
+              rel.aidTimer = 24;
+              // Allied Clans occasionally share fresh-kill or healing herbs with a struggling ally!
+              for (const [giver, receiver] of [
+                [rel.clanA, rel.clanB],
+                [rel.clanB, rel.clanA],
+              ]) {
+                if ((game.clanStock[receiver] || 0) < 5 && (game.clanStock[giver] || 0) >= 2) {
+                  game.clanStock[receiver] = (game.clanStock[receiver] || 0) + 1;
+                  if (p && (receiver === p.clanId || giver === p.clanId)) {
+                    showToast(`🤝 Allied ${CLANS[giver].name} patrol gifted +1 Fresh-Kill to ${CLANS[receiver].name}'s pile!`, "#4ade80");
+                  }
+                  break;
+                } else if ((game.clanHerbs[receiver] || 0) < 3) {
+                  game.clanHerbs[receiver] = (game.clanHerbs[receiver] || 0) + 1;
+                  if (p && receiver === p.clanId) {
+                    showToast(`🌿 Allied ${CLANS[giver].name} Medicine Cat shared +1 healing herb with ${CLANS[receiver].name}!`, "#4ade80");
+                  }
+                  break;
+                }
+              }
+            }
+          } else if (rel.type === "prey_feud") {
+            rel.aidTimer = (rel.aidTimer ?? 20) - dt;
+            if (rel.aidTimer <= 0) {
+              rel.aidTimer = 24;
+              const spot = getSharedBorderSpot(rel.clanA, rel.clanB);
+              if (game.prey.filter((pr) => pr.contestedPrey).length < 4) {
+                const pr = spawnPreyItem(rel.clanA);
+                if (pr && !pr.typeDef.aquatic) {
+                  const safe = sanitizeCampAndWorldTarget(spot.x, spot.z, null);
+                  pr.x = safe.x;
+                  pr.z = safe.z;
+                  pr.homeX = safe.x;
+                  pr.homeZ = safe.z;
+                  pr.contestedPrey = true;
+                }
+              }
+            }
+          }
+          if (rel.timer <= 0) {
+            delete game.diplomacy.relations[key];
+          }
+        }
+      }
+
+      function updateLunarDayNightCycle(dt) {
+        if (!game.lunar) game.lunar = createFreshLunarState();
+        const prevNight = !!game.lunar.isNight;
+        game.lunar.dayClock += dt;
+
+        if (game.lunar.dayClock >= LUNAR_DAY_DURATION) {
+          game.lunar.dayClock -= LUNAR_DAY_DURATION;
+          game.lunar.phaseIdx = (game.lunar.phaseIdx + 1) % MOON_PHASES.length;
+          if (game.lunar.phaseIdx === 0) {
+            game.lunar.cycleCount = (game.lunar.cycleCount || 1) + 1;
+          }
+          game.lunar.gatheringHeldThisFullMoon = false;
+          const newPhase = getCurrentMoonPhase();
+          if (newPhase.isGathering) {
+            showToast(`🌕 Tonight is the FULL MOON (Gathering)! When night falls, all four Clans will convene in peace at Fourtrees!`, "#fde68a");
+          } else {
+            showToast(`${newPhase.icon} Dawn breaks · Moon cycle: ${newPhase.label}`, "#bae6fd");
+          }
+        }
+
+        const snap = getDayNightSnapshot();
+        syncCelestialSkyAndLighting();
+
+        // Automatically convene Full-Moon Gathering when Night falls on the "full moon (gathering)" phase!
+        if (
+          snap.isNight &&
+          game.lunar.phaseIdx === FULL_MOON_PHASE_IDX &&
+          !game.lunar.gatheringHeldThisFullMoon &&
+          !(game.gathering && game.gathering.active)
+        ) {
+          game.lunar.gatheringHeldThisFullMoon = true;
+          startFullMoonGathering(false);
+        } else if (snap.isNight && !prevNight && game.lunar.phaseIdx !== FULL_MOON_PHASE_IDX) {
+          const ph = getCurrentMoonPhase();
+          showToast(`${ph.icon} Night falls under a ${ph.name}.`, "#93c5fd");
+        }
+      }
+
+      function renderGatheringCouncilPanel() {
+        const panel = document.getElementById("gatheringCouncilPanel");
+        const p = game.player;
+        if (!panel || !p || !game.gathering || !game.gathering.active) {
+          if (panel) panel.classList.add("hidden");
+          return;
+        }
+        if (game.gathering.panelOpen) panel.classList.remove("hidden");
+        else panel.classList.add("hidden");
+
+        document.getElementById("gathTimerBadge").textContent = `${Math.max(0, Math.ceil(game.gathering.timer))}s`;
+        const ownLeader = getClanLeaderSpeakerName(p.clanId);
+        const subEl = document.getElementById("gathSubBanner");
+        subEl.innerHTML =
+          p.rank === "Leader"
+            ? `🕊️ <b>StarClan's Sacred Truce:</b> Cats do NOT fight each other! Click Clanmates below to pick your ${CLANS[p.clanId].name} delegation, accuse rivals, or forge peace.`
+            : `🕊️ <b>StarClan's Sacred Truce:</b> Cats do NOT fight each other! <b>${ownLeader}</b> picked <b>${getPlayerDisplayName(p)}</b> to attend at Fourtrees Great Rock.`;
+
+        // Delegations row + interactive picker if Player is Clan Leader
+        const delBox = document.getElementById("gathDelegationBox");
+        let delHtml = "";
+        for (const cid of ["thunder", "shadow", "wind", "river"]) {
+          const c = CLANS[cid];
+          const names = (game.gathering.delegations && game.gathering.delegations[cid]) || [];
+          delHtml += `<div><span style="color:${c.color};font-weight:700">● ${c.name}:</span> <span style="color:#e2e8f0">${names.join(", ") || `${c.leaderPrefix}star`}</span></div>`;
+        }
+        if (p.rank === "Leader") {
+          const clanMates = game.npcs.filter((n) => n.clanId === p.clanId && n.role !== "Kit" && n.role !== "Leader");
+          if (clanMates.length > 0) {
+            delHtml += `<div style="margin-top:0.32rem;padding-top:0.28rem;border-top:1px solid rgba(148,163,184,0.18)"><b style="color:#fde68a">👑 Pick ${CLANS[p.clanId].name} Cats for Gathering:</b><div class="gath-actions">`;
+            for (const m of clanMates) {
+              delHtml += `<button type="button" class="chip${m.gatheringSelected ? " picked" : ""}" data-gath-pick="${m.id}">${m.gatheringSelected ? "✓ " : ""}${m.name} (${m.role})</button>`;
+            }
+            delHtml += `</div></div>`;
+          }
+        }
+        delBox.innerHTML = delHtml;
+
+        // 4 Clan Leaders' Reports: Who Died, Who Was Born, Threats
+        const repGrid = document.getElementById("gathReportsGrid");
+        repGrid.innerHTML = (game.gathering.reports || [])
+          .map((rep) => {
+            const c = CLANS[rep.clanId];
+            const fallenTxt = rep.fallen && rep.fallen.length > 0 ? rep.fallen.join(", ") : "None — StarClan spared us";
+            const bornTxt = rep.born && rep.born.length > 0 ? rep.born.join(", ") : "No new kits this moon";
+            const threatTxt = rep.threats && rep.threats.length > 0 ? rep.threats.join("; ") : "Quiet borders";
+            return `<div class="gath-report-card">
+              <div class="gath-report-head" style="color:${c.color}">● ${c.name} — ${rep.leaderName}</div>
+              <div>☠ <b>Died:</b> <span style="color:${rep.fallen.length ? "#fca5a5" : "#94a3b8"}">${fallenTxt}</span></div>
+              <div>🐾 <b>Born:</b> <span style="color:${rep.born.length ? "#86efac" : "#94a3b8"}">${bornTxt}</span></div>
+              <div>⚠️ <b>Threats:</b> <span style="color:#fde68a">${threatTxt}</span></div>
+            </div>`;
+          })
+          .join("");
+
+        // Accusations & Defenses
+        const dispList = document.getElementById("gathDisputesList");
+        let dispHtml = (game.gathering.disputes || [])
+          .map((d) => {
+            const accCol = CLANS[d.accuserCid] ? CLANS[d.accuserCid].color : "#fca5a5";
+            const defCol = CLANS[d.targetCid] ? CLANS[d.targetCid].color : "#93c5fd";
+            let actionBtns = "";
+            if (d.awaitingPlayerDefense) {
+              actionBtns = `<div class="gath-actions">
+                <button type="button" class="btn" style="padding:0.24rem 0.5rem;font-size:0.68rem;border-color:#4ade80;color:#bbf7d0" data-gath-defend="${d.id}" data-stance="conciliatory">🤝 Defend Peacefully &amp; Offer Aid</button>
+                <button type="button" class="btn" style="padding:0.24rem 0.5rem;font-size:0.68rem;border-color:#fbbf24;color:#fde68a" data-gath-defend="${d.id}" data-stance="defiant_prey">🐇 Assert Hunting Rights (Prey Feud)</button>
+                <button type="button" class="btn" style="padding:0.24rem 0.5rem;font-size:0.68rem;border-color:#f87171;color:#fecaca" data-gath-defend="${d.id}" data-stance="defiant_border">⚔️ Defy Fiercely (Border War)</button>
+              </div>`;
+            }
+            return `<div class="gath-dispute-card">
+              <div><span style="color:${accCol};font-weight:700">⚡ Accusation:</span> ${d.accusationText}</div>
+              <div style="margin-top:0.18rem"><span style="color:${defCol};font-weight:700">🛡️ Defense:</span> ${d.defenseText}</div>
+              ${actionBtns}
+            </div>`;
+          })
+          .join("");
+
+        if (p.rank === "Leader") {
+          const rivals = ["thunder", "shadow", "wind", "river"].filter((c) => c !== p.clanId);
+          dispHtml += `<div style="margin-top:0.35rem;padding-top:0.3rem;border-top:1px solid rgba(148,163,184,0.18)">
+            <div style="font-size:0.68rem;color:#fde68a;font-weight:700">👑 Speak as ${getPlayerDisplayName(p)} — Accuse or Ally a Rival Leader:</div>
+            <div class="gath-actions">
+              ${rivals
+                .map(
+                  (rc) =>
+                    `<button type="button" class="chip" data-gath-accuse="${rc}" data-topic="border_trespass">⚔️ Accuse ${CLANS[rc].name} (Border)</button>` +
+                    `<button type="button" class="chip" data-gath-accuse="${rc}" data-topic="prey_theft">🐇 Accuse ${CLANS[rc].name} (Prey)</button>` +
+                    `<button type="button" class="chip" data-gath-accuse="${rc}" data-topic="allied_aid">🤝 Propose Aid to ${CLANS[rc].name}</button>`
+                )
+                .join("")}
+            </div>
+          </div>`;
+        }
+        dispList.innerHTML = dispHtml;
+      }
+
+      document.getElementById("closeGatheringPanelBtn").addEventListener("click", () => {
+        if (game.gathering) game.gathering.panelOpen = false;
+        document.getElementById("gatheringCouncilPanel").classList.add("hidden");
+      });
+      document.getElementById("hudOpenCouncilBtn").addEventListener("click", () => {
+        if (game.gathering && game.gathering.active) {
+          game.gathering.panelOpen = !game.gathering.panelOpen;
+          renderGatheringCouncilPanel();
+        }
+      });
+      document.getElementById("gatheringCouncilPanel").addEventListener("click", (e) => {
+        const pickBtn = e.target.closest("[data-gath-pick]");
+        if (pickBtn) {
+          toggleLeaderGatheringDelegate(pickBtn.getAttribute("data-gath-pick"));
+          return;
+        }
+        const defBtn = e.target.closest("[data-gath-defend]");
+        if (defBtn) {
+          resolveGatheringDefense(defBtn.getAttribute("data-gath-defend"), defBtn.getAttribute("data-stance"));
+          return;
+        }
+        const accBtn = e.target.closest("[data-gath-accuse]");
+        if (accBtn) {
+          playerLeaderLaunchAccusation(accBtn.getAttribute("data-gath-accuse"), accBtn.getAttribute("data-topic"));
+        }
+      });
+
       function callFullMoonGathering() {
         const p = game.player;
         if (!p || game.cooldowns.gathering > 0) return;
         game.cooldowns.gathering = 45;
-        game.gathering = { active: true, timer: 38, attended: false };
-        for (const n of game.npcs) {
-          if (n.role === "Leader" || n.role === "Deputy") {
-            n.aiState = "gathering";
-            n.stateTimer = 38;
-          }
-        }
-        showToast("🌕 Full-Moon Gathering called at Fourtrees! Travel to the Great Rock (center) & press E!", "#fde68a");
-        refreshQuestPanel();
+        startFullMoonGathering(true);
       }
 
       function performEatOrTunnel() {
@@ -18291,10 +19607,15 @@
 
           let enemyTarget = null;
           let bestDist = npc.isWorldBoss ? 22.0 : 9.5;
-          const truceHere = game.gathering.active && Math.hypot(npc.x, npc.z) < 14.5 && !npc.hostileRogue && !npc.isWorldBoss;
+          const gatheringActive = !!(game.gathering && game.gathering.active);
+          // Strict Gathering Peace Truce: during a Gathering, Clan cats NEVER fight each other, and Fourtrees is sacred truce ground!
+          const truceHere =
+            gatheringActive &&
+            ((!!clan && !npc.hostileRogue && !npc.isWorldBoss) || Math.hypot(npc.x, npc.z) < 26);
 
           const isClanCat = !!clan && !npc.hostileRogue && npc.role !== "Kit" && npc.role !== "Medicine Cat" && npc.role !== "Med. Apprentice";
           const isBossRaider =
+            !gatheringActive &&
             isClanCat &&
             (npc.role === "Warrior" || npc.role === "Deputy" || npc.role === "Leader") &&
             npc.aiState !== "retreatHeal" &&
@@ -18310,7 +19631,7 @@
           if (!truceHere && !nonComb) {
             if (npc.isWorldBoss) {
               const pHidden = p && (p.inBurrow || p.perchedTree);
-              if (p && !pHidden) {
+              if (p && !pHidden && !(gatheringActive && Math.hypot(p.x, p.z) < 26)) {
                 const pInCamp = Math.hypot(p.x - CLANS[p.clanId].camp.x, p.z - CLANS[p.clanId].camp.z) < 15.5;
                 const dp = Math.hypot(p.x - npc.x, p.z - npc.z);
                 if (!pInCamp && dp < 18.0 && Math.hypot(p.x, p.z) < 30.0) {
@@ -18320,6 +19641,7 @@
               }
               for (const other of game.npcs) {
                 if (other === npc || !other.clanId || other.role === "Kit" || other.role === "Mentor") continue;
+                if (gatheringActive && Math.hypot(other.x, other.z) < 26) continue;
                 if (Math.hypot(other.x, other.z) > 32.0) continue;
                 const d = Math.hypot(other.x - npc.x, other.z - npc.z);
                 if (d < bestDist) {
@@ -18333,24 +19655,67 @@
               enemyTarget = { isPlayer: false, ref: activeBoss, x: activeBoss.x, z: activeBoss.z };
             } else {
               const pHidden = p && (p.inBurrow || (p.perchedTree && !npc.aerialMob));
-              if (p && !pHidden && npc.clanId !== p.clanId) {
+              const relWithPlayer = p && npc.clanId ? getClanRelation(npc.clanId, p.clanId) : null;
+              const alliedWithPlayer = !!(relWithPlayer && relWithPlayer.type === "allied_aid");
+
+              if (p && !pHidden && npc.clanId !== p.clanId && !alliedWithPlayer && !(gatheringActive && Math.hypot(p.x, p.z) < 26)) {
                 const pInCamp = Math.hypot(p.x - CLANS[p.clanId].camp.x, p.z - CLANS[p.clanId].camp.z) < 15.5;
                 if (!pInCamp && !(activeBoss && Math.hypot(p.x - activeBoss.x, p.z - activeBoss.z) < 22 && isClanCat)) {
                   const terr = getTerritoryAt(p.x, p.z);
                   const trespassing = npc.clanId && terr.id === npc.clanId;
-                  const aggroRange = npc.hostileRogue ? 12.0 : trespassing ? 11.0 : 5.2;
+                  const nearPrey =
+                    relWithPlayer &&
+                    relWithPlayer.type === "prey_feud" &&
+                    (p.carriedPrey > 0 || game.prey.some((pr) => Math.hypot(pr.x - p.x, pr.z - p.z) < 9.5));
+                  let aggroRange = npc.hostileRogue ? 12.0 : trespassing ? 11.0 : 5.2;
+                  if (relWithPlayer && relWithPlayer.type === "border_war") aggroRange = Math.max(aggroRange, 16.5);
+                  else if (nearPrey) aggroRange = Math.max(aggroRange, 15.5);
                   const dp = Math.hypot(p.x - npc.x, p.z - npc.z);
                   if (dp < aggroRange) {
                     enemyTarget = { isPlayer: true, ref: p, x: p.x, z: p.z };
+                    bestDist = Math.max(bestDist, aggroRange);
                     bestDist = dp;
                   }
                 }
               }
+
               for (const other of game.npcs) {
                 if (other === npc || (npc.clanId && other.clanId === npc.clanId) || other.role === "Mentor" || other.role === "Kit" || other.neutralWild) continue;
+                if (gatheringActive && ((npc.clanId && other.clanId) || Math.hypot(other.x, other.z) < 26)) continue;
+                const pairRel = npc.clanId && other.clanId ? getClanRelation(npc.clanId, other.clanId) : null;
+                if (pairRel && pairRel.type === "allied_aid") continue;
                 if (activeBoss && isClanCat && other.clanId && Math.hypot(other.x - activeBoss.x, other.z - activeBoss.z) < 26) continue;
+
+                // Post-Gathering diplomatic combat modifiers: Border War, Prey Feud, and Allied Aid defense!
+                let scanCap = other.isWorldBoss ? 30.0 : 7.5;
+                if (pairRel && pairRel.type === "border_war") {
+                  scanCap = 16.5;
+                } else if (
+                  pairRel &&
+                  pairRel.type === "prey_feud" &&
+                  (other.carriedPrey > 0 || game.prey.some((pr) => Math.hypot(pr.x - other.x, pr.z - other.z) < 10))
+                ) {
+                  scanCap = 15.5;
+                } else if (npc.clanId && !other.isWorldBoss) {
+                  // Allied Aid: rush in from up to 22u to defend an allied Clanmate (or allied Player!) from rogues, wild predators, or rival Clans!
+                  let defendingAlly = false;
+                  if (alliedWithPlayer && p && Math.hypot(other.x - p.x, other.z - p.z) < 10.5 && other.clanId !== p.clanId) {
+                    defendingAlly = true;
+                  } else if (other.hostileRogue || other.isWildMob || other.clanId) {
+                    defendingAlly = game.npcs.some(
+                      (ally) =>
+                        ally.clanId &&
+                        ally.clanId !== npc.clanId &&
+                        ally.clanId !== other.clanId &&
+                        areClansAllied(npc.clanId, ally.clanId) &&
+                        Math.hypot(ally.x - other.x, ally.z - other.z) < 9.5
+                    );
+                  }
+                  if (defendingAlly) scanCap = 22.0;
+                }
+
                 const d = Math.hypot(other.x - npc.x, other.z - npc.z);
-                if (d < Math.min(bestDist, other.isWorldBoss ? 30.0 : 7.5)) {
+                if (d < scanCap && (!enemyTarget || d < bestDist)) {
                   bestDist = d;
                   enemyTarget = { isPlayer: false, ref: other, x: other.x, z: other.z };
                 }
@@ -18359,12 +19724,18 @@
           }
 
           let targetStruct = null;
-          if (!enemyTarget && !nonComb && !npc.isWildMob && npc.carriedPrey === 0) {
+          if (!truceHere && !enemyTarget && !nonComb && !npc.isWildMob && npc.carriedPrey === 0) {
             let bestSD = 12.5;
             for (const st of activeStructures) {
               if (st.clanId === npc.clanId) continue;
+              if (npc.clanId && st.clanId && areClansAllied(npc.clanId, st.clanId)) continue;
+              const structRel = npc.clanId && st.clanId ? getClanRelation(npc.clanId, st.clanId) : null;
+              const capD = structRel && structRel.type === "border_war" ? 22.0 : bestSD;
               const ds = Math.hypot(st.x - npc.x, st.z - npc.z);
-              if (ds < bestSD) {
+              if (ds < capD && ds < bestSD) {
+                bestSD = ds;
+                targetStruct = st;
+              } else if (structRel && structRel.type === "border_war" && ds < capD && !targetStruct) {
                 bestSD = ds;
                 targetStruct = st;
               }
@@ -18419,6 +19790,18 @@
                   spawnFloatingText(p.x, terrainHeight(p.x, p.z) + p.jumpY + 1.5, p.z, "✨ DODGED!", "#7dd3fc");
                 } else {
                   p.hp -= dmg;
+                  if (npc.clanId) {
+                    const hitRel = getClanRelation(npc.clanId, p.clanId);
+                    if (hitRel && hitRel.type === "prey_feud" && p.carriedPrey > 0 && npc.carriedPrey === 0) {
+                      const stolenType = p.carriedPreyType || DEFAULT_HELD_PREY_DEF;
+                      p.carriedPrey -= 1;
+                      setCatHeldPrey(p, p.carriedPrey > 0 ? stolenType : null, p.carriedPrey);
+                      npc.carriedPrey = 1;
+                      setCatHeldPrey(npc, stolenType, 1);
+                      showToast(`🐇 ${npc.name} (${CLANS[npc.clanId].name}) snatched fresh-kill from your jaws in the Prey Feud!`, "#fbbf24");
+                    }
+                    recordClanThreat(p.clanId, `${npc.name} of ${CLANS[npc.clanId].name} attacked ${getPlayerDisplayName(p)}`, npc.clanId);
+                  }
                   spawnBurstFX(p.x, terrainHeight(p.x, p.z) + p.jumpY + 0.8, p.z, 0xef4444, 8);
                   spawnFloatingText(p.x, terrainHeight(p.x, p.z) + p.jumpY + 1.5, p.z, `-${dmg}`, "#ef4444");
                   if (p.hp <= 0) {
@@ -18431,6 +19814,25 @@
                 const appliedDmg = victim.isWorldBoss ? 2 : dmg;
                 victim.hp -= appliedDmg;
                 victim.hitFlash = 0.14;
+                if (npc.clanId) victim.lastAttackerClanId = npc.clanId;
+                // Prey Feud: rival hunters steal carried prey from each other!
+                if (
+                  npc.clanId &&
+                  victim.clanId &&
+                  !victim.isWorldBoss &&
+                  victim.carriedPrey > 0 &&
+                  npc.carriedPrey === 0
+                ) {
+                  const feudRel = getClanRelation(npc.clanId, victim.clanId);
+                  if (feudRel && feudRel.type === "prey_feud") {
+                    const stolenDef = victim.carriedPreyType || DEFAULT_HELD_PREY_DEF;
+                    victim.carriedPrey -= 1;
+                    setCatHeldPrey(victim, victim.carriedPrey > 0 ? stolenDef : null, victim.carriedPrey);
+                    npc.carriedPrey = 1;
+                    setCatHeldPrey(npc, stolenDef, 1);
+                    spawnFloatingText(npc.x, terrainHeight(npc.x, npc.z) + 1.8, npc.z, "🐇 PREY STOLEN!", "#fde047");
+                  }
+                }
                 spawnBurstFX(victim.x, terrainHeight(victim.x, victim.z) + 0.8, victim.z, victim.isWorldBoss ? 0xc084fc : 0xf87171, 6);
                 if (victim.hp <= 0) handleNpcDefeated(victim, false);
                 else updateNpcLabel(victim);
@@ -18463,10 +19865,16 @@
                 removeFieldcraftStructure(targetStruct, true);
               } else updateStructureLabel(targetStruct);
             }
-          } else if (npc.aiState === "gathering" && game.gathering.active) {
-            const ang = (npc.id.charCodeAt(0) % 12) * 0.52;
-            moveGoalX = Math.cos(ang) * 6.5;
-            moveGoalZ = Math.sin(ang) * 6.5;
+          } else if ((npc.aiState === "gathering" || npc.gatheringSelected) && game.gathering.active) {
+            const cIdx = npc.clanId === "thunder" ? 0 : npc.clanId === "shadow" ? 1 : npc.clanId === "wind" ? 2 : 3;
+            const ringR = npc.role === "Leader" ? 3.2 : 7.2;
+            const baseAng = cIdx * (Math.PI * 0.5) + ((npc.id.charCodeAt(0) + npc.id.charCodeAt(npc.id.length - 1)) % 7) * 0.18;
+            moveGoalX = Math.cos(baseAng) * ringR;
+            moveGoalZ = Math.sin(baseAng) * ringR;
+            speed = Math.max(speed, 7.6);
+            if (Math.hypot(npc.x - moveGoalX, npc.z - moveGoalZ) < 1.35) {
+              npc.yaw = Math.atan2(-npc.x, -npc.z);
+            }
           } else if (npc.aiState === "followPlayer" && p && npc.stateTimer > 0) {
             moveGoalX = p.x + Math.sin(i * 2.1) * 3.2;
             moveGoalZ = p.z + Math.cos(i * 2.1) * 3.2;
@@ -18640,17 +20048,30 @@
               moveGoalZ = npc.targetZ;
             }
           } else if (npc.isWorldBoss) {
-            // World Boss holds the middle of the map around Fourtrees / Gathering Island
-            if (npc.stateTimer <= 0 || Math.hypot(npc.x, npc.z) > 16) {
-              npc.stateTimer = 3.0;
-              const ang = Math.random() * Math.PI * 2;
-              const sp = resolveWorldCollisions(Math.cos(ang) * 5.2, Math.sin(ang) * 5.2, 0.72);
-              npc.targetX = sp.x;
-              npc.targetZ = sp.z;
+            // During a Full-Moon Gathering, StarClan's moonlight drives World Bosses back to the outer shadow rim (>=30u)
+            if (gatheringActive) {
+              if (Math.hypot(npc.x, npc.z) < 29) {
+                const outA = Math.atan2(npc.z || 1, npc.x || 1);
+                moveGoalX = Math.cos(outA) * 32;
+                moveGoalZ = Math.sin(outA) * 32;
+                speed = 7.5;
+              } else {
+                moveGoalX = npc.x;
+                moveGoalZ = npc.z;
+              }
+            } else {
+              // World Boss holds the middle of the map around Fourtrees / Gathering Island
+              if (npc.stateTimer <= 0 || Math.hypot(npc.x, npc.z) > 16) {
+                npc.stateTimer = 3.0;
+                const ang = Math.random() * Math.PI * 2;
+                const sp = resolveWorldCollisions(Math.cos(ang) * 5.2, Math.sin(ang) * 5.2, 0.72);
+                npc.targetX = sp.x;
+                npc.targetZ = sp.z;
+              }
+              moveGoalX = npc.targetX;
+              moveGoalZ = npc.targetZ;
+              speed = 4.2;
             }
-            moveGoalX = npc.targetX;
-            moveGoalZ = npc.targetZ;
-            speed = 4.2;
           } else if (activeBoss && isBossRaider && !peacefulMob) {
             // All 4 Clans rally to the middle of the map to kill the active World Boss!
             const raidAng = ((npc.id.charCodeAt(0) % 12) / 12) * Math.PI * 2;
@@ -18659,23 +20080,34 @@
             npc.targetX = moveGoalX;
             npc.targetZ = moveGoalZ;
           } else {
-            // Clanmates hunt prey & patrol territory!
-            if (clan && npc.role === "Warrior") {
-              // Look for nearby prey in own territory
+            // Clanmates hunt prey & patrol territory (or contest borders / aid allies after a Gathering)!
+            let activeRelForClan = null;
+            if (clan && game.diplomacy && game.diplomacy.relations) {
+              for (const rel of Object.values(game.diplomacy.relations)) {
+                if (rel.clanA === clan.id || rel.clanB === clan.id) {
+                  activeRelForClan = rel;
+                  break;
+                }
+              }
+            }
+
+            if (clan && (npc.role === "Warrior" || (npc.role === "Deputy" && activeRelForClan && activeRelForClan.type === "prey_feud"))) {
+              // Look for nearby prey in own territory — or contested border prey during a Prey Feud!
               let nearestPrey = null;
-              let pDist = 18;
+              let pDist = activeRelForClan && activeRelForClan.type === "prey_feud" ? 28 : 18;
               for (const pr of game.prey) {
                 if (pr.typeDef.aquatic && npc.clanId !== "river") continue;
                 const d = Math.hypot(pr.x - npc.x, pr.z - npc.z);
-                if (d < pDist) {
-                  pDist = d;
+                const effD = pr.contestedPrey ? d * 0.7 : d;
+                if (effD < pDist) {
+                  pDist = effD;
                   nearestPrey = pr;
                 }
               }
               if (nearestPrey) {
                 moveGoalX = nearestPrey.x;
                 moveGoalZ = nearestPrey.z;
-                if (pDist < 1.8) {
+                if (Math.hypot(nearestPrey.x - npc.x, nearestPrey.z - npc.z) < 1.8) {
                   const idx = game.prey.indexOf(nearestPrey);
                   if (idx !== -1) {
                     dynamicGroup.remove(nearestPrey.mesh);
@@ -18684,6 +20116,7 @@
                       if (game.mode === "playing") spawnPreyItem(clan.id);
                     }, 5000);
                     npc.carriedPrey = npc.clanId === "thunder" && Math.random() < 0.5 ? 2 : 1;
+                    npc.carriedPreyType = nearestPrey.typeDef;
                     setCatHeldPrey(npc, nearestPrey.typeDef, npc.carriedPrey);
                   }
                 }
@@ -18697,13 +20130,39 @@
                 npc.targetX = ws.x;
                 npc.targetZ = ws.z;
               } else if (clan) {
-                const pPt = sanitizeCampAndWorldTarget(
-                  clan.quad.sx * (18 + Math.random() * (WORLD_HALF - 34)),
-                  clan.quad.sz * (18 + Math.random() * (WORLD_HALF - 34)),
-                  clan.id
-                );
-                npc.targetX = pPt.x;
-                npc.targetZ = pPt.z;
+                if (activeRelForClan && (npc.role === "Warrior" || npc.role === "Deputy")) {
+                  const partnerCid = activeRelForClan.clanA === clan.id ? activeRelForClan.clanB : activeRelForClan.clanA;
+                  if ((activeRelForClan.type === "border_war" || activeRelForClan.type === "prey_feud") && Math.random() < 0.68) {
+                    const bSpot = getSharedBorderSpot(clan.id, partnerCid);
+                    const pPt = sanitizeCampAndWorldTarget(
+                      bSpot.x + (Math.random() - 0.5) * 14,
+                      bSpot.z + (Math.random() - 0.5) * 14,
+                      clan.id
+                    );
+                    npc.targetX = pPt.x;
+                    npc.targetZ = pPt.z;
+                  } else if (activeRelForClan.type === "allied_aid" && p && partnerCid === p.clanId && Math.random() < 0.5) {
+                    const pPt = sanitizeCampAndWorldTarget(p.x + (Math.random() - 0.5) * 12, p.z + (Math.random() - 0.5) * 12, clan.id);
+                    npc.targetX = pPt.x;
+                    npc.targetZ = pPt.z;
+                  } else {
+                    const pPt = sanitizeCampAndWorldTarget(
+                      clan.quad.sx * (18 + Math.random() * (WORLD_HALF - 34)),
+                      clan.quad.sz * (18 + Math.random() * (WORLD_HALF - 34)),
+                      clan.id
+                    );
+                    npc.targetX = pPt.x;
+                    npc.targetZ = pPt.z;
+                  }
+                } else {
+                  const pPt = sanitizeCampAndWorldTarget(
+                    clan.quad.sx * (18 + Math.random() * (WORLD_HALF - 34)),
+                    clan.quad.sz * (18 + Math.random() * (WORLD_HALF - 34)),
+                    clan.id
+                  );
+                  npc.targetX = pPt.x;
+                  npc.targetZ = pPt.z;
+                }
               } else {
                 const wPt = sanitizeCampAndWorldTarget(
                   (Math.random() - 0.5) * (WORLD_HALF * 1.4),
@@ -18778,12 +20237,19 @@
           refreshQuestPanel();
         }
 
+        updateLunarDayNightCycle(dt);
+        updatePostGatheringDiplomacy(dt);
+
         if (game.gathering.active) {
+          const prevSec = Math.ceil(game.gathering.timer);
           game.gathering.timer -= dt;
+          stepGatheringCouncil(dt);
+          if (Math.ceil(game.gathering.timer) !== prevSec) {
+            const tb = document.getElementById("gathTimerBadge");
+            if (tb) tb.textContent = `${Math.max(0, Math.ceil(game.gathering.timer))}s`;
+          }
           if (game.gathering.timer <= 0) {
-            game.gathering.active = false;
-            showToast("The Full-Moon Gathering at Fourtrees has concluded.", "#94a3b8");
-            refreshQuestPanel();
+            concludeFullMoonGathering();
           }
         }
 
@@ -18821,6 +20287,7 @@
               z: nPos.z + (Math.random() - 0.5) * 3,
               maxHp: 45,
             });
+            recordClanBirth(clan.id, `${pre}kit`);
             if (p && clan.id === p.clanId) {
               showToast(`🐾 Nursery: ${pre}kit was born in ${clan.name}!`, clan.color);
             }
@@ -19112,6 +20579,63 @@
         document.getElementById("cdFuryFill").style.width = furyUnlocked ? `${(p.furyCd / FURY_CD_MAX) * 100}%` : "0%";
         document.getElementById("cdFuryTxt").textContent = !furyUnlocked ? "Lv.5" : p.furyCd > 0 ? `${p.furyCd.toFixed(1)}s` : "G";
 
+        // Update Day/Night, 8-Phase Moon & Post-Gathering Diplomacy HUD Box
+        const snap = getDayNightSnapshot();
+        const moonPhase = getCurrentMoonPhase();
+        const todEl = document.getElementById("hudTimeOfDay");
+        if (todEl) {
+          todEl.textContent = snap.label;
+          todEl.style.color = snap.isNight ? "#93c5fd" : snap.period === "dusk" || snap.period === "dawn" ? "#fdba74" : "#fde68a";
+        }
+        const mpEl = document.getElementById("hudMoonPhase");
+        if (mpEl) {
+          mpEl.textContent = `${moonPhase.icon} ${moonPhase.name}`;
+          mpEl.style.color = moonPhase.isGathering ? "#fde047" : "#e2e8f0";
+        }
+        const mcEl = document.getElementById("hudMoonCountdown");
+        if (mcEl) {
+          const curIdx = (game.lunar && game.lunar.phaseIdx) || 0;
+          const daysUntilFull = (FULL_MOON_PHASE_IDX - curIdx + MOON_PHASES.length) % MOON_PHASES.length;
+          mcEl.textContent = game.gathering.active
+            ? `🕊️ Truce (${Math.ceil(game.gathering.timer)}s)`
+            : daysUntilFull === 0
+              ? snap.isNight
+                ? "Gathering held"
+                : "Gathering tonight!"
+              : `Full moon in ${daysUntilFull}d`;
+        }
+        const dcBar = document.getElementById("hudDayCycleBar");
+        if (dcBar) {
+          dcBar.style.width = `${Math.round(snap.frac * 100)}%`;
+          dcBar.style.background = snap.isNight
+            ? "linear-gradient(90deg, #3b82f6, #a855f7)"
+            : "linear-gradient(90deg, #fbbf24, #f97316)";
+        }
+        const councilBtn = document.getElementById("hudOpenCouncilBtn");
+        if (councilBtn) {
+          councilBtn.classList.toggle("hidden", !(game.gathering && game.gathering.active));
+        }
+        const dipEl = document.getElementById("hudDiplomacyLine");
+        if (dipEl) {
+          const rels = game.diplomacy && game.diplomacy.relations ? Object.values(game.diplomacy.relations) : [];
+          if (rels.length > 0) {
+            dipEl.style.display = "block";
+            dipEl.innerHTML = rels
+              .map((r) => {
+                const tag =
+                  r.type === "border_war"
+                    ? `<span style="color:#f87171">⚔️ Border War:</span>`
+                    : r.type === "prey_feud"
+                      ? `<span style="color:#fbbf24">🐇 Prey Feud:</span>`
+                      : `<span style="color:#4ade80">🤝 Allied Aid:</span>`;
+                return `${tag} ${CLANS[r.clanA].name} × ${CLANS[r.clanB].name} (${Math.ceil(r.timer)}s)`;
+              })
+              .join("<br>");
+          } else {
+            dipEl.style.display = "none";
+          }
+        }
+
         // Update World Boss HUD Banner
         const activeBoss = game.npcs.find((n) => n.isWorldBoss);
         const bossNameEl = document.getElementById("bossHudName");
@@ -19232,6 +20756,7 @@
         }
 
         updateWorldLabels();
+        celestialGroup.position.copy(camera.position);
         activeTheme.renderFrame();
       }
 
@@ -19290,9 +20815,19 @@
 
       let rnListenersBound = false;
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-12 13:52";
+        const CURRENT_VERSION = "2026-12-12 14:20";
         const STORAGE_KEY = "yamper:warrior-clans:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 14:20",
+            title: "Day & Night Cycle, 8-Phase Moon, Full-Moon Gatherings & Inter-Clan Wars/Alliances",
+            items: [
+              "Added live Day & Night cycle (Dawn → Sunhigh → Dusk → Night) with 3D Sun, phase-shaded 8-phase Moon, night StarClan starfield, and dynamic lighting across Stylized 3D, 8-Bit Pixel, and Realistic PBR.",
+              "Added the exact repeating 8-phase lunar sequence: new moon → waxing crescent → first quarter → waxing gibbous → full moon (gathering) → waning gibbous → 3rd quarter → waning crescent.",
+              "Full-Moon Gatherings at Fourtrees: Clan Leaders pick delegations (always including you; as Leader you can pick/toggle which Clanmates attend), StarClan's Sacred Truce prevents all Clan-vs-Clan fighting, and Leaders share who died, who was born, and threats to their Clan before exchanging accusations and defenses.",
+              "Post-Gathering Clan Diplomacy & Aftermath: Gathering accusations and defenses resolve into Border Wars (border clashes & structure raids), Prey Feuds (contested border hunting & stealing carried fresh-kill), or Mutual Aid Alliances (joint combat defense & shared Fresh-Kill/Herb aid), verified by 78 headless tests.",
+            ],
+          },
           {
             version: "2026-12-12 13:52",
             title: "Herb Heal Restores Health Only — Fresh-Kill Pile Exclusive Hunger Restoration",
@@ -21370,6 +22905,282 @@
                   else localStorage.setItem(SAVES_STORAGE_KEY, origSavesRaw);
                   headlessBypassSaves = true;
                 }
+              },
+            },
+            {
+              name: "lunar_8_phase_day_night_gathering_truce_council_and_aftermath",
+              fn: () => {
+                bootGame({ clanId: "thunder", prefix: "Fire", size: "small" });
+                // Remove wild mobs/rogues/bosses during council & diplomacy checks for deterministic control
+                for (let i = game.npcs.length - 1; i >= 0; i--) {
+                  if (game.npcs[i].isWorldBoss || game.npcs[i].isWildMob || game.npcs[i].hostileRogue) {
+                    if (game.npcs[i].labelEl) game.npcs[i].labelEl.remove();
+                    dynamicGroup.remove(game.npcs[i].model.root);
+                    game.npcs.splice(i, 1);
+                  }
+                }
+                game.bossRespawnTimer = 99999;
+                game.skirmishTimer = 99999;
+                game.nurseryTimer = 99999;
+                game.aiBuildTimer = 99999;
+
+                // 1. Exact 8-phase moon sequence + Day & Night cycle lighting & celestial orbs
+                const expectedPhases = [
+                  "new moon",
+                  "waxing crescent",
+                  "first quarter",
+                  "waxing gibbous",
+                  "full moon (gathering)",
+                  "waning gibbous",
+                  "3rd quarter",
+                  "waning crescent",
+                ];
+                assert(
+                  MOON_PHASES.length === 8 && MOON_PHASES.every((m, idx) => m.name === expectedPhases[idx]),
+                  `Moon phase table matches exact 8-phase sequence (${MOON_PHASES.map((m) => m.name).join(" -> ")})`
+                );
+
+                game.lunar = createFreshLunarState();
+                game.lunar.phaseIdx = 0;
+                game.lunar.dayClock = LUNAR_DAY_DURATION * 0.25; // Sunhigh
+                syncCelestialSkyAndLighting();
+                const daySnap = getDayNightSnapshot();
+                const daySunInt = sunLight.intensity;
+                assert(!daySnap.isNight && sunOrbGrp.visible, "Daytime shows 3D Sun orb and reports daytime");
+
+                game.lunar.dayClock = LUNAR_DAY_DURATION * 0.78; // Night
+                syncCelestialSkyAndLighting();
+                const nightSnap = getDayNightSnapshot();
+                assert(
+                  nightSnap.isNight && !sunOrbGrp.visible && moonOrbGrp.visible && sunLight.intensity < daySunInt,
+                  `Nighttime switches to 3D Moon orb and lowers world sunlight (${daySunInt.toFixed(2)} -> ${sunLight.intensity.toFixed(2)})`
+                );
+
+                // Verify cycling across all 8 lunar days advances through all 8 phases and repeats back to new moon
+                game.lunar = createFreshLunarState();
+                const observedCycle = [getCurrentMoonPhase().name];
+                for (let step = 0; step < 8; step++) {
+                  game.lunar.dayClock = LUNAR_DAY_DURATION - 0.05;
+                  // Skip auto-gathering during pure phase-sequence check so we test full Gathering next
+                  game.lunar.gatheringHeldThisFullMoon = true;
+                  updateLunarDayNightCycle(0.1);
+                  observedCycle.push(getCurrentMoonPhase().name);
+                }
+                assert(
+                  observedCycle.slice(0, 8).every((nm, i) => nm === expectedPhases[i]) &&
+                    observedCycle[8] === "new moon" &&
+                    game.lunar.cycleCount === 2,
+                  `Lunar cycle advances through all 8 phases and repeats back to new moon (${observedCycle.join(" -> ")})`
+                );
+
+                // 2. Record Clan chronicles (who died, who was born, threats) & trigger Full-Moon Gathering at Night
+                const p = game.player;
+                p.rank = "Warrior";
+                p.level = 5;
+                game.clanChronicles = createFreshClanChronicles();
+                recordClanDeath("thunder", "Redtail", "shadow");
+                recordClanBirth("thunder", "Bramblekit");
+                recordClanThreat("thunder", "ShadowClan patrols crossed Sunningrocks", "shadow");
+                recordClanThreat("shadow", "ThunderClan scouts crossed the pine marsh border", "thunder");
+
+                game.lunar.phaseIdx = FULL_MOON_PHASE_IDX;
+                game.lunar.dayClock = LUNAR_DAY_DURATION * NIGHT_START_FRAC - 0.08;
+                game.lunar.isNight = false;
+                game.lunar.gatheringHeldThisFullMoon = false;
+                stepHeadlessSim(0.15, 1, true);
+
+                assert(
+                  game.gathering.active && getCurrentMoonPhase().name === "full moon (gathering)",
+                  "Nightfall on full moon (gathering) automatically convenes the Fourtrees Gathering"
+                );
+                const myName = getPlayerDisplayName(p);
+                assert(
+                  game.gathering.playerPicked &&
+                    game.gathering.delegations[p.clanId].some((nm) => nm.includes(myName)),
+                  `Leader picks cats including the player (${game.gathering.delegations[p.clanId].join(", ")})`
+                );
+                for (const cid of ["thunder", "shadow", "wind", "river"]) {
+                  assert(
+                    Array.isArray(game.gathering.delegations[cid]) && game.gathering.delegations[cid].length >= 2,
+                    `${cid} Leader picked Gathering delegation (${game.gathering.delegations[cid].length} cats)`
+                  );
+                }
+
+                // 3. Leaders share who died, who was born, and threats to their Clan
+                const thunderReport = game.gathering.reports.find((r) => r.clanId === "thunder");
+                assert(
+                  !!thunderReport &&
+                    thunderReport.fallen.some((f) => f.includes("Redtail")) &&
+                    thunderReport.born.includes("Bramblekit") &&
+                    thunderReport.threats.some((t) => t.includes("Sunningrocks")),
+                  "Clan Leader shares who died, who was born, and threats to their Clan at the Gathering"
+                );
+                const councilPanel = document.getElementById("gatheringCouncilPanel");
+                assert(
+                  !councilPanel.classList.contains("hidden") &&
+                    councilPanel.textContent.includes("Redtail") &&
+                    councilPanel.textContent.includes("Bramblekit") &&
+                    councilPanel.textContent.includes("Sunningrocks"),
+                  "Gathering Council UI panel renders leaders' Died, Born, and Threats reports"
+                );
+
+                // 4. Strict Gathering Peace Truce: cats do NOT fight each other during a Gathering!
+                const shadowWar = game.npcs.find((n) => n.clanId === "shadow" && n.role === "Warrior");
+                const windWar = game.npcs.find((n) => n.clanId === "wind" && n.role === "Warrior");
+                assert(!!shadowWar && !!windWar, "Found ShadowClan and WindClan warriors for Gathering truce check");
+                p.x = 2.0;
+                p.z = 2.0;
+                p.yaw = 0;
+                p.hp = p.maxHp;
+                p.attackCd = 0;
+                p.yowlCd = 0;
+                p.furyCd = 0;
+                shadowWar.x = 2.0;
+                shadowWar.z = 3.3;
+                shadowWar.hp = shadowWar.maxHp;
+                shadowWar.attackCd = 0;
+                windWar.x = 2.6;
+                windWar.z = 3.3;
+                windWar.hp = windWar.maxHp;
+                windWar.attackCd = 0;
+
+                performNormalAttack();
+                triggerBattleYowl();
+                triggerWhirlwindFury();
+                stepHeadlessSim(0.05, 14, true);
+                assert(
+                  p.hp === p.maxHp && shadowWar.hp === shadowWar.maxHp && windWar.hp === windWar.maxHp,
+                  `Cats do NOT fight each other during the Gathering (HP: player=${p.hp}/${p.maxHp}, shadow=${shadowWar.hp}/${shadowWar.maxHp}, wind=${windWar.hp}/${windWar.maxHp})`
+                );
+
+                // 5. Player as Leader can pick/toggle Clanmates, accuse rival Leaders, and defend against accusations
+                p.rank = "Leader";
+                game.leaderElectMoonpoolNeeded = false;
+                renderGatheringCouncilPanel();
+                const toggleMate = game.npcs.find((n) => n.clanId === "thunder" && n.role === "Warrior");
+                assert(!!toggleMate, "Found ThunderClan warrior for Leader delegation picker");
+                const wasPicked = !!toggleMate.gatheringSelected;
+                toggleLeaderGatheringDelegate(toggleMate.id);
+                assert(toggleMate.gatheringSelected === !wasPicked, "Player Leader can pick/unpick Clanmates for the Gathering");
+                if (!toggleMate.gatheringSelected) toggleLeaderGatheringDelegate(toggleMate.id);
+
+                // Defend fiercely when accused, accuse WindClan of prey theft -> Prey Feud, and forge aid with RiverClan -> Allied Aid!
+                const playerAccusedDisp = game.gathering.disputes.find((d) => d.awaitingPlayerDefense);
+                if (playerAccusedDisp) {
+                  resolveGatheringDefense(playerAccusedDisp.id, "defiant_border");
+                  assert(
+                    playerAccusedDisp.resolved && playerAccusedDisp.defenseStance === "defiant_border",
+                    "Accused Clan Leader defends against rival accusation"
+                  );
+                }
+                playerLeaderLaunchAccusation("shadow", "border_trespass");
+                playerLeaderLaunchAccusation("wind", "prey_theft");
+                playerLeaderLaunchAccusation("river", "allied_aid");
+
+                // 6. Conclude Gathering & verify all 3 Post-Gathering Aftermath behaviors: Border War, Prey Feud, and Allied Aid!
+                game.gathering.timer = 0.05;
+                stepHeadlessSim(0.1, 2, true);
+                assert(!game.gathering.active, "Gathering concludes cleanly when full-moon council ends");
+
+                const relBorder = getClanRelation("thunder", "shadow");
+                const relPrey = getClanRelation("thunder", "wind");
+                const relAlly = getClanRelation("thunder", "river");
+                assert(!!relBorder && relBorder.type === "border_war", `Post-Gathering Border War active (got ${relBorder && relBorder.type})`);
+                assert(!!relPrey && relPrey.type === "prey_feud", `Post-Gathering Prey Feud active (got ${relPrey && relPrey.type})`);
+                assert(!!relAlly && relAlly.type === "allied_aid", `Post-Gathering Allied Aid active (got ${relAlly && relAlly.type})`);
+
+                // 6A. Border War: feuding warriors engage across expanded border aggro (~13.5u > normal 7.5u)
+                const bSpot = findOpenDrySpot(28, -28);
+                const tcFighter = game.npcs.find((n) => n.clanId === "thunder" && n.role === "Warrior");
+                shadowWar.x = bSpot.x;
+                shadowWar.z = bSpot.z;
+                shadowWar.hp = shadowWar.maxHp;
+                shadowWar.carriedPrey = 0;
+                shadowWar.aiState = "patrol";
+                tcFighter.x = bSpot.x + 13.5;
+                tcFighter.z = bSpot.z;
+                tcFighter.hp = tcFighter.maxHp;
+                tcFighter.carriedPrey = 0;
+                tcFighter.aiState = "patrol";
+                game.prey.length = 0;
+                stepHeadlessSim(0.1, 32);
+                assert(
+                  shadowWar.hp < shadowWar.maxHp || tcFighter.hp < tcFighter.maxHp || Math.hypot(shadowWar.x - tcFighter.x, shadowWar.z - tcFighter.z) < 6.0,
+                  "Post-Gathering Border War drives warring Clans to clash at extended border range"
+                );
+
+                // 6B. Prey Feud: spawns contested border prey & rival hunter steals carried fresh-kill on strike!
+                setClanRelation("thunder", "wind", "prey_feud", "Contested moorland rabbits", 90);
+                assert(
+                  game.prey.some((pr) => pr.contestedPrey),
+                  "Prey Feud spawns contested border fresh-kill between feuding Clans"
+                );
+                const fSpot = findOpenDrySpot(30, 26);
+                tcFighter.x = fSpot.x;
+                tcFighter.z = fSpot.z;
+                tcFighter.hp = tcFighter.maxHp;
+                tcFighter.attackCd = 99;
+                tcFighter.carriedPrey = 1;
+                setCatHeldPrey(tcFighter, { name: "Moor Rabbit", color: 0xa68968, scale: 1.0, aquatic: false }, 1);
+                windWar.x = fSpot.x + 1.2;
+                windWar.z = fSpot.z;
+                windWar.hp = windWar.maxHp;
+                windWar.carriedPrey = 0;
+                windWar.attackCd = 0;
+                windWar.aiState = "patrol";
+                stepHeadlessSim(0.1, 4);
+                assert(
+                  tcFighter.carriedPrey === 0 && windWar.carriedPrey === 1 && windWar.model.heldPrey.visible,
+                  "Prey Feud warrior attacks rival hunter and steals carried fresh-kill into its own jaws"
+                );
+
+                // 6C. Allied Aid: allied RiverClan cat never attacks ThunderClan player, rushes in to fight enemies threatening player, and shares Fresh-Kill aid!
+                const riverAlly = game.npcs.find((n) => n.clanId === "river" && n.role === "Warrior");
+                assert(!!riverAlly, "Found RiverClan allied warrior");
+                const aSpot = findOpenDrySpot(-30, 30);
+                p.x = aSpot.x;
+                p.z = aSpot.z;
+                p.hp = p.maxHp;
+                riverAlly.x = aSpot.x + 1.5;
+                riverAlly.z = aSpot.z;
+                riverAlly.hp = riverAlly.maxHp;
+                riverAlly.carriedPrey = 0;
+                riverAlly.attackCd = 0;
+                riverAlly.aiState = "patrol";
+                stepHeadlessSim(0.1, 8);
+                assert(p.hp === p.maxHp, "Allied Clan warrior does NOT attack allied player even at melee range");
+
+                const ambusher = createNpcCat({
+                  name: "BorderRogue",
+                  clanId: null,
+                  role: "Rogue",
+                  fur: "#222222",
+                  eyes: "#ef4444",
+                  x: p.x + 3.0,
+                  z: p.z,
+                  maxHp: 220,
+                  hostileRogue: true,
+                });
+                ambusher.attackCd = 999;
+                riverAlly.x = p.x + 16.5;
+                riverAlly.z = p.z;
+                riverAlly.attackCd = 0;
+                const rogueHp0 = ambusher.hp;
+                stepHeadlessSim(0.1, 34);
+                assert(
+                  ambusher.hp < rogueHp0,
+                  `Allied Clan warrior rushes from 16.5u to defend allied player against hostile rogue (${rogueHp0} -> ${ambusher.hp})`
+                );
+
+                game.clanStock.thunder = 2;
+                game.clanStock.river = 5;
+                const liveAllyRel = getClanRelation("thunder", "river");
+                liveAllyRel.aidTimer = 0.05;
+                stepHeadlessSim(0.1, 2);
+                assert(
+                  game.clanStock.thunder === 3,
+                  `Allied Clan shares +1 Fresh-Kill aid when ally's pile is low (stock=${game.clanStock.thunder})`
+                );
               },
             },
           ];
