@@ -76,6 +76,29 @@
       .part { display: grid; grid-template-columns: auto 1fr auto; gap: 0.5rem; align-items: center; margin-top: 0.3rem; }
       .part input[type="color"] { width: 2rem; height: 1.5rem; padding: 0; border: 0; background: none; cursor: pointer; }
       .part span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #hud {
+        position: absolute; top: 0.8rem; left: 0.8rem;
+        padding: 0.3rem 0.7rem; border-radius: 999px;
+        background: var(--surface); border: 1px solid var(--border);
+        font-size: 0.8rem; pointer-events: none;
+      }
+      #actionBar {
+        position: absolute; right: 0.75rem; bottom: 2.6rem; left: 8.5rem;
+        display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem;
+        font-size: 0.8rem;
+      }
+      kbd { font: inherit; font-size: 0.72rem; color: var(--muted); border: 1px solid var(--border); border-radius: 0.3rem; padding: 0 0.28rem; margin-right: 0.3rem; }
+      #stick {
+        position: absolute; left: 0.9rem; bottom: 2.6rem;
+        width: 6.5rem; height: 6.5rem; border-radius: 50%;
+        background: rgba(30, 41, 59, 0.55); border: 1px solid var(--border);
+        touch-action: none; cursor: grab;
+      }
+      #knob {
+        position: absolute; left: 50%; top: 50%;
+        width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; border-radius: 50%;
+        background: rgba(56, 189, 248, 0.6); pointer-events: none;
+      }
       .note { color: var(--muted); line-height: 1.45; margin: 0.45rem 0 0; }
       .hidden { display: none !important; }
       .build-badge {
@@ -112,19 +135,32 @@
       .rn-modal ul { margin: 0; padding-left: 1.15rem; color: #cbd5e1; }
       .rn-ack { display: block; margin: 1rem 0 0 auto; }
       @media (max-width: 720px) {
-        #app { grid-template-columns: 1fr; grid-template-rows: 55% 45%; }
+        #app { grid-template-columns: 1fr; grid-template-rows: 60% 40%; }
+        #actionBar { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; }
+        #actionBar button { white-space: nowrap; }
+        kbd, .keys { display: none; }
         aside { order: 2; border-right: 0; border-top: 1px solid var(--border); }
       }
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 13:10</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 13:14</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
         <h1>Model Explorer</h1>
         <div class="row" id="modelButtons"></div>
         <p class="note" id="modelNote"></p>
+
+        <h2>Play</h2>
+        <p class="note">
+          <span class="keys">
+            <kbd>W A S D</kbd> or arrows to move<br />
+            <kbd>Shift</kbd> to run · <kbd>Space</kbd> to jump<br />
+            <kbd>1</kbd>–<kbd>9</kbd> actions · <kbd>Esc</kbd> to stand up<br />
+          </span>
+          On touch screens, use the stick; push it all the way to run.
+        </p>
 
         <h2>Animation</h2>
         <select id="clipSelect" aria-label="Animation clip"></select>
@@ -183,6 +219,9 @@
         </div>
       </aside>
       <main id="stage">
+        <div id="hud" aria-live="polite">…</div>
+        <div id="stick" aria-hidden="true"><div id="knob"></div></div>
+        <div id="actionBar" role="toolbar" aria-label="Actions"></div>
         <div id="status" role="status">Loading…</div>
       </main>
     </div>
@@ -197,9 +236,18 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 13:10";
+        const CURRENT_VERSION = "2026-12-12 13:14";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 13:14",
+            title: "Playground controls",
+            items: [
+              "Drive the model around: WASD or arrow keys (or the on-screen stick), Shift to run, Space to jump.",
+              "Trigger attacks and other actions with the buttons or number keys.",
+              "New animated, textured cat that walks, runs, jumps, punches, eats, washes, sleeps, claws a post and hangs.",
+            ],
+          },
           {
             version: "2026-12-12 13:10",
             title: "Model Explorer",
@@ -256,13 +304,62 @@
           label: "Donkey",
           file: "models/donkey.glb",
           note: "Rigged and animated.",
+          play: {
+            idle: "Idle",
+            walk: { clip: "Walk", speed: 1.7 },
+            run: { clip: "Gallop", speed: 6 },
+            jump: { still: "Jump_toIdle", moving: "Gallop_Jump" },
+            actions: [
+              { label: "Headbutt", clips: ["Attack_Headbutt"] },
+              { label: "Kick", clips: ["Attack_Kick"] },
+              { label: "Eat", loop: "Eating" },
+              { label: "Head low", loop: "Idle_Headlow" },
+              { label: "Look around", clips: ["Idle_2"] },
+              { label: "Hit left", clips: ["Idle_HitReact_Left"] },
+              { label: "Hit right", clips: ["Idle_HitReact_Right"] },
+              { label: "Die", clips: ["Death"], stay: true },
+            ],
+          },
           credit: '"Donkey" by Quaternius, public domain (CC0) (<a href="https://poly.pizza/m/qmX6nhnvp7" target="_blank" rel="noopener">source</a>)',
+        },
+        {
+          id: "cat-animated",
+          label: "Cat (animated)",
+          file: "models/cat_animation.glb",
+          note: "Textured, with 14 clips.",
+          credit:
+            '"cat animation" by <a href="https://sketchfab.com/Slava251114" target="_blank" rel="noopener">hino</a>, ' +
+            '<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> ' +
+            '(<a href="https://sketchfab.com/3d-models/cat-animation-9c5c0721cc3b4c068706085a2b3e0dc8" target="_blank" rel="noopener">source</a>)',
+          play: {
+            yaw: -Math.PI / 2, // this model faces +X
+            idle: "A_idle",
+            walk: { clip: "A_walk", speed: 1.8 },
+            run: { clip: "A_run", speed: 6.5 },
+            jump: { still: "A_jump_idle_noloop", moving: "A_jump_idle_noloop", height: 1.2, rate: 1.6 },
+            actions: [
+              { label: "Punch", clips: ["A_punch_R"] },
+              { label: "Eat", clips: ["A_eat_no_loop"] },
+              { label: "Sit", clips: ["AtoB"], loop: "B_idle" },
+              { label: "Wash", clips: ["AtoB", "B_wash"], loop: "B_idle" },
+              { label: "Sleep", loop: "C_Sleep" },
+              { label: "Claw post", clips: ["A_nail_pole_start", "A_nail_pole_idle", "A_nail_pole_end"] },
+              { label: "Hang", loop: "A_hang" },
+            ],
+          },
         },
         {
           id: "cat-rigged",
           label: "Cat (rigged)",
           file: "models/cat_low_poly_rigged.glb",
-          note: "Rigged, with idle and walk animations. The file sets no colors, so it loads white.",
+          note: "Rigged, with idle and walk animations only, so it has no attacks. The file sets no colors, so it loads white.",
+          play: {
+            idle: "idle",
+            walk: { clip: "walk", speed: 1.6 },
+            run: { clip: "walk", speed: 3.8, rate: 2.3 },
+            jump: { height: 1.2 },
+            actions: [],
+          },
           credit: `${CAT_CREDIT}. Modified: a skeleton and animations were added.`,
         },
         {
@@ -272,6 +369,7 @@
           note: "Unrigged source model. Its material format is not supported by Three.js, so it is shown in plain white.",
           credit: `${CAT_CREDIT}.`,
           plainMaterials: true,
+          play: { walk: { speed: 1.6 }, run: { speed: 4 }, jump: { height: 1.2 }, actions: [] },
         },
       ];
 
@@ -299,13 +397,21 @@
       Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
       sun.shadow.bias = -0.0005;
       sun.shadow.normalBias = 0.02;
-      scene.add(sun);
+      scene.add(sun, sun.target);
+      const SUN_OFFSET = sun.position.clone();
 
-      const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.35 }));
+      // The pivot carries position and heading; the fitted model sits inside it.
+      const pivot = new THREE.Group();
+      scene.add(pivot);
+      const BOUND = 27;
+      let mode = "loco"; // loco | action | jump | preview | pose
+      let move = null; // the running action or jump
+
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.ShadowMaterial({ opacity: 0.35 }));
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
       scene.add(ground);
-      const grid = new THREE.GridHelper(20, 20, 0x38bdf8, 0x1e293b);
+      const grid = new THREE.GridHelper(60, 30, 0x38bdf8, 0x1e293b);
       scene.add(grid);
 
       const boneMarker = new THREE.Mesh(
@@ -322,7 +428,8 @@
 
       function dispose(model) {
         if (!model) return;
-        scene.remove(model.root, model.skeleton);
+        pivot.remove(model.root);
+        scene.remove(model.skeleton);
         model.root.traverse((o) => {
           o.geometry?.dispose();
           if (o.material) [].concat(o.material).forEach((m) => m.dispose());
@@ -350,6 +457,7 @@
         current = null;
 
         const root = new THREE.Group();
+        gltf.scene.rotation.y += def.play.yaw ?? 0;
         root.add(gltf.scene);
         const meshes = [];
         const bones = [];
@@ -366,7 +474,7 @@
           materials.set(o.material.uuid, o.material);
         });
 
-        // Fit the longest side to TARGET_SIZE and stand the model on the ground.
+        // Every model ends up facing +Z. Fit the longest side to TARGET_SIZE and stand the model on the ground.
         root.updateMatrixWorld(true);
         let box = new THREE.Box3().setFromObject(root, true);
         const size = box.getSize(new THREE.Vector3());
@@ -374,7 +482,10 @@
         const center = box.getCenter(new THREE.Vector3());
         root.scale.setScalar(scale);
         root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-        scene.add(root);
+        pivot.position.set(0, 0, 0);
+        pivot.rotation.set(0, 0, 0);
+        controls.target.set(0, 0, 0);
+        pivot.add(root);
 
         const skeleton = new THREE.SkeletonHelper(root);
         skeleton.visible = $("skeletonCheck").checked;
@@ -392,13 +503,20 @@
           mixer: new THREE.AnimationMixer(gltf.scene),
           action: null,
           playing: true,
+          name: "",
           rest: new Map(bones.map((b) => [b, b.quaternion.clone()])),
           angles: new Map(),
           materials: [...materials.values()].map((m) => ({ material: m, original: m.color.getHex() })),
         };
         for (const m of current.materials) m.material.wireframe = $("wireCheck").checked;
 
+        current.mixer.addEventListener("finished", (e) => {
+          if (e.action === current?.action) advance();
+        });
+        mode = "loco";
+        move = null;
         buildClipList();
+        buildActionBar();
         buildBoneList();
         buildParts();
         buildStats(gltf);
@@ -418,29 +536,292 @@
         select.replaceChildren(new Option(current.clips.length ? "Rest pose" : "No animations in this model", ""));
         for (const clip of shown) select.add(new Option(`${clip.name} (${clip.duration.toFixed(2)}s)`, clip.name));
         select.disabled = !current.clips.length;
-        const first = shown.find((c) => c.name === "Idle") ?? shown[0];
-        playClip(first?.name ?? "");
+        syncClipUi();
       }
 
-      function playClip(name) {
+      const findClip = (name) => current.clips.find((c) => c.name === name);
+
+      // Show the time and speed controls for whatever is currently playing.
+      function syncClipUi() {
+        $("clipSelect").value = current.action ? current.name : "";
+        $("clipControls").classList.toggle("hidden", !current.action);
+        $("playBtn").textContent = current.playing ? "⏸ Pause" : "▶ Play";
+      }
+
+      function animate(name, { once = false, rate = 1, fade = 0.18 } = {}) {
+        const clip = findClip(name);
+        const previous = current.action;
+        if (!clip) {
+          current.mixer.stopAllAction();
+          current.action = null;
+          current.name = "";
+          restorePose();
+          syncClipUi();
+          return;
+        }
+        const action = current.mixer.clipAction(clip);
+        action.timeScale = rate;
+        if (action === previous && !once) return;
+        action.reset();
+        action.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+        action.clampWhenFinished = once;
+        if (previous && previous !== action) {
+          previous.fadeOut(fade);
+          action.fadeIn(fade);
+        }
+        action.play();
+        current.action = action;
+        current.name = name;
+        syncClipUi();
+      }
+
+      // Stop everything and return to the unposed skeleton before playing again.
+      function clearAnimation() {
         current.mixer.stopAllAction();
         current.action = null;
-        restorePose();
-        const clip = current.clips.find((c) => c.name === name);
-        if (clip) {
-          current.action = current.mixer.clipAction(clip);
-          current.action.play();
-          current.playing = true;
-        }
-        $("clipSelect").value = clip ? name : "";
-        $("clipControls").classList.toggle("hidden", !clip);
-        $("playBtn").textContent = "⏸ Pause";
+        current.name = "";
+        for (const [bone, q] of current.rest) bone.quaternion.copy(q);
+      }
+
+      /** Plays one clip from the list, outside of the play controls. */
+      function preview(name) {
+        clearAnimation();
+        move = null;
+        pivot.position.y = 0;
+        mode = name ? "preview" : "pose";
+        if (name) animate(name);
+        else restorePose();
+        current.playing = true;
+        syncClipUi();
       }
 
       function setPlaying(playing) {
         current.playing = playing;
         $("playBtn").textContent = playing ? "⏸ Pause" : "▶ Play";
       }
+
+      /* Play controls */
+
+      const keys = new Set();
+      const stick = { x: 0, y: 0 };
+
+      function inputVector() {
+        const has = (...codes) => codes.some((c) => keys.has(c));
+        let x = Number(has("KeyD", "ArrowRight")) - Number(has("KeyA", "ArrowLeft")) + stick.x;
+        let y = Number(has("KeyW", "ArrowUp")) - Number(has("KeyS", "ArrowDown")) + stick.y;
+        const length = Math.hypot(x, y);
+        if (length < 0.15) return { x: 0, y: 0, run: false };
+        const stickRun = Math.hypot(stick.x, stick.y) > 0.92;
+        return { x: x / length, y: y / length, run: stickRun || has("ShiftLeft", "ShiftRight") };
+      }
+
+      function toLocomotion() {
+        if (mode === "pose" || mode === "preview") clearAnimation();
+        mode = "loco";
+        move = null;
+        pivot.position.y = 0;
+      }
+
+      const isDead = () => mode === "action" && move.def.stay;
+
+      // A movement key or stick press ends previews and held poses, not attacks.
+      function interrupt() {
+        if (!current) return;
+        current.playing = true;
+        if (mode === "preview" || mode === "pose" || (mode === "action" && move.holding && !move.def.stay)) toLocomotion();
+        $("playBtn").textContent = "⏸ Pause";
+      }
+
+      function jump() {
+        if (!current || isDead() || mode === "jump") return;
+        if (mode === "action" && !move.holding) return;
+        const def = current.def.play.jump;
+        const moving = inputVector();
+        const name = moving.x || moving.y ? def.moving : def.still;
+        const rate = def.rate ?? 1;
+        toLocomotion();
+        current.playing = true;
+        const clip = name && findClip(name);
+        mode = "jump";
+        move = { time: 0, length: clip ? clip.duration / rate : 0.8, height: def.height ?? 0 };
+        if (clip) animate(name, { once: true, rate, fade: 0.1 });
+      }
+
+      function perform(index) {
+        const def = current?.def.play.actions[index];
+        if (!def || mode === "jump") return;
+        if (isDead() && !def.stay) return;
+        if (isDead()) return revive();
+        toLocomotion();
+        current.playing = true;
+        mode = "action";
+        move = { def, queue: [...(def.clips ?? [])], holding: false };
+        advance();
+        updateActionBar();
+      }
+
+      function advance() {
+        if (mode !== "action") return;
+        const next = move.queue.shift();
+        if (next) animate(next, { once: true });
+        else if (move.def.loop) {
+          move.holding = true;
+          animate(move.def.loop);
+        } else if (!move.def.stay) toLocomotion();
+      }
+
+      function revive() {
+        toLocomotion();
+        updateActionBar();
+      }
+
+      function step(dt) {
+        if (!current) return;
+        const play = current.def.play;
+        const scaled = current.playing ? dt * Number($("speedRange").value) : 0;
+        const input = inputVector();
+        const wantsMove = input.x || input.y;
+        let speed = 0;
+
+        if (mode === "loco" || mode === "jump") {
+          const gait = input.run ? play.run : play.walk;
+          if (wantsMove) speed = gait.speed;
+          if (mode === "loco") {
+            const name = wantsMove ? gait.clip : play.idle;
+            const rate = wantsMove ? gait.rate ?? 1 : 1;
+            if (name !== current.name || (current.action && current.action.timeScale !== rate)) animate(name, { rate });
+          }
+        }
+
+        if (speed && scaled) {
+          // Screen-relative: "up" walks away from the camera.
+          const forward = new THREE.Vector3().subVectors(controls.target, camera.position).setY(0).normalize();
+          const right = new THREE.Vector3(-forward.z, 0, forward.x);
+          const heading = forward.multiplyScalar(input.y).addScaledVector(right, input.x).normalize();
+          const before = pivot.position.clone();
+          pivot.position.addScaledVector(heading, speed * scaled);
+          pivot.position.x = THREE.MathUtils.clamp(pivot.position.x, -BOUND, BOUND);
+          pivot.position.z = THREE.MathUtils.clamp(pivot.position.z, -BOUND, BOUND);
+          const turn = Math.atan2(heading.x, heading.z) - pivot.rotation.y;
+          pivot.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, scaled * 12);
+          const delta = pivot.position.clone().sub(before).setY(0);
+          camera.position.add(delta);
+          controls.target.add(delta);
+        }
+
+        if (mode === "jump") {
+          move.time += scaled;
+          const progress = move.time / move.length;
+          // Airborne between 20% and 80% of the jump.
+          const air = THREE.MathUtils.clamp((progress - 0.2) / 0.6, 0, 1);
+          pivot.position.y = Math.sin(air * Math.PI) * move.height;
+          if (progress >= 1) toLocomotion();
+        }
+
+        current.mixer.update(scaled);
+        sun.position.copy(pivot.position).setY(0).add(SUN_OFFSET);
+        sun.target.position.copy(pivot.position).setY(0);
+        updateHud(wantsMove, input.run);
+      }
+
+      function updateHud(wantsMove, running) {
+        let text = "Standing";
+        if (mode === "loco" && wantsMove) text = running ? "Running" : "Walking";
+        else if (mode === "jump") text = "Jumping";
+        else if (mode === "action") text = move.def.stay ? "Down — press Revive" : move.def.label;
+        else if (mode === "preview") text = `Previewing ${current.name}`;
+        else if (mode === "pose") text = "Posing";
+        if (!current.playing) text = "Paused";
+        if ($("hud").textContent !== text) {
+          $("hud").textContent = text;
+          updateActionBar();
+        }
+      }
+
+      function actionButton(key, label, onPress) {
+        const button = document.createElement("button");
+        button.type = "button";
+        const kbd = document.createElement("kbd");
+        kbd.textContent = key;
+        button.append(kbd, document.createTextNode(label));
+        button.addEventListener("click", () => {
+          onPress();
+          button.blur();
+        });
+        $("actionBar").append(button);
+        return button;
+      }
+
+      function buildActionBar() {
+        $("actionBar").replaceChildren();
+        actionButton("Space", "Jump", jump);
+        current.def.play.actions.forEach((def, i) => {
+          const button = actionButton(String(i + 1), def.label, () => perform(i));
+          if (def.stay) button.dataset.stay = "true";
+        });
+      }
+
+      function updateActionBar() {
+        const button = $("actionBar").querySelector("[data-stay]");
+        if (button) button.lastChild.textContent = isDead() ? "Revive" : "Die";
+      }
+
+      const MOVE_KEYS = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+
+      addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (!$("notesOverlay").classList.contains("hidden")) return;
+        // Dropdowns and sliders keep their own keyboard behaviour while focused.
+        if (e.target.matches?.('select, input[type="range"], input[type="color"]')) return;
+        const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+        if (MOVE_KEYS.includes(e.code)) {
+          e.preventDefault();
+          if (!keys.has(e.code)) interrupt();
+          keys.add(e.code);
+        } else if (e.code === "Space") {
+          e.preventDefault();
+          e.target.blur?.();
+          if (!e.repeat) jump();
+        } else if (digit) {
+          if (!e.repeat) perform(Number(digit[1]) - 1);
+        } else if (e.code === "Escape" && current) {
+          revive();
+        } else if (e.key === "Shift") {
+          keys.add(e.code);
+        }
+      });
+      addEventListener("keyup", (e) => keys.delete(e.code));
+      addEventListener("blur", () => keys.clear());
+
+      function moveStick(e) {
+        const rect = $("stick").getBoundingClientRect();
+        const radius = rect.width / 2;
+        let x = (e.clientX - rect.left - radius) / radius;
+        let y = (e.clientY - rect.top - radius) / radius;
+        const length = Math.hypot(x, y);
+        if (length > 1) {
+          x /= length;
+          y /= length;
+        }
+        stick.x = x;
+        stick.y = -y;
+        $("knob").style.transform = `translate(${x * radius * 0.6}px, ${y * radius * 0.6}px)`;
+      }
+
+      function releaseStick() {
+        stick.x = stick.y = 0;
+        $("knob").style.transform = "";
+      }
+
+      $("stick").addEventListener("pointerdown", (e) => {
+        $("stick").setPointerCapture(e.pointerId);
+        interrupt();
+        moveStick(e);
+      });
+      $("stick").addEventListener("pointermove", (e) => {
+        if ($("stick").hasPointerCapture(e.pointerId)) moveStick(e);
+      });
+      $("stick").addEventListener("lostpointercapture", releaseStick);
 
       /* Bones */
 
@@ -540,11 +921,16 @@
 
       function setView(name) {
         const directions = { front: [0, 0.1, 1], side: [1, 0.1, 0], top: [0, 1, 0.001], three: [0.8, 0.45, 1] };
-        const target = new THREE.Vector3(0, (current?.height ?? 2) / 2, 0);
+        const target = new THREE.Vector3(pivot.position.x, (current?.height ?? 2) / 2, pivot.position.z);
         const vFov = THREE.MathUtils.degToRad(camera.fov);
         const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-        const distance = (TARGET_SIZE * 0.6) / Math.tan(Math.min(vFov, hFov) / 2);
-        camera.position.set(...directions[name]).normalize().multiplyScalar(distance).add(target);
+        const distance = (TARGET_SIZE * 0.85) / Math.tan(Math.min(vFov, hFov) / 2);
+        camera.position
+          .set(...directions[name])
+          .normalize()
+          .multiplyScalar(distance)
+          .applyAxisAngle(THREE.Object3D.DEFAULT_UP, pivot.rotation.y)
+          .add(target);
         controls.target.copy(target);
         controls.update();
       }
@@ -563,7 +949,10 @@
         $("modelButtons").append(button);
       }
 
-      $("clipSelect").addEventListener("change", (e) => playClip(e.target.value));
+      $("clipSelect").addEventListener("change", (e) => {
+        preview(e.target.value);
+        e.target.blur();
+      });
       $("dupeCheck").addEventListener("change", () => current && buildClipList());
       $("playBtn").addEventListener("click", () => setPlaying(!current.playing));
       $("timeRange").addEventListener("input", (e) => {
@@ -579,7 +968,7 @@
         input.addEventListener("input", () => {
           const bone = selectedBone();
           if (!bone) return;
-          if (current.action) playClip("");
+          if (mode !== "pose") preview("");
           const angles = current.angles.get(bone) ?? { x: 0, y: 0, z: 0 };
           angles[input.dataset.axis] = Number(input.value);
           current.angles.set(bone, angles);
@@ -590,7 +979,7 @@
       $("resetPoseBtn").addEventListener("click", () => {
         if (!current) return;
         current.angles.clear();
-        playClip("");
+        preview("");
         syncRotationSliders();
       });
       $("skeletonCheck").addEventListener("change", (e) => current && (current.skeleton.visible = e.target.checked));
@@ -621,9 +1010,8 @@
       renderer.setAnimationLoop((timestamp) => {
         timer.update(timestamp);
         const dt = Math.min(timer.getDelta(), 0.1);
+        step(dt);
         if (current?.action) {
-          // A zero step still applies a scrubbed time while paused.
-          current.mixer.update(current.playing ? dt * Number($("speedRange").value) : 0);
           const duration = current.action.getClip().duration;
           const time = current.action.time;
           if (current.playing) $("timeRange").value = time / duration;
@@ -635,6 +1023,21 @@
         controls.update();
         renderer.render(scene, camera);
       });
+
+      // Lets the page be driven from the console or an automated check.
+      window.ModelPlayground = {
+        step: (seconds) => {
+          for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60);
+          renderer.render(scene, camera);
+        },
+        state: () => ({
+          model: current?.def.id,
+          mode,
+          clip: current?.name,
+          position: pivot.position.toArray().map((v) => +v.toFixed(2)),
+          heading: +pivot.rotation.y.toFixed(2),
+        }),
+      };
 
       const requested = new URLSearchParams(location.search).get("model");
       loadModel(MODELS.find((m) => m.id === requested) ?? MODELS[0]);
