@@ -146,7 +146,7 @@ The clips play in place; code has to move the model. The jump clip has no height
 
 ## sphynx_cat__rigged__animated_10_anims.glb
 
-Not used in Model Explorer yet. At about 30 MB it is over Cloudflare's 25 MiB limit for a single static file, so it needs compressing before it can go under `public/`.
+Model Explorer uses a compressed copy, `public/model-explorer/models/sphynx_cat.glb`: color textures downscaled to 2048 px and normal maps to 1024 px, geometry and animations unchanged. This original is over Cloudflare's 25 MiB per-file limit.
 
 - **Title / author:** "Sphynx Cat – Rigged & Animated (10 Anims)" by [Animal Animator](https://sketchfab.com/animalanimator)
 - **Source:** https://sketchfab.com/3d-models/sphynx-cat-rigged-animated-10-anims-0b86bde7a8b64fd7a459035b339a790f

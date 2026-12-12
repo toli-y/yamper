@@ -157,7 +157,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 13:45</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 13:48</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -259,9 +259,17 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 13:45";
+        const CURRENT_VERSION = "2026-12-12 13:48";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 13:48",
+            title: "Sphynx cat",
+            items: [
+              "A new textured cat that pounces, bites, stalks, hisses, licks its paw, climbs and leaps.",
+              "It swims when you take it into a river.",
+            ],
+          },
           {
             version: "2026-12-12 13:45",
             title: "Collapsible panels",
@@ -393,6 +401,35 @@
               { slot: "alt1", label: "Wash", clips: ["AtoB", "B_wash"], loop: "B_idle" },
               { slot: "alt2", label: "Sleep", loop: "C_Sleep" },
               { slot: "alt3", label: "Hang", loop: "A_hang" },
+            ],
+          },
+        },
+        {
+          id: "sphynx",
+          label: "Sphynx",
+          size: 2.8,
+          file: "models/sphynx_cat.glb",
+          note: "Textured, with 12 clips. A large download, so it takes a moment.",
+          credit:
+            '"Sphynx Cat – Rigged & Animated (10 Anims)" by <a href="https://sketchfab.com/animalanimator" target="_blank" rel="noopener">Animal Animator</a>, ' +
+            '<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> ' +
+            '(<a href="https://sketchfab.com/3d-models/sphynx-cat-rigged-animated-10-anims-0b86bde7a8b64fd7a459035b339a790f" target="_blank" rel="noopener">source</a>). ' +
+            "Modified: textures downscaled.",
+          play: {
+            idle: "Cat_Idle",
+            walk: { clip: "Cat_Walk", speed: 2.6 },
+            run: { clip: "Cat_Gallop_Run", speed: 8 },
+            swim: "Cat_Swim",
+            // The leap clip already rises off the ground.
+            jump: { still: "Cat_Leap_Jump", moving: "Cat_Leap_Jump", rate: 1.7 },
+            actions: [
+              { slot: "attack", label: "Pounce", clips: ["Cat_Pounce_Attack"] },
+              { slot: "attack2", label: "Bite", clips: ["Cat_Bite_Attack"] },
+              { slot: "eat", label: "Lick paw", clips: ["Cat_Lick_Paw"] },
+              { slot: "rest", label: "Stalk", loop: "Cat_Stalk_Hunt" },
+              { slot: "alt1", label: "Hiss", clips: ["Cat_Hiss_Defensive"] },
+              { slot: "alt2", label: "Climb", loop: "Cat_Climb_Tree" },
+              { slot: "alt3", label: "Trot", loop: "Cat_Trot" },
             ],
           },
         },
@@ -3493,6 +3530,10 @@
         updateActionBar();
       }
 
+      // Models with a swimming clip use it in water, moving or not.
+      const isSwimming = () =>
+        Boolean(current.def.play.swim) && inWorld() && world.terrainHeight(pivot.position.x, pivot.position.z) < -0.3;
+
       function step(dt) {
         if (!current) return;
         const play = current.def.play;
@@ -3505,8 +3546,9 @@
           const gait = input.run ? play.run : play.walk;
           if (wantsMove) speed = gait.speed;
           if (mode === "loco") {
-            const name = wantsMove ? gait.clip : play.idle;
-            const rate = wantsMove ? gait.rate ?? 1 : 1;
+            const wading = isSwimming();
+            const name = wading ? play.swim : wantsMove ? gait.clip : play.idle;
+            const rate = !wading && wantsMove ? gait.rate ?? 1 : 1;
             if (name !== current.name || (current.action && current.action.timeScale !== rate)) animate(name, { rate });
           }
         }
@@ -3536,7 +3578,9 @@
         }
 
         // Follow the ground (and jumps), easing over steps such as bridge decks.
-        const floor = groundAt(pivot.position.x, pivot.position.z) + jumpY;
+        // Swimmers sit low in the water; the surface is at -0.11.
+        const bed = isSwimming() ? -0.11 - current.def.size * 0.4 : groundAt(pivot.position.x, pivot.position.z);
+        const floor = bed + jumpY;
         pivot.position.y = mode === "jump" ? floor : THREE.MathUtils.damp(pivot.position.y, floor, 18, dt);
 
         current.mixer.update(scaled);
@@ -3558,7 +3602,8 @@
 
       function updateHud(wantsMove, running) {
         let text = "Standing";
-        if (mode === "loco" && wantsMove) text = running ? "Running" : "Walking";
+        if (mode === "loco" && isSwimming()) text = "Swimming";
+        else if (mode === "loco" && wantsMove) text = running ? "Running" : "Walking";
         else if (mode === "jump") text = "Jumping";
         else if (mode === "action") text = move.def.stay ? "Down — press Revive" : move.def.label;
         else if (mode === "preview") text = `Previewing ${current.name}`;
