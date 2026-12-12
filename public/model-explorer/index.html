@@ -157,7 +157,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 13:48</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 14:02</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -259,9 +259,42 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 13:48";
+        const CURRENT_VERSION = "2026-12-12 14:02";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 14:02",
+            title: "Tuxedo cat and The Eternal",
+            items: [
+              "A tuxedo cat that walks, sits, stands up and swishes its tail.",
+              "The Eternal, a figure that glides through the forest and builds a galaxy.",
+            ],
+          },
+          {
+            version: "2026-12-12 14:00",
+            title: "More lifelike cats",
+            items: [
+              "The cats now speed up and slow down, and their paws keep pace with the ground.",
+              "Cat (rigged) has a longer walking stride and a real gallop on Shift. Jumps follow a natural arc.",
+              "Every model can die (X) and get up again (Z).",
+              "The unrigged cat has been removed.",
+            ],
+          },
+          {
+            version: "2026-12-12 13:53",
+            title: "Sphynx jump and trot",
+            items: [
+              "The Sphynx now leaps forward when it jumps.",
+              "Hold Shift to make the Sphynx trot, faster than before.",
+            ],
+          },
+          {
+            version: "2026-12-12 13:50",
+            title: "New moves for the rigged cat",
+            items: [
+              "Cat (rigged) can now attack, pounce, jump, roll and look around.",
+            ],
+          },
           {
             version: "2026-12-12 13:48",
             title: "Sphynx cat",
@@ -390,9 +423,19 @@
           play: {
             yaw: -Math.PI / 2, // this model faces +X
             idle: "A_idle",
-            walk: { clip: "A_walk", speed: 2.2, rate: 1.8 },
-            run: { clip: "A_run", speed: 7.5, rate: 1.7 },
-            jump: { still: "A_jump_idle_noloop", moving: "A_jump_idle_noloop", height: 1.4, rate: 1.6 },
+            walk: { clip: "A_walk", speed: 2.2, rate: 1.65 },
+            run: { clip: "A_run", speed: 6.6, rate: 2 },
+            jump: { still: "A_jump_idle_noloop", moving: "A_jump_idle_noloop", height: 1.4, rate: 1.6, lunge: { from: 0.2, to: 0.8, forward: 2.5, linear: true, standing: true } },
+            smooth: true,
+            // This rig ships without a death clip, so one is built when it loads.
+            death: {
+              body: "cu_cat_spine_02",
+              bend: {
+                cu_cat_neck0_00: 0.3, cu_cat_head_029: 0.35, cu_cat_tail0_016: -0.5,
+                cu_cat_L_arm_023: -0.5, cu_cat_L_forearm_024: -0.4, cu_cat_R_arm_045: -0.2, cu_cat_R_forearm_046: -0.2,
+                cu_cat_L_leg_04: -0.45, cu_cat_L_shin_06: 0.5, cu_cat_R_leg_010: -0.15, cu_cat_R_shin_012: 0.25,
+              },
+            },
             actions: [
               { slot: "attack", label: "Punch", clips: ["A_punch_R"] },
               { slot: "attack2", label: "Claw post", clips: ["A_nail_pole_start", "A_nail_pole_idle", "A_nail_pole_end"] },
@@ -401,6 +444,7 @@
               { slot: "alt1", label: "Wash", clips: ["AtoB", "B_wash"], loop: "B_idle" },
               { slot: "alt2", label: "Sleep", loop: "C_Sleep" },
               { slot: "alt3", label: "Hang", loop: "A_hang" },
+              { slot: "alt4", label: "Die", clips: ["die"], stay: true },
             ],
           },
         },
@@ -417,11 +461,20 @@
             "Modified: textures downscaled.",
           play: {
             idle: "Cat_Idle",
-            walk: { clip: "Cat_Walk", speed: 2.6 },
-            run: { clip: "Cat_Gallop_Run", speed: 8 },
+            walk: { clip: "Cat_Walk", speed: 2.6, rate: 1.4 },
+            run: { clip: "Cat_Trot", speed: 6.8, rate: 2.1 },
+            smooth: true,
+            death: {
+              body: "hips_106",
+              bend: {
+                neck_01_14: 0.25, head_12: 0.35, tail_01_69: -0.4,
+                "upperarmL_33": -0.5, "forearmL_31": -0.4, "upperarmR_54": -0.2, "forearmR_52": -0.2,
+                "thighL_86": -0.45, "shinL_84": 0.5, "thighR_103": -0.15, "shinR_101": 0.25,
+              },
+            },
             swim: "Cat_Swim",
-            // The leap clip already rises off the ground.
-            jump: { still: "Cat_Leap_Jump", moving: "Cat_Leap_Jump", rate: 1.7 },
+            // The leap clip already rises off the ground; lunge carries it forward while it is airborne.
+            jump: { still: "Cat_Leap_Jump", moving: "Cat_Leap_Jump", rate: 1.7, lunge: { from: 0.38, to: 0.66, forward: 3.5 } },
             actions: [
               { slot: "attack", label: "Pounce", clips: ["Cat_Pounce_Attack"] },
               { slot: "attack2", label: "Bite", clips: ["Cat_Bite_Attack"] },
@@ -429,8 +482,47 @@
               { slot: "rest", label: "Stalk", loop: "Cat_Stalk_Hunt" },
               { slot: "alt1", label: "Hiss", clips: ["Cat_Hiss_Defensive"] },
               { slot: "alt2", label: "Climb", loop: "Cat_Climb_Tree" },
-              { slot: "alt3", label: "Trot", loop: "Cat_Trot" },
+              { slot: "alt4", label: "Die", clips: ["die"], stay: true },
             ],
+          },
+        },
+        {
+          id: "tuxedo",
+          label: "Tuxedo cat",
+          size: 2.4,
+          file: "models/tuxedo_cat.glb",
+          note: "Walks, sits and swishes its tail. It has no run, jump or attack clips.",
+          credit:
+            '"Tuxedo Cat Animated 2.0" by <a href="https://sketchfab.com/DreamNoms" target="_blank" rel="noopener">DreamNoms</a>, ' +
+            '<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> ' +
+            '(<a href="https://sketchfab.com/3d-models/tuxedo-cat-animated-20-783fcb78b55b4394a212c2b6392e1113" target="_blank" rel="noopener">source</a>).',
+          play: {
+            smooth: true,
+            idle: "IdleNorm",
+            walk: { clip: "WalkCycle", speed: 2.2, rate: 1.3 },
+            run: { clip: "WalkCycle", speed: 6, rate: 2.8 },
+            jump: { height: 1.4 },
+            actions: [
+              { slot: "rest", label: "Sit", clips: ["SitDown"], loop: "IdleSit", outro: "StandUp" },
+              { slot: "alt1", label: "Tail swish", clips: ["IdleTailSwoosh"] },
+            ],
+          },
+        },
+        {
+          id: "eternal",
+          label: "The Eternal",
+          size: 5,
+          file: "models/the_eternal.glb",
+          note: "Has one animation, Galaxy Building, and no walk cycle, so it glides.",
+          credit:
+            '"The Eternal - Stylized Animated model" by <a href="https://sketchfab.com/Meleagors" target="_blank" rel="noopener">Meleagors</a>, ' +
+            '<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> ' +
+            '(<a href="https://sketchfab.com/3d-models/the-eternal-stylized-animated-model-0e1cf5d115fe49eda318ffe0b2602c56" target="_blank" rel="noopener">source</a>).',
+          play: {
+            walk: { speed: 3 },
+            run: { speed: 8 },
+            jump: { height: 1.6 },
+            actions: [{ slot: "attack", label: "Build galaxy", clips: ["Rig|GalaxyBuilding"] }],
           },
         },
         {
@@ -438,25 +530,24 @@
           label: "Cat (rigged)",
           size: 2.6,
           file: "models/cat_low_poly_rigged.glb",
-          note: "Rigged, with idle and walk animations only, so it has no attacks. The file sets no colors, so it loads white.",
+          note: "Rigged, with nine animations. The file sets no colors, so it loads white.",
           play: {
             idle: "idle",
-            walk: { clip: "walk", speed: 2.4, rate: 1.5 },
-            run: { clip: "walk", speed: 6.5, rate: 3 },
-            jump: { height: 1.4 },
-            actions: [],
+            // Speeds are each clip's stride speed times its rate, so the paws do not slide.
+            walk: { clip: "walk", speed: 1.5, rate: 1.6 },
+            run: { clip: "gallop", speed: 5, rate: 1.65 },
+            jump: { still: "jump", moving: "jump", height: 1.4, lunge: { from: 0.2, to: 0.8, forward: 2.4, linear: true, standing: true } },
+            smooth: true,
+            // lunge: moves the model during part of a clip (from/to are fractions of its length).
+            actions: [
+              { slot: "attack", label: "Attack", clips: ["attack"] },
+              { slot: "attack2", label: "Pounce", clips: ["pounce"], lunge: { from: 0.46, to: 0.74, forward: 3.2, height: 0.9 } },
+              { slot: "alt1", label: "Look around", clips: ["look_around"] },
+              { slot: "alt2", label: "Roll", clips: ["roll"], lunge: { from: 0.2, to: 0.78, side: 1.8 } },
+              { slot: "alt4", label: "Die", clips: ["die"], stay: true },
+            ],
           },
           credit: `${CAT_CREDIT}. Modified: a skeleton and animations were added.`,
-        },
-        {
-          id: "cat",
-          label: "Cat (original)",
-          size: 2.6,
-          file: "models/cat_low_poly.glb",
-          note: "Unrigged source model. Its material format is not supported by Three.js, so it is shown in plain white.",
-          credit: `${CAT_CREDIT}.`,
-          plainMaterials: true,
-          play: { walk: { speed: 2.4 }, run: { speed: 6.5 }, jump: { height: 1.4 }, actions: [] },
         },
       ];
 
@@ -3282,6 +3373,11 @@
         const center = box.getCenter(new THREE.Vector3());
         root.scale.setScalar(scale);
         root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+        if (def.play.death) {
+          const idle = gltf.animations.find((c) => c.name === def.play.idle);
+          const clip = makeDeathClip(root, idle, def.play.death);
+          if (clip) gltf.animations.push(clip);
+        }
         // Keep the spot the previous model was standing on.
         const at = loaded ? pivot.position : SPAWN;
         pivot.position.set(at.x, groundAt(at.x, at.z), at.z);
@@ -3349,6 +3445,78 @@
         $("clipSelect").value = current.action ? current.name : "";
         $("clipControls").classList.toggle("hidden", !current.action);
         $("playBtn").textContent = current.playing ? "⏸ Pause" : "▶ Play";
+      }
+
+      // Builds a "die" clip: from the idle pose the legs give way and the body topples onto its side.
+      // The model must face +Z and stand on y = 0, and must not be inside a turned parent yet.
+      function makeDeathClip(root, idle, { body, bend }) {
+        const bones = [];
+        root.traverse((o) => { if (o.isBone) bones.push(o); });
+        const hips = root.getObjectByName(body);
+        if (!hips || !idle) return null;
+        const bind = bones.map((b) => [b.position.clone(), b.quaternion.clone()]);
+
+        const mixer = new THREE.AnimationMixer(root);
+        mixer.clipAction(idle).play();
+        mixer.update(0);
+        const base = bones.map((b) => [b.position.clone(), b.quaternion.clone()]);
+        root.updateMatrixWorld(true);
+        const parentTurn = new Map(bones.map((b) => [b, b.parent.getWorldQuaternion(new THREE.Quaternion())]));
+        const hipsParent = hips.parent.matrixWorld.clone();
+        const hipsStart = hips.getWorldPosition(new THREE.Vector3());
+
+        const ease = (t, from, to) => THREE.MathUtils.smoothstep(t, from, to);
+        // Rotation about a world axis, expressed in the bone's parent space.
+        const worldTurn = (bone, axis, angle) => {
+          const parent = parentTurn.get(bone);
+          const turn = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+          return parent.clone().invert().multiply(turn).multiply(parent).multiply(bone.quaternion);
+        };
+        const side = new THREE.Vector3(1, 0, 0);
+        const forward = new THREE.Vector3(0, 0, 1);
+        const frames = 36;
+        const duration = 1.6;
+        const times = [];
+        const turns = bones.map(() => []);
+        const places = [];
+        const box = new THREE.Box3();
+
+        for (let f = 0; f <= frames; f++) {
+          const t = f / frames;
+          times.push(t * duration);
+          bones.forEach((b, i) => {
+            b.position.copy(base[i][0]);
+            b.quaternion.copy(base[i][1]);
+          });
+          const limp = ease(t, 0.3, 0.85);
+          for (const [name, angle] of Object.entries(bend)) {
+            const bone = root.getObjectByName(name);
+            if (bone) bone.quaternion.copy(worldTurn(bone, side, angle * limp));
+          }
+          // A small bounce as it lands.
+          const roll = 1.55 * (ease(t, 0.25, 0.65) - 0.07 * Math.sin(Math.PI * THREE.MathUtils.clamp((t - 0.65) / 0.15, 0, 1)));
+          hips.quaternion.copy(worldTurn(hips, forward, roll));
+          root.updateMatrixWorld(true);
+          box.setFromObject(root, true);
+          // Rest the lowest point on the ground once the legs start to give.
+          const drop = box.min.y * ease(t, 0.1, 0.5) + Math.min(0, box.min.y) * (1 - ease(t, 0.1, 0.5));
+          const at = hipsStart.clone();
+          at.y -= drop;
+          hips.position.copy(at.applyMatrix4(hipsParent.clone().invert()));
+          places.push(...hips.position.toArray());
+          bones.forEach((b, i) => turns[i].push(...b.quaternion.toArray()));
+        }
+
+        mixer.stopAllAction();
+        mixer.uncacheRoot(root);
+        bones.forEach((b, i) => {
+          b.position.copy(bind[i][0]);
+          b.quaternion.copy(bind[i][1]);
+        });
+        root.updateMatrixWorld(true);
+        const tracks = bones.map((b, i) => new THREE.QuaternionKeyframeTrack(`${b.uuid}.quaternion`, times, turns[i]));
+        tracks.push(new THREE.VectorKeyframeTrack(`${hips.uuid}.position`, times, places));
+        return new THREE.AnimationClip("die", duration, tracks);
       }
 
       function animate(name, { once = false, rate = 1, fade = 0.18 } = {}) {
@@ -3498,7 +3666,9 @@
         current.playing = true;
         const clip = name && findClip(name);
         mode = "jump";
-        move = { time: 0, length: clip ? clip.duration / rate : 0.8, height: def.height ?? 0 };
+        move = { time: 0, length: clip ? clip.duration / rate : 0.8, height: def.height ?? 0, done: 0 };
+        // A running jump already has its momentum, so only a standing one gets the extra push.
+        move.lunge = def.lunge?.standing && (current.speed ?? 0) > 0.5 ? null : def.lunge;
         if (clip) animate(name, { once: true, rate, fade: 0.1 });
       }
 
@@ -3511,6 +3681,7 @@
         current.playing = true;
         mode = "action";
         move = { def, queue: [...(def.clips ?? [])], holding: false };
+        if (def.lunge) Object.assign(move, { time: 0, done: 0, length: findClip(def.clips[0]).duration });
         advance();
         updateActionBar();
       }
@@ -3526,6 +3697,12 @@
       }
 
       function revive() {
+        if (mode === "action" && move.holding && move.def.outro) {
+          const { outro } = move.def;
+          move = { def: { label: "Stand up" }, queue: [], holding: false };
+          animate(outro, { once: true });
+          return;
+        }
         toLocomotion();
         updateActionBar();
       }
@@ -3543,21 +3720,35 @@
         let speed = 0;
 
         if (mode === "loco" || mode === "jump") {
-          const gait = input.run ? play.run : play.walk;
-          if (wantsMove) speed = gait.speed;
+          let gait = input.run ? play.run : play.walk;
+          const target = wantsMove ? gait.speed : 0;
+          if (!play.smooth) speed = target;
+          else {
+            // Speed up and slow down over a few strides; a jump keeps its momentum.
+            const hold = mode === "jump" && !wantsMove;
+            if (!hold) current.speed = THREE.MathUtils.damp(current.speed ?? 0, target, wantsMove ? 5 : 9, scaled);
+            speed = current.speed > 0.15 ? current.speed : 0;
+          }
           if (mode === "loco") {
             const wading = isSwimming();
-            const name = wading ? play.swim : wantsMove ? gait.clip : play.idle;
-            const rate = !wading && wantsMove ? gait.rate ?? 1 : 1;
+            const moving = play.smooth ? speed > 0 : wantsMove;
+            // The gait follows the speed actually reached, so a run starts as a walk.
+            if (play.smooth) gait = speed > (play.walk.speed + play.run.speed) / 2 ? play.run : play.walk;
+            const name = wading ? play.swim : moving ? gait.clip : play.idle;
+            let rate = !wading && moving ? gait.rate ?? 1 : 1;
+            if (play.smooth && !wading && moving) rate *= THREE.MathUtils.clamp(speed / gait.speed, 0.6, 1.35);
             if (name !== current.name || (current.action && current.action.timeScale !== rate)) animate(name, { rate });
           }
-        }
+        } else current.speed = 0;
 
         if (speed && scaled) {
           // Screen-relative: "up" walks away from the camera.
           const forward = new THREE.Vector3().subVectors(controls.target, camera.position).setY(0).normalize();
           const right = new THREE.Vector3(-forward.z, 0, forward.x);
-          const heading = forward.multiplyScalar(input.y).addScaledVector(right, input.x).normalize();
+          // Coasting to a stop carries on in the direction the model faces.
+          const heading = wantsMove
+            ? forward.multiplyScalar(input.y).addScaledVector(right, input.x).normalize()
+            : new THREE.Vector3(Math.sin(pivot.rotation.y), 0, Math.cos(pivot.rotation.y));
           const limit = inWorld() ? world.bound : 27;
           let x = THREE.MathUtils.clamp(pivot.position.x + heading.x * speed * scaled, -limit, limit);
           let z = THREE.MathUtils.clamp(pivot.position.z + heading.z * speed * scaled, -limit, limit);
@@ -3573,15 +3764,36 @@
           const progress = move.time / move.length;
           // Airborne between 20% and 80% of the jump.
           const air = THREE.MathUtils.clamp((progress - 0.2) / 0.6, 0, 1);
-          jumpY = Math.sin(air * Math.PI) * move.height;
+          // A thrown body follows a parabola.
+          jumpY = (play.smooth ? 4 * air * (1 - air) : Math.sin(air * Math.PI)) * move.height;
           if (progress >= 1) toLocomotion();
+        }
+
+        const lunge = mode === "action" ? move.def.lunge : mode === "jump" ? move.lunge : null;
+        if (lunge) {
+          const { from, to, forward = 0, side = 0, height = 0, linear = false } = lunge;
+          if (mode === "action") move.time += scaled; // a jump already counts its own time
+          const air = THREE.MathUtils.clamp((move.time / move.length - from) / (to - from), 0, 1);
+          const done = linear ? air : THREE.MathUtils.smoothstep(air, 0, 1);
+          const delta = done - move.done;
+          move.done = done;
+          if (mode === "action") jumpY = Math.sin(air * Math.PI) * height;
+          // "forward" is where the model faces; "side" is toward its left.
+          const sin = Math.sin(pivot.rotation.y);
+          const cos = Math.cos(pivot.rotation.y);
+          const limit = inWorld() ? world.bound : 27;
+          let x = THREE.MathUtils.clamp(pivot.position.x + (sin * forward + cos * side) * delta, -limit, limit);
+          let z = THREE.MathUtils.clamp(pivot.position.z + (cos * forward - sin * side) * delta, -limit, limit);
+          if (inWorld()) ({ x, z } = world.collide(x, z, current.def.size * 0.2, { jumpY }));
+          pivot.position.x = x;
+          pivot.position.z = z;
         }
 
         // Follow the ground (and jumps), easing over steps such as bridge decks.
         // Swimmers sit low in the water; the surface is at -0.11.
         const bed = isSwimming() ? -0.11 - current.def.size * 0.4 : groundAt(pivot.position.x, pivot.position.z);
         const floor = bed + jumpY;
-        pivot.position.y = mode === "jump" ? floor : THREE.MathUtils.damp(pivot.position.y, floor, 18, dt);
+        pivot.position.y = mode === "jump" || jumpY ? floor : THREE.MathUtils.damp(pivot.position.y, floor, 18, dt);
 
         current.mixer.update(scaled);
         if (inWorld()) world.update(scaled);

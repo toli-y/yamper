@@ -11,10 +11,12 @@ Last updated: 2026-12-12
 | [cat_animation.glb](cat_animation.glb) | Cat | 1,743 KB | 902 | 785 | 52 | 14 | Yes (textured) | CC-BY-4.0 |
 | [sphynx_cat__rigged__animated_10_anims.glb](sphynx_cat__rigged__animated_10_anims.glb) | Cat | 30,247 KB | 43,308 | 33,524 | 108 | 12 | Yes (textured) | CC-BY-4.0 |
 | [dog_warrior_3d_character_model_free.glb](dog_warrior_3d_character_model_free.glb) | Dog | 6,632 KB | 18,769 | 22,899 | none | none | Yes (textured) | CC-BY-4.0 |
+| [tuxedo_cat_animated_2.0.glb](tuxedo_cat_animated_2.0.glb) | Cat | 567 KB | 6,376 | 4,025 | 47 | 6 | Yes | CC-BY-4.0 |
+| [the_eternal_-_stylized_animated_model.glb](the_eternal_-_stylized_animated_model.glb) | Figure | 8,696 KB | 82,834 | 70,048 | 820 | 1 | Yes (unlit) | CC-BY-4.0 |
 | [donkey.glb](donkey.glb) | Donkey | 1,068 KB | 2,000 | 4,044 | 50 | 13 (26 clips) | Yes | CC0 |
 | [cat_low_poly.glb](cat_low_poly.glb) | Cat | 384 KB | 11,822 | 7,696 | none | none | No (white) | CC-BY-4.0 |
-| [cat_low_poly_rigged.glb](cat_low_poly_rigged.glb) | Cat | 595 KB | 11,822 | 7,692 | 29 | 2 | No (white) | CC-BY-4.0 |
-| [cat_low_poly_rigged.blend](cat_low_poly_rigged.blend) | Cat | 962 KB | 11,822 | 7,388 | 29 | 2 | No (white) | CC-BY-4.0 |
+| [cat_low_poly_rigged.glb](cat_low_poly_rigged.glb) | Cat | 872 KB | 11,822 | 7,692 | 29 | 9 | No (white) | CC-BY-4.0 |
+| [cat_low_poly_rigged.blend](cat_low_poly_rigged.blend) | Cat | 1,542 KB | 11,822 | 7,388 | 29 | 9 | No (white) | CC-BY-4.0 |
 
 Dimensions below are in model units, in the rest pose, using glTF / Three.js axes (Y up). Both animals face **+Z**. The donkey and the cat use very different scales, so rescale them when they share a scene.
 
@@ -75,7 +77,7 @@ Each clip also exists a second time as `AnimalArmature|<name>`. The durations ma
 
 ## cat_low_poly.glb
 
-The unmodified source model.
+The unmodified source model. It is not in the Model Explorer.
 
 - **Title / author:** "Cat Low Poly" by [lilyjoyhanna](https://sketchfab.com/lilyjoyhanna)
 - **Source:** https://sketchfab.com/3d-models/cat-low-poly-88c519da2bdc485eac3f63e6e444a404
@@ -96,7 +98,7 @@ The cat above with a skeleton and animations added (modified from the original).
 - **Dimensions (width × height × length):** 12.59 × 37.25 × 54.76
 - **Meshes:** `CatBody` (6,250 tris), `CatEyes` (2,128), `CatNoseMouth` (2,952), `CatWhiskers` (492), with UVs, no textures or shape keys
 - **Materials:** `initialShadingGroup` (body), `phongE1SG` (eyes), `phongE2SG` (nose and mouth), `Cat2SG` (whiskers). Non-metallic, roughness 0.6, no color set, so they render white. Assign colors per mesh in code.
-- **Animations:** `idle` (6.00 s) and `walk` (1.07 s)
+- **Animations:** `idle` (6.00 s), `walk` (0.93 s), `gallop` (0.53 s), `attack` (1.10 s), `pounce` (2.20 s), `jump` (1.10 s), `roll` (1.40 s), `look_around` (4.50 s), `die` (1.80 s, holds the last pose). All play in place: code moves the model and adds jump height. Paws do not slide when the ground speed is about 19.9 model units per second for `walk` and 63.6 for `gallop`, at normal playback. `jump` is airborne from 20% to 80% of the clip, `pounce` from 46% to 74%, and `roll` turns over (to the cat's left) from 20% to 78%.
 
 ### Skeleton (29 bones, armature `CatRig`)
 
@@ -110,7 +112,7 @@ Three.js removes dots from node names when loading, so `ear.L` becomes `earL` an
 
 ## cat_low_poly_rigged.blend
 
-Editable Blender 5.3 file for `cat_low_poly_rigged.glb`: same four meshes and `CatRig` armature, with the `idle` and `walk` actions. Edit this file and re-export the `.glb`.
+Editable Blender 5.3 file for `cat_low_poly_rigged.glb`: same four meshes and `CatRig` armature, with the same nine actions. Edit this file and re-export the `.glb`.
 
 ## cat_animation.glb
 
@@ -164,3 +166,25 @@ Not used in Model Explorer yet.
 - **License:** [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/), credit required
 - **Geometry:** 18,769 triangles, 22,899 vertices, 1 mesh, 1 image
 - **Skeleton / animations:** none
+
+## tuxedo_cat_animated_2.0.glb
+
+In Model Explorer as `tuxedo_cat.glb` (unchanged copy).
+
+- **Title / author:** "Tuxedo Cat Animated 2.0" by [DreamNoms](https://sketchfab.com/DreamNoms)
+- **Source:** https://sketchfab.com/3d-models/tuxedo-cat-animated-20-783fcb78b55b4394a212c2b6392e1113
+- **License:** [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/), credit required
+- **Geometry:** 6,376 triangles, 4,025 vertices, 8 meshes, no textures
+- **Skeleton:** 47 joints
+- **Animations (seconds):** `IdleNorm` 0.88, `WalkCycle` 1.04, `IdleTailSwoosh` 0.83, `SitDown` 1.00, `IdleSit` 1.00, `StandUp` 1.04
+
+## the_eternal_-_stylized_animated_model.glb
+
+In Model Explorer as `the_eternal.glb` (unchanged copy).
+
+- **Title / author:** "The Eternal - Stylized Animated model" by [Meleagors](https://sketchfab.com/Meleagors)
+- **Source:** https://sketchfab.com/3d-models/the-eternal-stylized-animated-model-0e1cf5d115fe49eda318ffe0b2602c56
+- **License:** [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/), credit required
+- **Geometry:** 82,834 triangles, 70,048 vertices, 76 meshes, 1 texture, unlit materials
+- **Skeleton:** 820 joints
+- **Animations (seconds):** `Rig|GalaxyBuilding` 10.00. There is no walk cycle.
