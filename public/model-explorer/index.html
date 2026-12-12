@@ -77,7 +77,7 @@
       .part input[type="color"] { width: 2rem; height: 1.5rem; padding: 0; border: 0; background: none; cursor: pointer; }
       .part span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       #hud {
-        position: absolute; top: 0.8rem; left: 0.8rem;
+        position: absolute; top: 0.8rem; left: 3.6rem;
         padding: 0.3rem 0.7rem; border-radius: 999px;
         background: var(--surface); border: 1px solid var(--border);
         font-size: 0.8rem; pointer-events: none;
@@ -102,6 +102,16 @@
       .binds { display: grid; grid-template-columns: 1fr 4.6rem 4.6rem; gap: 0.25rem; align-items: center; margin-top: 0.4rem; }
       .binds button { padding: 0.2rem 0.3rem; font-size: 0.75rem; white-space: nowrap; overflow: hidden; }
       .binds button.listening { border-color: #facc15; color: #facc15; }
+      .panel { border-top: 1px solid var(--border); margin-top: 0.7rem; padding-top: 0.55rem; }
+      .panel summary {
+        cursor: pointer; user-select: none;
+        font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+      }
+      .panel summary:hover { color: var(--text); }
+      .panel[open] summary { margin-bottom: 0.45rem; }
+      #sidebarBtn { position: absolute; top: 0.6rem; left: 0.75rem; z-index: 1; }
+      #app.collapsed { grid-template-columns: 1fr; grid-template-rows: 100%; }
+      #app.collapsed aside { display: none; }
       .note { color: var(--muted); line-height: 1.45; margin: 0.45rem 0 0; }
       .hidden { display: none !important; }
       .build-badge {
@@ -147,7 +157,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 13:40</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 13:45</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -155,35 +165,39 @@
         <div class="row" id="modelButtons"></div>
         <p class="note" id="modelNote"></p>
 
-        <h2>Controls</h2>
-        <div class="binds" id="binds"></div>
-        <p class="note" id="bindNote" aria-live="polite"></p>
-        <div class="row" style="margin-top: 0.4rem">
-          <button type="button" id="resetBindsBtn">Reset controls</button>
-        </div>
-        <p class="note">Drag with the mouse to look around and scroll to zoom. On touch screens, use the stick and the buttons.</p>
-
-        <h2>Animation</h2>
-        <select id="clipSelect" aria-label="Animation clip"></select>
-        <div id="clipControls">
+        <details class="panel" id="controlsPanel" open>
+          <summary>Controls</summary>
+          <div class="binds" id="binds"></div>
+          <p class="note" id="bindNote" aria-live="polite"></p>
           <div class="row" style="margin-top: 0.4rem">
-            <button type="button" id="playBtn">⏸ Pause</button>
+            <button type="button" id="resetBindsBtn">Reset controls</button>
           </div>
-          <div class="slider">
-            <span>Time</span>
-            <input type="range" id="timeRange" min="0" max="1" step="0.001" value="0" aria-label="Animation time" />
-            <output id="timeOut">0.00s</output>
-          </div>
-          <div class="slider">
-            <span>Speed</span>
-            <input type="range" id="speedRange" min="0.1" max="2" step="0.05" value="1" aria-label="Animation speed" />
-            <output id="speedOut">1.00×</output>
-          </div>
-        </div>
-        <label class="check hidden" id="dupeRow"><input type="checkbox" id="dupeCheck" /> Show duplicate clips</label>
+          <p class="note">Drag with the mouse to look around and scroll to zoom. On touch screens, use the stick and the buttons.</p>
+        </details>
 
-        <div id="boneSection">
-          <h2>Pose a bone</h2>
+        <details class="panel" id="animationPanel">
+          <summary>Animation</summary>
+          <select id="clipSelect" aria-label="Animation clip"></select>
+          <div id="clipControls">
+            <div class="row" style="margin-top: 0.4rem">
+              <button type="button" id="playBtn">⏸ Pause</button>
+            </div>
+            <div class="slider">
+              <span>Time</span>
+              <input type="range" id="timeRange" min="0" max="1" step="0.001" value="0" aria-label="Animation time" />
+              <output id="timeOut">0.00s</output>
+            </div>
+            <div class="slider">
+              <span>Speed</span>
+              <input type="range" id="speedRange" min="0.1" max="2" step="0.05" value="1" aria-label="Animation speed" />
+              <output id="speedOut">1.00×</output>
+            </div>
+          </div>
+          <label class="check hidden" id="dupeRow"><input type="checkbox" id="dupeCheck" /> Show duplicate clips</label>
+        </details>
+
+        <details class="panel" id="boneSection">
+          <summary>Pose a bone</summary>
           <select id="boneSelect" aria-label="Bone"></select>
           <div class="slider"><span>Rotate X</span><input type="range" class="rot" data-axis="x" min="-180" max="180" value="0" aria-label="Rotate X" /><output>0°</output></div>
           <div class="slider"><span>Rotate Y</span><input type="range" class="rot" data-axis="y" min="-180" max="180" value="0" aria-label="Rotate Y" /><output>0°</output></div>
@@ -192,34 +206,42 @@
             <button type="button" id="resetPoseBtn">Reset pose</button>
           </div>
           <p class="note">Posing a bone stops the running animation.</p>
-        </div>
+        </details>
 
-        <h2>View</h2>
-        <label class="check"><input type="checkbox" id="skeletonCheck" /> Skeleton</label>
-        <label class="check"><input type="checkbox" id="wireCheck" /> Wireframe</label>
-        <label class="check"><input type="checkbox" id="worldCheck" checked /> Warrior Clans forest</label>
-        <label class="check"><input type="checkbox" id="spinCheck" /> Auto-rotate</label>
-        <div class="row" style="margin-top: 0.5rem">
-          <button type="button" data-view="front">Front</button>
-          <button type="button" data-view="side">Side</button>
-          <button type="button" data-view="top">Top</button>
-          <button type="button" data-view="three">3/4</button>
-        </div>
+        <details class="panel" id="viewPanel">
+          <summary>View</summary>
+          <label class="check"><input type="checkbox" id="skeletonCheck" /> Skeleton</label>
+          <label class="check"><input type="checkbox" id="wireCheck" /> Wireframe</label>
+          <label class="check"><input type="checkbox" id="worldCheck" checked /> Warrior Clans forest</label>
+          <label class="check"><input type="checkbox" id="spinCheck" /> Auto-rotate</label>
+          <div class="row" style="margin-top: 0.5rem">
+            <button type="button" data-view="front">Front</button>
+            <button type="button" data-view="side">Side</button>
+            <button type="button" data-view="top">Top</button>
+            <button type="button" data-view="three">3/4</button>
+          </div>
+        </details>
 
-        <h2>Colors &amp; parts</h2>
-        <div id="parts"></div>
-        <div class="row" style="margin-top: 0.5rem">
-          <button type="button" id="resetColorsBtn">Reset colors</button>
-        </div>
+        <details class="panel" id="partsPanel">
+          <summary>Colors &amp; parts</summary>
+          <div id="parts"></div>
+          <div class="row" style="margin-top: 0.5rem">
+            <button type="button" id="resetColorsBtn">Reset colors</button>
+          </div>
+        </details>
 
-        <h2>Details</h2>
-        <dl id="stats"></dl>
-        <p class="note" id="credit"></p>
+        <details class="panel" id="detailsPanel">
+          <summary>Details</summary>
+          <dl id="stats"></dl>
+          <p class="note" id="credit"></p>
+        </details>
+
         <div class="row" style="margin-top: 1rem">
           <button type="button" id="openNotesBtn">📋 Release Notes</button>
         </div>
       </aside>
       <main id="stage">
+        <button type="button" id="sidebarBtn" aria-expanded="true" aria-label="Hide sidebar">☰</button>
         <div id="hud" aria-live="polite">…</div>
         <div id="stick" aria-hidden="true"><div id="knob"></div></div>
         <div id="actionBar" role="toolbar" aria-label="Actions"></div>
@@ -237,9 +259,16 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 13:40";
+        const CURRENT_VERSION = "2026-12-12 13:45";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 13:45",
+            title: "Collapsible panels",
+            items: [
+              "Open and close each sidebar section, or hide the whole sidebar with the ☰ button. Your layout is remembered.",
+            ],
+          },
           {
             version: "2026-12-12 13:40",
             title: "Keyboard and mouse controls you can remap",
@@ -3975,6 +4004,40 @@
         e.target.blur();
       });
       $("spinCheck").addEventListener("change", (e) => (controls.autoRotate = e.target.checked));
+      // Panels and the sidebar stay the way they were left.
+      const PANELS_KEY = "yamper:model-explorer:panels";
+      let layout = {};
+      try {
+        layout = JSON.parse(localStorage.getItem(PANELS_KEY)) ?? {};
+      } catch {}
+      function saveLayout(name, open) {
+        layout[name] = open;
+        try {
+          localStorage.setItem(PANELS_KEY, JSON.stringify(layout));
+        } catch {}
+      }
+      function showSidebar(open) {
+        $("app").classList.toggle("collapsed", !open);
+        $("sidebarBtn").setAttribute("aria-expanded", open);
+        $("sidebarBtn").setAttribute("aria-label", open ? "Hide sidebar" : "Show sidebar");
+      }
+      for (const panel of document.querySelectorAll("details.panel")) {
+        if (typeof layout[panel.id] === "boolean") panel.open = layout[panel.id];
+        const summary = panel.querySelector("summary");
+        summary.addEventListener("click", (e) => {
+          // At the time of the click the panel has not toggled yet.
+          saveLayout(panel.id, !panel.open);
+          if (e.detail) summary.blur();
+        });
+      }
+      showSidebar(layout.sidebar !== false);
+      $("sidebarBtn").addEventListener("click", (e) => {
+        const open = $("app").classList.contains("collapsed");
+        showSidebar(open);
+        saveLayout("sidebar", open);
+        if (e.detail) $("sidebarBtn").blur();
+      });
+
       $("resetColorsBtn").addEventListener("click", () => {
         current?.materials.forEach((m) => m.material.color.setHex(m.original));
         if (current) buildParts();
