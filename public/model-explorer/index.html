@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Model Explorer · yamper</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #070b14;
+        --surface: rgba(15, 23, 42, 0.9);
+        --border: rgba(148, 163, 184, 0.18);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
+      #app { display: grid; grid-template-columns: 20rem 1fr; height: 100%; }
+      aside {
+        overflow-y: auto;
+        padding: 1rem;
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        font-size: 0.82rem;
+      }
+      #stage { position: relative; min-width: 0; min-height: 0; }
+      #stage canvas { display: block; touch-action: none; }
+      #status {
+        position: absolute;
+        left: 0; right: 0; bottom: 1rem;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.85rem;
+        pointer-events: none;
+      }
+      a { color: #7dd3fc; }
+      h1 { margin: 0.4rem 0 0.8rem; font-size: 1.35rem; }
+      h2 {
+        margin: 1.1rem 0 0.45rem;
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      button, select {
+        font: inherit;
+        color: var(--text);
+        background: rgba(30, 41, 59, 0.85);
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        padding: 0.38rem 0.6rem;
+        cursor: pointer;
+      }
+      button:hover, select:hover { border-color: rgba(56, 189, 248, 0.55); }
+      button.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); }
+      button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      select { width: 100%; }
+      .row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+      .slider { display: grid; grid-template-columns: 3.6rem 1fr 3.2rem; gap: 0.5rem; align-items: center; margin-top: 0.35rem; }
+      .slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+      input[type="range"] { width: 100%; accent-color: var(--accent); }
+      label.check { display: flex; gap: 0.45rem; align-items: center; margin-top: 0.3rem; cursor: pointer; }
+      dl { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.75rem; margin: 0; }
+      dt { color: var(--muted); }
+      dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+      .part { display: grid; grid-template-columns: auto 1fr auto; gap: 0.5rem; align-items: center; margin-top: 0.3rem; }
+      .part input[type="color"] { width: 2rem; height: 1.5rem; padding: 0; border: 0; background: none; cursor: pointer; }
+      .part span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .note { color: var(--muted); line-height: 1.45; margin: 0.45rem 0 0; }
+      .hidden { display: none !important; }
+      .build-badge {
+        position: fixed;
+        top: 0.35rem;
+        right: 0.5rem;
+        z-index: 9999;
+        font-size: 0.65rem;
+        line-height: 1.25;
+        color: rgba(148, 163, 184, 0.72);
+        text-align: right;
+        pointer-events: none;
+        user-select: none;
+      }
+      .rn-overlay {
+        position: fixed; inset: 0; z-index: 9500;
+        display: flex; align-items: center; justify-content: center;
+        padding: 1.25rem;
+        background: rgba(3, 7, 18, 0.82);
+      }
+      .rn-modal {
+        width: min(34rem, 100%);
+        max-height: 84vh;
+        overflow-y: auto;
+        padding: 1.3rem 1.5rem;
+        border-radius: 1.1rem;
+        background: #0f172a;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        font-size: 0.86rem;
+        line-height: 1.5;
+      }
+      .rn-modal h2 { margin: 0 0 0.8rem; font-size: 1.2rem; letter-spacing: 0; text-transform: none; color: var(--text); }
+      .rn-modal h3 { margin: 0.8rem 0 0.3rem; font-size: 0.9rem; }
+      .rn-modal ul { margin: 0; padding-left: 1.15rem; color: #cbd5e1; }
+      .rn-ack { display: block; margin: 1rem 0 0 auto; }
+      @media (max-width: 720px) {
+        #app { grid-template-columns: 1fr; grid-template-rows: 55% 45%; }
+        aside { order: 2; border-right: 0; border-top: 1px solid var(--border); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 13:10</div>
+    <div id="app">
+      <aside>
+        <a href="../index.html">← yamper</a>
+        <h1>Model Explorer</h1>
+        <div class="row" id="modelButtons"></div>
+        <p class="note" id="modelNote"></p>
+
+        <h2>Animation</h2>
+        <select id="clipSelect" aria-label="Animation clip"></select>
+        <div id="clipControls">
+          <div class="row" style="margin-top: 0.4rem">
+            <button type="button" id="playBtn">⏸ Pause</button>
+          </div>
+          <div class="slider">
+            <span>Time</span>
+            <input type="range" id="timeRange" min="0" max="1" step="0.001" value="0" aria-label="Animation time" />
+            <output id="timeOut">0.00s</output>
+          </div>
+          <div class="slider">
+            <span>Speed</span>
+            <input type="range" id="speedRange" min="0.1" max="2" step="0.05" value="1" aria-label="Animation speed" />
+            <output id="speedOut">1.00×</output>
+          </div>
+        </div>
+        <label class="check hidden" id="dupeRow"><input type="checkbox" id="dupeCheck" /> Show duplicate clips</label>
+
+        <div id="boneSection">
+          <h2>Pose a bone</h2>
+          <select id="boneSelect" aria-label="Bone"></select>
+          <div class="slider"><span>Rotate X</span><input type="range" class="rot" data-axis="x" min="-180" max="180" value="0" aria-label="Rotate X" /><output>0°</output></div>
+          <div class="slider"><span>Rotate Y</span><input type="range" class="rot" data-axis="y" min="-180" max="180" value="0" aria-label="Rotate Y" /><output>0°</output></div>
+          <div class="slider"><span>Rotate Z</span><input type="range" class="rot" data-axis="z" min="-180" max="180" value="0" aria-label="Rotate Z" /><output>0°</output></div>
+          <div class="row" style="margin-top: 0.4rem">
+            <button type="button" id="resetPoseBtn">Reset pose</button>
+          </div>
+          <p class="note">Posing a bone stops the running animation.</p>
+        </div>
+
+        <h2>View</h2>
+        <label class="check"><input type="checkbox" id="skeletonCheck" /> Skeleton</label>
+        <label class="check"><input type="checkbox" id="wireCheck" /> Wireframe</label>
+        <label class="check"><input type="checkbox" id="gridCheck" checked /> Ground grid</label>
+        <label class="check"><input type="checkbox" id="spinCheck" /> Auto-rotate</label>
+        <div class="row" style="margin-top: 0.5rem">
+          <button type="button" data-view="front">Front</button>
+          <button type="button" data-view="side">Side</button>
+          <button type="button" data-view="top">Top</button>
+          <button type="button" data-view="three">3/4</button>
+        </div>
+
+        <h2>Colors &amp; parts</h2>
+        <div id="parts"></div>
+        <div class="row" style="margin-top: 0.5rem">
+          <button type="button" id="resetColorsBtn">Reset colors</button>
+        </div>
+
+        <h2>Details</h2>
+        <dl id="stats"></dl>
+        <p class="note" id="credit"></p>
+        <div class="row" style="margin-top: 1rem">
+          <button type="button" id="openNotesBtn">📋 Release Notes</button>
+        </div>
+      </aside>
+      <main id="stage">
+        <div id="status" role="status">Loading…</div>
+      </main>
+    </div>
+
+    <div id="notesOverlay" class="rn-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="notesTitle">
+      <div class="rn-modal">
+        <h2 id="notesTitle">📋 Release Notes</h2>
+        <div id="notesList"></div>
+        <button type="button" class="rn-ack" id="ackBtn">✓ Acknowledge</button>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const CURRENT_VERSION = "2026-12-12 13:10";
+        const STORAGE_KEY = "yamper:model-explorer:ackVersion";
+        const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 13:10",
+            title: "Model Explorer",
+            items: [
+              "Explore the donkey and cat models: orbit, zoom and switch camera views.",
+              "Play, pause, scrub and slow down the donkey's 13 animations and the cat's idle and walk.",
+              "Pose any bone, show the skeleton or wireframe, and recolor or hide parts.",
+            ],
+          },
+        ];
+
+        let memAck = "";
+        const getAck = () => {
+          try { return localStorage.getItem(STORAGE_KEY) || memAck; } catch { return memAck; }
+        };
+        const overlay = document.getElementById("notesOverlay");
+        const ackBtn = document.getElementById("ackBtn");
+
+        function showNotes(all) {
+          const ack = getAck();
+          const unseen = RELEASE_NOTES.filter((r) => !ack || r.version > ack);
+          const entries = all || !unseen.length ? RELEASE_NOTES : unseen;
+          document.getElementById("notesList").innerHTML = entries
+            .map((r) => `<h3>${r.title} · ${r.version}</h3><ul>${r.items.map((i) => `<li>${i}</li>`).join("")}</ul>`)
+            .join("");
+          ackBtn.textContent = unseen.length ? "✓ Acknowledge" : "Close";
+          overlay.classList.remove("hidden");
+        }
+
+        ackBtn.addEventListener("click", () => {
+          memAck = CURRENT_VERSION;
+          try { localStorage.setItem(STORAGE_KEY, CURRENT_VERSION); } catch {}
+          overlay.classList.add("hidden");
+        });
+        document.getElementById("openNotesBtn").addEventListener("click", () => showNotes(true));
+        if (RELEASE_NOTES.some((r) => !getAck() || r.version > getAck())) showNotes(false);
+      })();
+    </script>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+      // To add a model: copy its .glb into ./models/ and add an entry here.
+      const CAT_CREDIT =
+        '"Cat Low Poly" by <a href="https://sketchfab.com/lilyjoyhanna" target="_blank" rel="noopener">lilyjoyhanna</a>, ' +
+        '<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> ' +
+        '(<a href="https://sketchfab.com/3d-models/cat-low-poly-88c519da2bdc485eac3f63e6e444a404" target="_blank" rel="noopener">source</a>)';
+
+      const MODELS = [
+        {
+          id: "donkey",
+          label: "Donkey",
+          file: "models/donkey.glb",
+          note: "Rigged and animated.",
+          credit: '"Donkey" by Quaternius, public domain (CC0) (<a href="https://poly.pizza/m/qmX6nhnvp7" target="_blank" rel="noopener">source</a>)',
+        },
+        {
+          id: "cat-rigged",
+          label: "Cat (rigged)",
+          file: "models/cat_low_poly_rigged.glb",
+          note: "Rigged, with idle and walk animations. The file sets no colors, so it loads white.",
+          credit: `${CAT_CREDIT}. Modified: a skeleton and animations were added.`,
+        },
+        {
+          id: "cat",
+          label: "Cat (original)",
+          file: "models/cat_low_poly.glb",
+          note: "Unrigged source model. Its material format is not supported by Three.js, so it is shown in plain white.",
+          credit: `${CAT_CREDIT}.`,
+          plainMaterials: true,
+        },
+      ];
+
+      const TARGET_SIZE = 4;
+      const $ = (id) => document.getElementById(id);
+      const stage = $("stage");
+      const statusEl = $("status");
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      stage.prepend(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1220);
+      const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x334155, 1.6));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+      sun.position.set(4, 7, 5);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
+      sun.shadow.bias = -0.0005;
+      sun.shadow.normalBias = 0.02;
+      scene.add(sun);
+
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.35 }));
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+      const grid = new THREE.GridHelper(20, 20, 0x38bdf8, 0x1e293b);
+      scene.add(grid);
+
+      const boneMarker = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07, 12, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15, depthTest: false })
+      );
+      boneMarker.renderOrder = 10;
+      boneMarker.visible = false;
+      scene.add(boneMarker);
+
+      const loader = new GLTFLoader();
+      let current = null;
+      let loadToken = 0;
+
+      function dispose(model) {
+        if (!model) return;
+        scene.remove(model.root, model.skeleton);
+        model.root.traverse((o) => {
+          o.geometry?.dispose();
+          if (o.material) [].concat(o.material).forEach((m) => m.dispose());
+          o.skeleton?.dispose();
+        });
+        model.skeleton.dispose();
+      }
+
+      async function loadModel(def) {
+        const token = ++loadToken;
+        statusEl.textContent = `Loading ${def.label}…`;
+        for (const b of $("modelButtons").children) b.classList.toggle("active", b.dataset.id === def.id);
+        let gltf;
+        try {
+          gltf = await loader.loadAsync(def.file);
+        } catch (err) {
+          console.error(err);
+          if (token === loadToken) {
+            statusEl.textContent = `Could not load ${def.file}. Open this page through a web server, not from a file.`;
+          }
+          return;
+        }
+        if (token !== loadToken) return;
+        dispose(current);
+        current = null;
+
+        const root = new THREE.Group();
+        root.add(gltf.scene);
+        const meshes = [];
+        const bones = [];
+        const materials = new Map();
+        gltf.scene.traverse((o) => {
+          if (o.isBone) bones.push(o);
+          if (!o.isMesh) return;
+          if (def.plainMaterials) {
+            o.material = new THREE.MeshStandardMaterial({ name: o.material.name, roughness: 0.7, side: THREE.DoubleSide });
+          }
+          o.castShadow = true;
+          o.frustumCulled = false;
+          meshes.push(o);
+          materials.set(o.material.uuid, o.material);
+        });
+
+        // Fit the longest side to TARGET_SIZE and stand the model on the ground.
+        root.updateMatrixWorld(true);
+        let box = new THREE.Box3().setFromObject(root, true);
+        const size = box.getSize(new THREE.Vector3());
+        const scale = TARGET_SIZE / Math.max(size.x, size.y, size.z);
+        const center = box.getCenter(new THREE.Vector3());
+        root.scale.setScalar(scale);
+        root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+        scene.add(root);
+
+        const skeleton = new THREE.SkeletonHelper(root);
+        skeleton.visible = $("skeletonCheck").checked;
+        scene.add(skeleton);
+
+        current = {
+          def,
+          root,
+          skeleton,
+          meshes,
+          bones,
+          size,
+          height: size.y * scale,
+          clips: gltf.animations,
+          mixer: new THREE.AnimationMixer(gltf.scene),
+          action: null,
+          playing: true,
+          rest: new Map(bones.map((b) => [b, b.quaternion.clone()])),
+          angles: new Map(),
+          materials: [...materials.values()].map((m) => ({ material: m, original: m.color.getHex() })),
+        };
+        for (const m of current.materials) m.material.wireframe = $("wireCheck").checked;
+
+        buildClipList();
+        buildBoneList();
+        buildParts();
+        buildStats(gltf);
+        $("modelNote").textContent = def.note;
+        $("credit").innerHTML = def.credit;
+        setView("three");
+        statusEl.textContent = "Drag to rotate · scroll to zoom · right-drag to pan";
+      }
+
+      /* Animation */
+
+      function buildClipList() {
+        const hasDupes = current.clips.some((c) => c.name.includes("|"));
+        $("dupeRow").classList.toggle("hidden", !hasDupes);
+        const shown = current.clips.filter((c) => $("dupeCheck").checked || !c.name.includes("|"));
+        const select = $("clipSelect");
+        select.replaceChildren(new Option(current.clips.length ? "Rest pose" : "No animations in this model", ""));
+        for (const clip of shown) select.add(new Option(`${clip.name} (${clip.duration.toFixed(2)}s)`, clip.name));
+        select.disabled = !current.clips.length;
+        const first = shown.find((c) => c.name === "Idle") ?? shown[0];
+        playClip(first?.name ?? "");
+      }
+
+      function playClip(name) {
+        current.mixer.stopAllAction();
+        current.action = null;
+        restorePose();
+        const clip = current.clips.find((c) => c.name === name);
+        if (clip) {
+          current.action = current.mixer.clipAction(clip);
+          current.action.play();
+          current.playing = true;
+        }
+        $("clipSelect").value = clip ? name : "";
+        $("clipControls").classList.toggle("hidden", !clip);
+        $("playBtn").textContent = "⏸ Pause";
+      }
+
+      function setPlaying(playing) {
+        current.playing = playing;
+        $("playBtn").textContent = playing ? "⏸ Pause" : "▶ Play";
+      }
+
+      /* Bones */
+
+      function buildBoneList() {
+        $("boneSection").classList.toggle("hidden", !current.bones.length);
+        const select = $("boneSelect");
+        select.replaceChildren(new Option("Choose a bone…", ""));
+        current.bones.forEach((bone, i) => select.add(new Option(bone.name, String(i))));
+        syncRotationSliders();
+      }
+
+      const selectedBone = () => current?.bones[$("boneSelect").value === "" ? -1 : Number($("boneSelect").value)];
+
+      function syncRotationSliders() {
+        const angles = current.angles.get(selectedBone()) ?? { x: 0, y: 0, z: 0 };
+        for (const input of document.querySelectorAll(".rot")) {
+          input.value = angles[input.dataset.axis];
+          input.nextElementSibling.textContent = `${angles[input.dataset.axis]}°`;
+          input.disabled = !selectedBone();
+        }
+      }
+
+      function applyAngles(bone) {
+        const a = current.angles.get(bone);
+        const rad = THREE.MathUtils.degToRad;
+        const offset = new THREE.Quaternion().setFromEuler(new THREE.Euler(rad(a.x), rad(a.y), rad(a.z)));
+        bone.quaternion.copy(current.rest.get(bone)).multiply(offset);
+      }
+
+      function restorePose() {
+        for (const [bone, q] of current.rest) bone.quaternion.copy(q);
+        for (const bone of current.angles.keys()) applyAngles(bone);
+      }
+
+      /* Parts */
+
+      function buildParts() {
+        const container = $("parts");
+        container.replaceChildren();
+        for (const { material } of current.materials) {
+          const meshes = current.meshes.filter((m) => m.material === material);
+          const row = document.createElement("div");
+          row.className = "part";
+
+          const color = document.createElement("input");
+          color.type = "color";
+          color.value = `#${material.color.getHexString()}`;
+          color.setAttribute("aria-label", `Color of ${material.name}`);
+          color.addEventListener("input", () => material.color.set(color.value));
+
+          const name = document.createElement("span");
+          const meshName = meshes.length === 1 && current.meshes.length === current.materials.length ? meshes[0].name : "";
+          name.textContent = meshName ? `${meshName} · ${material.name}` : material.name;
+          name.title = name.textContent;
+
+          const visible = document.createElement("input");
+          visible.type = "checkbox";
+          visible.checked = true;
+          visible.setAttribute("aria-label", `Show ${material.name}`);
+          visible.addEventListener("change", () => meshes.forEach((m) => (m.visible = visible.checked)));
+
+          row.append(color, name, visible);
+          container.append(row);
+        }
+      }
+
+      function buildStats(gltf) {
+        let tris = 0;
+        let verts = 0;
+        for (const mesh of current.meshes) {
+          const g = mesh.geometry;
+          verts += g.attributes.position.count;
+          tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+        }
+        const clipCount = current.clips.filter((c) => !c.name.includes("|")).length;
+        const rows = [
+          ["Triangles", tris.toLocaleString()],
+          ["Vertices", verts.toLocaleString()],
+          ["Bones", current.bones.length],
+          ["Animations", clipCount],
+          ["Materials", current.materials.length],
+          ["Size (W×H×L)", current.size.toArray().map((v) => v.toFixed(2)).join(" × ")],
+          ["File", current.def.file.split("/").pop()],
+        ];
+        $("stats").replaceChildren(
+          ...rows.flatMap(([k, v]) => {
+            const dt = document.createElement("dt");
+            const dd = document.createElement("dd");
+            dt.textContent = k;
+            dd.textContent = v;
+            return [dt, dd];
+          })
+        );
+      }
+
+      /* View */
+
+      function setView(name) {
+        const directions = { front: [0, 0.1, 1], side: [1, 0.1, 0], top: [0, 1, 0.001], three: [0.8, 0.45, 1] };
+        const target = new THREE.Vector3(0, (current?.height ?? 2) / 2, 0);
+        const vFov = THREE.MathUtils.degToRad(camera.fov);
+        const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+        const distance = (TARGET_SIZE * 0.6) / Math.tan(Math.min(vFov, hFov) / 2);
+        camera.position.set(...directions[name]).normalize().multiplyScalar(distance).add(target);
+        controls.target.copy(target);
+        controls.update();
+      }
+
+      /* Wiring */
+
+      for (const def of MODELS) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = def.label;
+        button.dataset.id = def.id;
+        button.addEventListener("click", () => {
+          history.replaceState(null, "", `?model=${def.id}`);
+          loadModel(def);
+        });
+        $("modelButtons").append(button);
+      }
+
+      $("clipSelect").addEventListener("change", (e) => playClip(e.target.value));
+      $("dupeCheck").addEventListener("change", () => current && buildClipList());
+      $("playBtn").addEventListener("click", () => setPlaying(!current.playing));
+      $("timeRange").addEventListener("input", (e) => {
+        if (!current?.action) return;
+        setPlaying(false);
+        current.action.time = Number(e.target.value) * current.action.getClip().duration;
+      });
+      $("speedRange").addEventListener("input", (e) => {
+        $("speedOut").textContent = `${Number(e.target.value).toFixed(2)}×`;
+      });
+      $("boneSelect").addEventListener("change", syncRotationSliders);
+      for (const input of document.querySelectorAll(".rot")) {
+        input.addEventListener("input", () => {
+          const bone = selectedBone();
+          if (!bone) return;
+          if (current.action) playClip("");
+          const angles = current.angles.get(bone) ?? { x: 0, y: 0, z: 0 };
+          angles[input.dataset.axis] = Number(input.value);
+          current.angles.set(bone, angles);
+          input.nextElementSibling.textContent = `${input.value}°`;
+          applyAngles(bone);
+        });
+      }
+      $("resetPoseBtn").addEventListener("click", () => {
+        if (!current) return;
+        current.angles.clear();
+        playClip("");
+        syncRotationSliders();
+      });
+      $("skeletonCheck").addEventListener("change", (e) => current && (current.skeleton.visible = e.target.checked));
+      $("wireCheck").addEventListener("change", (e) => {
+        current?.materials.forEach((m) => (m.material.wireframe = e.target.checked));
+      });
+      $("gridCheck").addEventListener("change", (e) => (grid.visible = e.target.checked));
+      $("spinCheck").addEventListener("change", (e) => (controls.autoRotate = e.target.checked));
+      $("resetColorsBtn").addEventListener("click", () => {
+        current?.materials.forEach((m) => m.material.color.setHex(m.original));
+        if (current) buildParts();
+        current?.meshes.forEach((m) => (m.visible = true));
+      });
+      for (const button of document.querySelectorAll("[data-view]")) {
+        button.addEventListener("click", () => setView(button.dataset.view));
+      }
+
+      new ResizeObserver(() => {
+        const { clientWidth: w, clientHeight: h } = stage;
+        if (!w || !h) return;
+        renderer.setSize(w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }).observe(stage);
+
+      const timer = new THREE.Timer();
+      timer.connect(document);
+      renderer.setAnimationLoop((timestamp) => {
+        timer.update(timestamp);
+        const dt = Math.min(timer.getDelta(), 0.1);
+        if (current?.action) {
+          // A zero step still applies a scrubbed time while paused.
+          current.mixer.update(current.playing ? dt * Number($("speedRange").value) : 0);
+          const duration = current.action.getClip().duration;
+          const time = current.action.time;
+          if (current.playing) $("timeRange").value = time / duration;
+          $("timeOut").textContent = `${time.toFixed(2)}s`;
+        }
+        const bone = selectedBone();
+        boneMarker.visible = Boolean(bone);
+        if (bone) bone.getWorldPosition(boneMarker.position);
+        controls.update();
+        renderer.render(scene, camera);
+      });
+
+      const requested = new URLSearchParams(location.search).get("model");
+      loadModel(MODELS.find((m) => m.id === requested) ?? MODELS[0]);
+    </script>
+  </body>
+</html>

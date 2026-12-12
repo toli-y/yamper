@@ -366,7 +366,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-11 08:44</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 13:10</div>
     <main>
       <header>
         <div class="eyebrow">Three.js Arcade</div>
@@ -376,7 +376,7 @@
         </p>
         <div class="header-meta">
           <p class="byline">Made by <strong>Rama Yevtushenko</strong></p>
-          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-11 08:44</button>
+          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-12 13:10</button>
           <a class="rn-chip" href="gameplay_ideas.html" style="text-decoration:none">💡 Warrior Clans: 10 Gameplay Ideas</a>
           <a class="rn-chip" href="warrior-clans-tests/index.html" style="text-decoration:none">🧪 Warrior Clans: Headless Tests</a>
         </div>
@@ -428,6 +428,13 @@
           </div>
           <a class="play-link" href="warrior-clans-tests/index.html">Run Suite <span aria-hidden="true">→</span></a>
         </article>
+        <article class="card">
+          <div>
+            <h2>Model Explorer</h2>
+            <p>Inspect the donkey and cat 3D models: play animations, pose bones, view the skeleton and wireframe, and recolor parts.</p>
+          </div>
+          <a class="play-link" href="model-explorer/index.html">Explore <span aria-hidden="true">→</span></a>
+        </article>
       </section>
     </main>
 
@@ -435,7 +442,7 @@
       <div class="rn-modal">
         <div class="rn-header">
           <h2 id="rnTitle">📋 Release Notes</h2>
-          <span class="rn-ver-pill" id="rnCurrentVer">2026-12-11 08:44</span>
+          <span class="rn-ver-pill" id="rnCurrentVer">2026-12-12 13:10</span>
         </div>
         <p class="rn-sub" id="rnSub"></p>
         <div class="rn-list" id="rnList"></div>
@@ -448,9 +455,16 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-11 08:44";
+        const CURRENT_VERSION = "2026-12-12 13:10";
         const STORAGE_KEY = "yamper:hub:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 13:10",
+            title: "Model Explorer · New Project",
+            items: [
+              "Added Model Explorer to inspect the donkey and cat 3D models: animations, bone posing, skeleton and wireframe views, and part colors.",
+            ],
+          },
           {
             version: "2026-12-11 08:44",
             title: "Warrior Clans · Realistic Species-Accurate Prey in Cat's Jaws",
