@@ -203,7 +203,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 19:25</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 19:46</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -336,9 +336,17 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 19:25";
+        const CURRENT_VERSION = "2026-12-12 19:46";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 19:46",
+            title: "Monsters and blocky packs",
+            items: [
+              "On a computer with the packs linked, 50 monsters, 22 blocky animals, people and enemies, and 85 blocks, plants and tools join the model list. They are not on the public site.",
+              "Props have no animations. You can still move them around.",
+            ],
+          },
           {
             version: "2026-12-12 19:25",
             title: "Instructions",
@@ -793,6 +801,137 @@
         packAnimal("Wolf", "Wolf", 3.2, false),
       ];
 
+      /* Two more linked packs: "monsters" (Quaternius, CC0) and "blocky" (a voxel set whose folder has no license file).
+         New-Item -ItemType Junction -Path public\\model-explorer\\local-models\\<monsters|blocky> -Target "<pack folder>" */
+      const PACK_FILES = {
+        blockyAnimals: "Cat Chick Chicken Dog Horse Pig Raccoon Sheep Wolf",
+        blockyPeople: "Character_Female_1 Character_Female_2 Character_Male_1 Character_Male_2",
+        blockyEnemies: "Demon Giant Goblin Hedgehog Skeleton Skeleton_Armor Wizard Yeti Zombie",
+        big: "Alien Birb BlueDemon Bunny Cactoro Demon Dino Fish Frog Monkroose MushroomKing Ninja Orc Orc_Skull Tribal Yeti",
+        blob: "Alien Birb Cactoro Cat Chicken Dog Fish GreenBlob GreenSpikyBlob Mushnub Mushnub_Evolved Ninja Orc Pigeon PinkBlob Wizard Yeti",
+        flying: "Alpaking Alpaking_Evolved Armabee Armabee_Evolved Demon Dragon Dragon_Evolved Ghost Ghost_Skull Glub Glub_Evolved Goleling Goleling_Evolved Hywirl Pigeon Squidle Tribal",
+        blocks: "Block_Blank Block_Brick Block_Cheese Block_Coal Block_Crate Block_Crystal Block_Diamond Block_Dirt Block_Grass Block_GreyBricks Block_Ice Block_Metal Block_Snow Block_Stone Block_WoodPlanks",
+        pixel: "Block_Blank Block_Square Bricks_Dark Bricks_Grey Bricks_Red Bricks_Yellow Coal Diamond Dirt Exclamation Grass Ice Leaves QuestionMark Snow Stone Wood WoodPlanks",
+        scenery: "Bamboo Bamboo_Mid Bamboo_Small Bush Button Cart Chest_Closed Chest_Open Crystal_Big Crystal_Small DeadTree_1 DeadTree_2 DeadTree_3 Door_Closed Fence_Center Fence_Corner Fence_End Fence_T Flowers_1 Flowers_2 Grass_Big Grass_Small Key Lever_Left Lever_Right Mushroom Plant_2 Plant_3 Rail_Corner Rail_Incline Rail_Straight Rock1 Rock2 Tree_1 Tree_2 Tree_3",
+        tools: "Axe_Diamond Axe_Gold Axe_Stone Axe_Wood Pickaxe_Diamond Pickaxe_Gold Pickaxe_Stone Pickaxe_Wood Shovel_Diamond Shovel_Gold Shovel_Stone Shovel_Wood Sword_Diamond Sword_Gold Sword_Stone Sword_Wood",
+      };
+
+      const act = (slot, label, clip, extra) => ({ slot, label, clips: [clip], ...extra });
+      const die = act("alt4", "Die", "Death", { stay: true });
+      const gestures = [act("alt1", "Wave", "Wave"), act("alt2", "Yes", "Yes"), act("alt3", "No", "No")];
+      const gait = (clip, speed) => ({ clip, speed, rate: 1 });
+      const biped = (walk, run, actions) => ({
+        idle: "Idle", walk: gait("Walk", walk), run: gait("Run", run), jump: { still: "Jump", moving: "Jump", height: 1.4 }, actions,
+      });
+
+      // How each kind of model moves, and which of its clips the buttons play.
+      const KINDS = {
+        blockyAnimals: {
+          dir: "blocky/Animals/glTF", group: "Blocky animals", size: 2.6, icon: "🐾",
+          play: () => ({
+            idle: "Idle", walk: gait("Walk", 2.4), run: gait("Run", 6.5), jump: { still: "Jump_Start", moving: "Jump_Start", height: 1.4 },
+            actions: [act("attack", "Headbutt", "Headbutt"), { slot: "eat", label: "Eat", loop: "Idle_Eating" }, die],
+          }),
+        },
+        // Chicks and chickens have one gait and a peck.
+        blockyBirds: {
+          dir: "blocky/Animals/glTF", group: "Blocky animals", size: 1.8, icon: "🐤",
+          play: () => ({
+            idle: "Idle", walk: { clip: "Run", speed: 2, rate: 0.7 }, run: gait("Run", 5), jump: { height: 1.2 },
+            actions: [act("attack", "Attack", "Attack"), { slot: "eat", label: "Peck", loop: "Idle_Peck" }, die],
+          }),
+        },
+        blockyPeople: {
+          dir: "blocky/Characters/glTF", group: "Blocky people", size: 3, icon: "🧍",
+          play: () => biped(2.6, 7, [
+            act("attack", "Punch", "Punch"), act("attack2", "Swing", "Idle_Attack"), act("eat", "Get hit", "HitReact"),
+            act("rest", "Duck", "Duck"), ...gestures, die,
+          ]),
+        },
+        blockyEnemies: {
+          dir: "blocky/Enemies/glTF", group: "Blocky enemies", size: 3, icon: "👾",
+          play: () => biped(2.4, 6, [act("attack", "Attack", "Attack"), act("eat", "Get hit", "HitRecieve"), die]),
+        },
+        // No walking clips: it slides along.
+        blockySliders: {
+          dir: "blocky/Enemies/glTF", group: "Blocky enemies", size: 2, icon: "🦔",
+          play: () => ({
+            idle: "Idle", walk: gait("Idle", 2), run: gait("Idle", 4.5), jump: { height: 1 },
+            actions: [act("attack", "Attack", "Attack"), die],
+          }),
+        },
+        big: {
+          dir: "monsters/Big/glTF", group: "Big monsters", size: 3.6, icon: "👹",
+          play: () => biped(2.4, 6.5, [
+            act("attack", "Punch", "Punch"), act("attack2", "Weapon", "Weapon"), act("eat", "Get hit", "HitReact"),
+            act("rest", "Duck", "Duck"), ...gestures, die,
+          ]),
+        },
+        blob: {
+          dir: "monsters/Blob/glTF", group: "Blob monsters", size: 2.2, icon: "🟢",
+          play: () => ({
+            idle: "Idle", walk: gait("Walk", 2.2), run: { clip: "Walk", speed: 5, rate: 1.8 }, jump: { still: "Jump", moving: "Jump", height: 1.2 },
+            actions: [
+              act("attack", "Bite", "Bite_Front"), act("eat", "Get hit", "HitRecieve"), { slot: "rest", label: "Dance", loop: "Dance" },
+              act("alt1", "Yes", "Yes"), act("alt2", "No", "No"), die,
+            ],
+          }),
+        },
+        flying: {
+          dir: "monsters/Flying/glTF", group: "Flying monsters", size: 3, icon: "🐉",
+          play: () => ({
+            float: 0.8, idle: "Flying_Idle", walk: gait("Flying_Idle", 3.5), run: gait("Fast_Flying", 9), jump: { height: 1.6 },
+            actions: [
+              act("attack", "Punch", "Punch"), act("attack2", "Headbutt", "Headbutt"), act("eat", "Get hit", "HitReact"),
+              act("alt1", "Yes", "Yes"), act("alt2", "No", "No"), die,
+            ],
+          }),
+        },
+        // This one only ships a hovering clip.
+        hoverers: {
+          dir: "monsters/Flying/glTF", group: "Flying monsters", size: 3, icon: "😈",
+          play: () => ({
+            float: 0.8, idle: "Flying_Idle", walk: gait("Flying_Idle", 3.5), run: gait("Flying_Idle", 7), jump: { height: 1.6 }, actions: [],
+          }),
+        },
+        blocks: { dir: "blocky/Blocks/glTF", group: "Props: blocks", size: 1.6, icon: "🧱" },
+        pixel: { dir: "blocky/Pixel Blocks/glTF", group: "Props: pixel blocks", size: 1.6, icon: "🟫" },
+        scenery: { dir: "blocky/Environment/glTF", group: "Props: scenery", size: 3, icon: "🌳" },
+        tools: { dir: "blocky/Tools/glTF", group: "Props: tools", size: 1.8, icon: "⛏️" },
+      };
+      // Models that differ from the rest of their folder.
+      const KIND_OVERRIDES = { "blockyAnimals/Chick": "blockyBirds", "blockyAnimals/Chicken": "blockyBirds", "blockyEnemies/Hedgehog": "blockySliders", "flying/Demon": "hoverers" };
+
+      function folderModel(folder, file) {
+        const kind = KINDS[KIND_OVERRIDES[`${folder}/${file}`] ?? folder];
+        const prop = !kind.play;
+        const monsters = kind.dir.startsWith("monsters");
+        return {
+          id: `${folder}-${file}`.toLowerCase().replaceAll("_", "-"),
+          label: file.replace(/^Character_/, "").replace(/([a-z])([A-Z])/g, "$1 $2").replaceAll("_", " "),
+          group: kind.group,
+          icon: kind.icon,
+          size: kind.size,
+          file: `local-models/${kind.dir}/${file}.gltf`,
+          note: prop ? "A static prop from the local blocky pack." : `From the local ${monsters ? "monsters" : "blocky"} pack.`,
+          credit: monsters
+            ? 'By <a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a>, public domain (CC0).'
+            : "From a local voxel pack that has no license file.",
+          play: {
+            smooth: true,
+            ...(kind.play?.() ?? { walk: { speed: 3 }, run: { speed: 7 }, jump: { height: 1.2 }, actions: [] }),
+          },
+        };
+      }
+      const folderModels = (folders) => folders.flatMap((folder) => PACK_FILES[folder].split(" ").map((file) => folderModel(folder, file)));
+
+      // Each pack appears only where its folder is linked, which one of its files shows.
+      const PACKS = [
+        PACK_MODELS,
+        folderModels(["blockyAnimals", "blockyPeople", "blockyEnemies", "blocks", "pixel", "scenery", "tools"]),
+        folderModels(["big", "blob", "flying"]),
+      ];
+
       // How the model picker groups and labels each model, in the order it lists them.
       const GROUPS = [
         ["Cats", { "cat-animated": "🐈", sphynx: "🐈", tuxedo: "🐈‍⬛", "cat-rigged": "🐱" }],
@@ -806,8 +945,13 @@
         ],
         ["Other", { eternal: "✨" }],
       ];
-      const groupOf = (def) => GROUPS.find(([, icons]) => def.id in icons) ?? GROUPS.at(-1);
-      const iconOf = (def) => groupOf(def)[1][def.id] ?? "◆";
+      // Models from a folder name their own group; the rest are looked up above.
+      const groupOf = (def) => def.group ?? (GROUPS.find(([, icons]) => def.id in icons) ?? GROUPS.at(-1))[0];
+      const iconOf = (def) => def.icon ?? GROUPS.find(([, icons]) => def.id in icons)?.[1][def.id] ?? "◆";
+      const GROUP_ORDER = [
+        "Cats", "Dogs and wild", "Hoofed", "Other", "Blocky animals", "Blocky people", "Blocky enemies",
+        "Big monsters", "Blob monsters", "Flying monsters", "Props: blocks", "Props: pixel blocks", "Props: scenery", "Props: tools",
+      ];
 
       /* =====================================================================
          WORLD — copied from Warrior Clans (../warrior-clans/index.html):
@@ -4149,7 +4293,7 @@
             const name = wading ? play.swim : moving ? gait.clip : play.idle;
             let rate = !wading && moving ? gait.rate ?? 1 : 1;
             if (play.smooth && !wading && moving) rate *= THREE.MathUtils.clamp(speed / gait.speed, 0.6, 1.35);
-            if (name !== current.name || (current.action && current.action.timeScale !== rate)) animate(name, { rate });
+            if (name && (name !== current.name || (current.action && current.action.timeScale !== rate))) animate(name, { rate });
           }
         } else if (!move.def.momentum) current.speed = 0;
 
@@ -4694,7 +4838,8 @@
       // The list order is also the order that previous and next step through.
       const listed = () => {
         const order = GROUPS.flatMap(([, icons]) => Object.keys(icons));
-        const rank = (def) => (order.indexOf(def.id) + 1 || order.length + 1);
+        // Sorting is stable, so models from a folder keep their alphabetical order.
+        const rank = (def) => GROUP_ORDER.indexOf(groupOf(def)) * 1000 + (order.indexOf(def.id) + 1);
         return [...available].sort((a, b) => rank(a) - rank(b));
       };
 
@@ -4724,9 +4869,9 @@
 
       function renderPicker() {
         const query = $("pickerSearch").value.trim().toLowerCase();
-        const groups = new Map(GROUPS.map(([name]) => [name, []]));
+        const groups = new Map(GROUP_ORDER.map((name) => [name, []]));
         for (const def of listed()) {
-          const group = groupOf(def)[0];
+          const group = groupOf(def);
           if (`${def.label} ${group}`.toLowerCase().includes(query)) groups.get(group).push(def);
         }
         const nodes = [];
@@ -4959,20 +5104,24 @@
 
       const requested = new URLSearchParams(location.search).get("model");
       const wanted = MODELS.find((m) => m.id === requested);
-      if (wanted || !PACK_MODELS.some((m) => m.id === requested)) loadModel(wanted ?? MODELS[0]);
+      const inPacks = PACKS.flat().some((m) => m.id === requested);
+      if (wanted || !inPacks) loadModel(wanted ?? MODELS[0]);
 
-      // Offer the pack only where its folder is linked.
-      fetch(PACK_MODELS[0].file, { method: "HEAD" })
-        .then((r) => r.ok)
-        .catch(() => false)
-        .then((linked) => {
-          const pick = PACK_MODELS.find((m) => m.id === requested);
-          if (linked) {
-            available = [...MODELS, ...PACK_MODELS];
-            if (pickerOpen()) renderPicker();
-          }
-          if (pick) loadModel(linked ? pick : MODELS[0]);
-        });
+      // Offer each pack only where its folder is linked.
+      const linked = PACKS.map((pack) =>
+        fetch(pack[0].file, { method: "HEAD" })
+          .then((r) => r.ok)
+          .catch(() => false)
+          .then((ok) => {
+            if (!ok) return;
+            available = [...available, ...pack];
+            const pick = pack.find((m) => m.id === requested);
+            if (pick) loadModel(pick);
+            else if (pickerOpen()) renderPicker();
+          })
+      );
+      // A requested pack model whose folder is missing falls back to the first model.
+      if (inPacks && !wanted) Promise.all(linked).then(() => available.some((m) => m.id === requested) || loadModel(MODELS[0]));
     </script>
   </body>
 </html>
