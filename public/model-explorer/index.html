@@ -77,11 +77,36 @@
       .part input[type="color"] { width: 2rem; height: 1.5rem; padding: 0; border: 0; background: none; cursor: pointer; }
       .part span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       #hud {
-        position: absolute; top: 0.8rem; left: 3.6rem;
+        position: absolute; top: 3.3rem; left: 0.75rem;
         padding: 0.3rem 0.7rem; border-radius: 999px;
         background: var(--surface); border: 1px solid var(--border);
         font-size: 0.8rem; pointer-events: none;
       }
+      #switcher { position: absolute; top: 0.6rem; left: 3.6rem; z-index: 2; display: flex; gap: 0.25rem; font-size: 0.9rem; }
+      #switcher > button { background: var(--surface); min-height: 2.25rem; }
+      #prevModelBtn, #nextModelBtn { width: 2.25rem; font-size: 1.1rem; line-height: 1; }
+      #pickerBtn { display: flex; align-items: center; gap: 0.5rem; width: 12.5rem; }
+      #pickerName { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #picker {
+        position: absolute; top: calc(100% + 0.35rem); left: 0;
+        display: flex; flex-direction: column;
+        width: min(27rem, calc(100vw - 4.5rem));
+        max-height: var(--picker-height, 70vh);
+        padding: 0.6rem;
+        background: #0f172a;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 0.8rem;
+        box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.5);
+      }
+      #pickerSearch {
+        font: inherit; color: var(--text); background: rgba(30, 41, 59, 0.85);
+        border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.45rem 0.6rem;
+      }
+      #pickerSearch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      #pickerList { overflow-y: auto; min-height: 0; padding: 2px; }
+      #pickerList h2 { margin: 0.7rem 0 0.35rem; }
+      .model-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.3rem; }
+      .model-grid button { display: flex; align-items: center; gap: 0.45rem; min-height: 2.4rem; text-align: left; font-size: 0.82rem; }
       #actionBar {
         position: absolute; right: 0.75rem; bottom: 2.6rem; left: 8.5rem;
         display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem;
@@ -152,17 +177,17 @@
         #actionBar { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; }
         #actionBar button { white-space: nowrap; }
         kbd { display: none; }
+        #pickerBtn { width: 10.5rem; }
         aside { order: 2; border-right: 0; border-top: 1px solid var(--border); }
       }
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 19:20</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 19:22</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
         <h1>Model Explorer</h1>
-        <div class="row" id="modelButtons"></div>
         <p class="note" id="modelNote"></p>
 
         <details class="panel" id="controlsPanel" open>
@@ -242,6 +267,18 @@
       </aside>
       <main id="stage">
         <button type="button" id="sidebarBtn" aria-expanded="true" aria-label="Hide sidebar">☰</button>
+        <div id="switcher">
+          <button type="button" id="prevModelBtn" aria-label="Previous model" title="Previous model ( [ )">‹</button>
+          <button type="button" id="pickerBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="picker" title="Choose a model (M)">
+            <span id="pickerIcon" aria-hidden="true">…</span><span id="pickerName">Loading</span><span aria-hidden="true">▾</span>
+          </button>
+          <button type="button" id="nextModelBtn" aria-label="Next model" title="Next model ( ] )">›</button>
+          <div id="picker" class="hidden" role="dialog" aria-label="Choose a model">
+            <input type="search" id="pickerSearch" placeholder="Search models…" aria-label="Search models" autocomplete="off" />
+            <div id="pickerList"></div>
+            <p class="note" id="pickerNote"></p>
+          </div>
+        </div>
         <div id="hud" aria-live="polite">…</div>
         <div id="stick" aria-hidden="true"><div id="knob"></div></div>
         <div id="actionBar" role="toolbar" aria-label="Actions"></div>
@@ -259,9 +296,24 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 19:20";
+        const CURRENT_VERSION = "2026-12-12 19:22";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 19:22",
+            title: "Easier model picking",
+            items: [
+              "Switch models from the bar at the top of the view: ‹ and › step through them, and the name opens a searchable list grouped by kind. It works with the sidebar hidden.",
+              "Keys: [ and ] for the previous and next model, M to open the list.",
+            ],
+          },
+          {
+            version: "2026-12-12 19:21",
+            title: "Local animal pack",
+            items: [
+              "Twelve more animals by Quaternius (horses, cattle, deer, dogs, fox, wolf and alpaca) appear on a computer that has the animal pack linked. They are not on the public site yet.",
+            ],
+          },
           {
             version: "2026-12-12 19:20",
             title: "Flying kick",
@@ -621,6 +673,79 @@
           credit: `${CAT_CREDIT}. Modified: a skeleton and animations were added.`,
         },
       ];
+
+      /* Local animal pack: Quaternius "Ultimate Animated Animals" (CC0), linked rather than copied.
+         The folder is a Windows junction that git ignores, so these models only show where it exists:
+         New-Item -ItemType Junction -Path public\\model-explorer\\local-models\\animal-pack -Target "<pack>\\glTF" */
+      const PACK_DIR = "local-models/animal-pack";
+
+      // The hoofed animals share one set of clip names and the dogs another.
+      // Gait speeds are the donkey's, scaled to each animal's size.
+      function packAnimal(file, label, size, hoofed) {
+        const stride = size / 3.6;
+        const jumpStill = hoofed ? "Jump_toIdle" : "Jump_ToIdle";
+        return {
+          id: `pack-${file.toLowerCase().replace("_", "-")}`,
+          label,
+          size,
+          file: `${PACK_DIR}/${file}.gltf`,
+          note: "From the local animal pack.",
+          credit:
+            'By <a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a>, public domain (CC0).',
+          play: {
+            smooth: true,
+            idle: "Idle",
+            walk: { clip: "Walk", speed: 2.6 * stride, rate: 1.7 },
+            run: { clip: "Gallop", speed: 9 * stride, rate: 1.5 },
+            jump: { still: jumpStill, moving: "Gallop_Jump" },
+            actions: [
+              ...(hoofed
+                ? [
+                    { slot: "attack", label: "Headbutt", clips: ["Attack_Headbutt"] },
+                    { slot: "attack2", label: "Kick", clips: ["Attack_Kick"] },
+                  ]
+                : [{ slot: "attack", label: "Attack", clips: ["Attack"] }]),
+              { slot: "eat", label: "Eat", loop: "Eating" },
+              { slot: "rest", label: "Head low", loop: hoofed ? "Idle_Headlow" : "Idle_2_HeadLow" },
+              { slot: "alt1", label: "Look around", clips: ["Idle_2"] },
+              { slot: "alt2", label: "Hit 1", clips: ["Idle_HitReact1"] },
+              { slot: "alt3", label: "Hit 2", clips: ["Idle_HitReact2"] },
+              { slot: "alt4", label: "Die", clips: ["Death"], stay: true },
+            ],
+          },
+        };
+      }
+
+      const PACK_MODELS = [
+        packAnimal("Horse", "Horse", 4.2, true),
+        packAnimal("Horse_White", "White horse", 4.2, true),
+        packAnimal("Donkey", "Donkey (pack)", 3.6, true),
+        packAnimal("Cow", "Cow", 4.2, true),
+        packAnimal("Bull", "Bull", 4.4, true),
+        packAnimal("Alpaca", "Alpaca", 3.4, true),
+        packAnimal("Deer", "Deer", 3.6, true),
+        packAnimal("Stag", "Stag", 4.4, true),
+        packAnimal("Husky", "Husky", 2.6, false),
+        packAnimal("ShibaInu", "Shiba Inu", 2.2, false),
+        packAnimal("Fox", "Fox", 2.4, false),
+        packAnimal("Wolf", "Wolf", 3.2, false),
+      ];
+
+      // How the model picker groups and labels each model, in the order it lists them.
+      const GROUPS = [
+        ["Cats", { "cat-animated": "🐈", sphynx: "🐈", tuxedo: "🐈‍⬛", "cat-rigged": "🐱" }],
+        ["Dogs and wild", { "dog-warrior": "🥋", "pack-husky": "🐕", "pack-shibainu": "🐕", "pack-fox": "🦊", "pack-wolf": "🐺" }],
+        [
+          "Hoofed",
+          {
+            donkey: "🐴", "pack-donkey": "🐴", "pack-horse": "🐎", "pack-horse-white": "🐎", "pack-cow": "🐄",
+            "pack-bull": "🐂", "pack-alpaca": "🦙", "pack-deer": "🦌", "pack-stag": "🦌",
+          },
+        ],
+        ["Other", { eternal: "✨" }],
+      ];
+      const groupOf = (def) => GROUPS.find(([, icons]) => def.id in icons) ?? GROUPS.at(-1);
+      const iconOf = (def) => groupOf(def)[1][def.id] ?? "◆";
 
       /* =====================================================================
          WORLD — copied from Warrior Clans (../warrior-clans/index.html):
@@ -3403,7 +3528,7 @@
       async function loadModel(def) {
         const token = ++loadToken;
         statusEl.textContent = `Loading ${def.label}…`;
-        for (const b of $("modelButtons").children) b.classList.toggle("active", b.dataset.id === def.id);
+        showSelected(def);
         let gltf;
         try {
           gltf = await loader.loadAsync(def.file);
@@ -4109,7 +4234,7 @@
 
       addEventListener("keydown", (e) => {
         // Leave browser shortcuts alone.
-        if (e.ctrlKey || e.metaKey || e.altKey || notesOpen()) return;
+        if (e.ctrlKey || e.metaKey || e.altKey || notesOpen() || pickerOpen()) return;
         // Dropdowns and sliders keep their own keyboard behaviour while focused.
         if (e.target.matches?.('select, input[type="range"], input[type="color"]')) return;
         const slot = slotFor(e.code);
@@ -4159,7 +4284,7 @@
       addEventListener(
         "pointerdown",
         (e) => {
-          if (e.target !== renderer.domElement || e.pointerType === "touch" || notesOpen()) return;
+          if (e.target !== renderer.domElement || e.pointerType === "touch" || notesOpen() || pickerOpen()) return;
           // The camera controls rotate on a modified "pan" drag, so Shift (run) can stay held.
           const drag = e.shiftKey ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
           controls.mouseButtons.LEFT = controls.mouseButtons.RIGHT = drag;
@@ -4409,17 +4534,129 @@
 
       /* Wiring */
 
-      for (const def of MODELS) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = def.label;
-        button.dataset.id = def.id;
-        button.addEventListener("click", () => {
-          history.replaceState(null, "", `?model=${def.id}`);
-          loadModel(def);
-        });
-        $("modelButtons").append(button);
+      /* Model picker */
+
+      let available = MODELS; // grows if the local animal pack is linked
+      let selected = null;
+      const pickerOpen = () => !$("picker").classList.contains("hidden");
+      // The list order is also the order that previous and next step through.
+      const listed = () => {
+        const order = GROUPS.flatMap(([, icons]) => Object.keys(icons));
+        const rank = (def) => (order.indexOf(def.id) + 1 || order.length + 1);
+        return [...available].sort((a, b) => rank(a) - rank(b));
+      };
+
+      function showSelected(def) {
+        selected = def;
+        $("pickerIcon").textContent = iconOf(def);
+        $("pickerName").textContent = def.label;
+        for (const b of $("pickerList").querySelectorAll("button[data-id]")) markCurrent(b);
       }
+
+      function markCurrent(button) {
+        const on = button.dataset.id === selected?.id;
+        button.classList.toggle("active", on);
+        button.setAttribute("aria-current", on);
+      }
+
+      function choose(def) {
+        history.replaceState(null, "", `?model=${def.id}`);
+        loadModel(def);
+      }
+
+      function stepModel(by) {
+        const list = listed();
+        const at = list.findIndex((m) => m.id === selected?.id);
+        choose(list[(at + by + list.length) % list.length]);
+      }
+
+      function renderPicker() {
+        const query = $("pickerSearch").value.trim().toLowerCase();
+        const groups = new Map(GROUPS.map(([name]) => [name, []]));
+        for (const def of listed()) {
+          const group = groupOf(def)[0];
+          if (`${def.label} ${group}`.toLowerCase().includes(query)) groups.get(group).push(def);
+        }
+        const nodes = [];
+        for (const [name, defs] of groups) {
+          if (!defs.length) continue;
+          const heading = document.createElement("h2");
+          heading.textContent = name;
+          const grid = document.createElement("div");
+          grid.className = "model-grid";
+          for (const def of defs) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.id = def.id;
+            const icon = document.createElement("span");
+            icon.setAttribute("aria-hidden", "true");
+            icon.textContent = iconOf(def);
+            button.append(icon, document.createTextNode(def.label));
+            markCurrent(button);
+            button.addEventListener("click", () => {
+              closePicker();
+              if (def.id !== selected?.id) choose(def);
+            });
+            grid.append(button);
+          }
+          nodes.push(heading, grid);
+        }
+        $("pickerList").replaceChildren(...nodes);
+        $("pickerNote").textContent = nodes.length ? "" : "No model matches.";
+      }
+
+      function openPicker() {
+        keys.clear();
+        $("pickerSearch").value = "";
+        renderPicker();
+        // Fit inside the 3D view, which is short on phones.
+        $("picker").style.setProperty("--picker-height", `${stage.clientHeight - 64}px`);
+        $("picker").classList.remove("hidden");
+        $("pickerBtn").setAttribute("aria-expanded", "true");
+        const current = $("pickerList").querySelector(".active");
+        current?.scrollIntoView({ block: "nearest" });
+        // Typing searches straight away with a keyboard; on touch screens the keyboard would cover the list.
+        if (matchMedia("(pointer: fine)").matches) $("pickerSearch").focus();
+      }
+
+      function closePicker() {
+        $("picker").classList.add("hidden");
+        $("pickerBtn").setAttribute("aria-expanded", "false");
+        document.activeElement?.blur?.();
+      }
+
+      $("pickerBtn").addEventListener("click", () => (pickerOpen() ? closePicker() : openPicker()));
+      for (const [id, by] of [["prevModelBtn", -1], ["nextModelBtn", 1]]) {
+        $(id).addEventListener("click", (e) => {
+          stepModel(by);
+          e.currentTarget.blur();
+        });
+      }
+      $("pickerSearch").addEventListener("input", renderPicker);
+      $("picker").addEventListener("keydown", (e) => {
+        const items = [...$("pickerList").querySelectorAll("button")];
+        const at = items.indexOf(document.activeElement);
+        const typing = e.target === $("pickerSearch");
+        if (e.key === "Escape") closePicker();
+        else if (e.key === "Enter" && typing) items[0]?.click();
+        else if (e.key === "ArrowDown" || (e.key === "ArrowRight" && !typing)) items[Math.min(at + 1, items.length - 1)]?.focus();
+        else if (e.key === "ArrowUp" || (e.key === "ArrowLeft" && !typing)) {
+          if (at > 0) items[at - 1].focus();
+          else $("pickerSearch").focus();
+        } else return;
+        e.preventDefault();
+      });
+      // A press outside the list closes it. Registered after the game's handler, which ignores that press.
+      addEventListener("pointerdown", (e) => pickerOpen() && !$("switcher").contains(e.target) && closePicker(), true);
+      // Keys bound to an action keep that action.
+      addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey || notesOpen() || pickerOpen() || slotFor(e.code)) return;
+        if (e.code === "BracketLeft") stepModel(-1);
+        else if (e.code === "BracketRight") stepModel(1);
+        else if (e.code === "KeyM") openPicker();
+        else return;
+        e.preventDefault();
+      });
 
       $("clipSelect").addEventListener("change", (e) => {
         preview(e.target.value);
@@ -4568,7 +4805,21 @@
       }
 
       const requested = new URLSearchParams(location.search).get("model");
-      loadModel(MODELS.find((m) => m.id === requested) ?? MODELS[0]);
+      const wanted = MODELS.find((m) => m.id === requested);
+      if (wanted || !PACK_MODELS.some((m) => m.id === requested)) loadModel(wanted ?? MODELS[0]);
+
+      // Offer the pack only where its folder is linked.
+      fetch(PACK_MODELS[0].file, { method: "HEAD" })
+        .then((r) => r.ok)
+        .catch(() => false)
+        .then((linked) => {
+          const pick = PACK_MODELS.find((m) => m.id === requested);
+          if (linked) {
+            available = [...MODELS, ...PACK_MODELS];
+            if (pickerOpen()) renderPicker();
+          }
+          if (pick) loadModel(linked ? pick : MODELS[0]);
+        });
     </script>
   </body>
 </html>
