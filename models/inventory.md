@@ -15,8 +15,8 @@ Last updated: 2026-12-12
 | [the_eternal_-_stylized_animated_model.glb](the_eternal_-_stylized_animated_model.glb) | Figure | 8,696 KB | 82,834 | 70,048 | 820 | 1 | Yes (unlit) | CC-BY-4.0 |
 | [donkey.glb](donkey.glb) | Donkey | 1,068 KB | 2,000 | 4,044 | 50 | 13 (26 clips) | Yes | CC0 |
 | [cat_low_poly.glb](cat_low_poly.glb) | Cat | 384 KB | 11,822 | 7,696 | none | none | No (white) | CC-BY-4.0 |
-| [cat_low_poly_rigged.glb](cat_low_poly_rigged.glb) | Cat | 872 KB | 11,822 | 7,692 | 29 | 9 | No (white) | CC-BY-4.0 |
-| [cat_low_poly_rigged.blend](cat_low_poly_rigged.blend) | Cat | 1,542 KB | 11,822 | 7,388 | 29 | 9 | No (white) | CC-BY-4.0 |
+| [cat_low_poly_rigged.glb](cat_low_poly_rigged.glb) | Cat | 977 KB | 11,822 | 7,692 | 29 | 13 | No (white) | CC-BY-4.0 |
+| [cat_low_poly_rigged.blend](cat_low_poly_rigged.blend) | Cat | 1,542 KB | 11,822 | 7,388 | 29 | 13 | No (white) | CC-BY-4.0 |
 
 Dimensions below are in model units, in the rest pose, using glTF / Three.js axes (Y up). Both animals face **+Z**. The donkey and the cat use very different scales, so rescale them when they share a scene.
 
@@ -159,7 +159,7 @@ Model Explorer uses a compressed copy, `public/model-explorer/models/sphynx_cat.
 
 ## dog_warrior_3d_character_model_free.glb
 
-In Model Explorer as `dog_warrior.glb` (unchanged copy).
+Model Explorer uses the rigged version, `dog_warrior_rigged.glb` (see below).
 
 - **Title / author:** "Dog warrior 3D character model free" by [iRahulRajput](https://sketchfab.com/rt699448)
 - **Source:** https://sketchfab.com/3d-models/dog-warrior-3d-character-model-free-1b9ed8294c514a08b1df2b27e678155f
@@ -169,7 +169,7 @@ In Model Explorer as `dog_warrior.glb` (unchanged copy).
 
 ## tuxedo_cat_animated_2.0.glb
 
-In Model Explorer as `tuxedo_cat.glb` (unchanged copy).
+Model Explorer uses the extended version, `tuxedo_cat_extended.glb` (see below).
 
 - **Title / author:** "Tuxedo Cat Animated 2.0" by [DreamNoms](https://sketchfab.com/DreamNoms)
 - **Source:** https://sketchfab.com/3d-models/tuxedo-cat-animated-20-783fcb78b55b4394a212c2b6392e1113
@@ -188,3 +188,10 @@ In Model Explorer as `the_eternal.glb` (unchanged copy).
 - **Geometry:** 82,834 triangles, 70,048 vertices, 76 meshes, 1 texture, unlit materials
 - **Skeleton:** 820 joints
 - **Animations (seconds):** `Rig|GalaxyBuilding` 10.00. There is no walk cycle.
+
+## Clips added for Model Explorer
+
+- **`cat_low_poly_rigged.glb` / `.blend`:** added `sit_down` (0.80 s), `sit_idle` (3.00 s), `stand_up` (0.70 s) and `eat` (2.60 s), 13 clips in all.
+- **`dog_warrior_rigged.glb` / `.blend`:** the dog warrior turned to face forward, with a 17-bone skeleton and clips `idle`, `walk`, `run`, `jump`, `punch`, `kick`, `howl`, `sit_down`, `sit_idle`, `stand_up`, `eat`, `die`. Same author, source and CC-BY-4.0 license as the original; modified. Copied to the viewer as `dog_warrior.glb`.
+- **`tuxedo_cat_extended.glb`:** the tuxedo cat plus `Run`, `Jump`, `Swipe`, `Pounce`, `Eat`, `Die`. Same author, source and CC-BY-4.0 license; modified. Copied to the viewer as `tuxedo_cat.glb`.
+- **The Eternal:** unchanged file. The viewer moves the whole figure to hover, rest and fall.

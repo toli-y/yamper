@@ -366,7 +366,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 14:20</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 16:03</div>
     <main>
       <header>
         <div class="eyebrow">Three.js Arcade</div>
@@ -376,7 +376,7 @@
         </p>
         <div class="header-meta">
           <p class="byline">Made by <strong>Rama Yevtushenko</strong></p>
-          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-12 14:20</button>
+          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-12 16:03</button>
           <a class="rn-chip" href="gameplay_ideas.html" style="text-decoration:none">💡 Warrior Clans: 10 Gameplay Ideas</a>
           <a class="rn-chip" href="warrior-clans-tests/index.html" style="text-decoration:none">🧪 Warrior Clans: Headless Tests</a>
         </div>
@@ -442,7 +442,7 @@
       <div class="rn-modal">
         <div class="rn-header">
           <h2 id="rnTitle">📋 Release Notes</h2>
-          <span class="rn-ver-pill" id="rnCurrentVer">2026-12-12 14:20</span>
+          <span class="rn-ver-pill" id="rnCurrentVer">2026-12-12 16:03</span>
         </div>
         <p class="rn-sub" id="rnSub"></p>
         <div class="rn-list" id="rnList"></div>
@@ -455,9 +455,16 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 14:20";
+        const CURRENT_VERSION = "2026-12-12 16:03";
         const STORAGE_KEY = "yamper:hub:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 16:03",
+            title: "Model Explorer · Basic Moves for Every Model",
+            items: [
+              "Every model can now move, jump, attack and fall, with a newly rigged dog warrior.",
+            ],
+          },
           {
             version: "2026-12-12 14:20",
             title: "Warrior Clans · Day/Night Cycle, 8-Phase Moon, Full-Moon Gatherings & Clan Diplomacy",

@@ -157,7 +157,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 14:07</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 16:03</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -259,9 +259,18 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 14:07";
+        const CURRENT_VERSION = "2026-12-12 16:03";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 16:03",
+            title: "Basic moves for every model",
+            items: [
+              "The dog warrior now has a skeleton: it walks, runs, jumps, punches, kicks, howls, sits, eats and falls.",
+              "The tuxedo cat can run, jump, swipe, pounce, eat and fall.",
+              "The rigged cat can sit and eat. The Eternal hovers, rests and falls.",
+            ],
+          },
           {
             version: "2026-12-12 14:07",
             title: "Dog warrior",
@@ -498,20 +507,24 @@
           label: "Tuxedo cat",
           size: 2.4,
           file: "models/tuxedo_cat.glb",
-          note: "Walks, sits and swishes its tail. It has no run, jump or attack clips.",
+          note: "Runs, pounces, sits, eats and swishes its tail.",
           credit:
             '"Tuxedo Cat Animated 2.0" by <a href="https://sketchfab.com/DreamNoms" target="_blank" rel="noopener">DreamNoms</a>, ' +
             '<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> ' +
-            '(<a href="https://sketchfab.com/3d-models/tuxedo-cat-animated-20-783fcb78b55b4394a212c2b6392e1113" target="_blank" rel="noopener">source</a>).',
+            '(<a href="https://sketchfab.com/3d-models/tuxedo-cat-animated-20-783fcb78b55b4394a212c2b6392e1113" target="_blank" rel="noopener">source</a>). Modified: clips added.',
           play: {
             smooth: true,
             idle: "IdleNorm",
             walk: { clip: "WalkCycle", speed: 2.2, rate: 1.3 },
-            run: { clip: "WalkCycle", speed: 6, rate: 2.8 },
-            jump: { height: 1.4 },
+            run: { clip: "Run", speed: 6, rate: 1 },
+            jump: { still: "Jump", moving: "Jump", height: 1.4 },
             actions: [
+              { slot: "attack", label: "Swipe", clips: ["Swipe"] },
+              { slot: "attack2", label: "Pounce", clips: ["Pounce"], lunge: { from: 0.48, to: 0.76, forward: 2.5 } },
+              { slot: "eat", label: "Eat", clips: ["Eat"] },
               { slot: "rest", label: "Sit", clips: ["SitDown"], loop: "IdleSit", outro: "StandUp" },
               { slot: "alt1", label: "Tail swish", clips: ["IdleTailSwoosh"] },
+              { slot: "alt4", label: "Die", clips: ["Die"], stay: true },
             ],
           },
         },
@@ -520,16 +533,22 @@
           label: "The Eternal",
           size: 5,
           file: "models/the_eternal.glb",
-          note: "Has one animation, Galaxy Building, and no walk cycle, so it glides.",
+          note: "A floating figure: it hovers as it travels and builds a galaxy.",
           credit:
             '"The Eternal - Stylized Animated model" by <a href="https://sketchfab.com/Meleagors" target="_blank" rel="noopener">Meleagors</a>, ' +
             '<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> ' +
             '(<a href="https://sketchfab.com/3d-models/the-eternal-stylized-animated-model-0e1cf5d115fe49eda318ffe0b2602c56" target="_blank" rel="noopener">source</a>).',
           play: {
+            smooth: true,
+            float: 0.3, // hover height; it has no legs to walk on
             walk: { speed: 3 },
             run: { speed: 8 },
             jump: { height: 1.6 },
-            actions: [{ slot: "attack", label: "Build galaxy", clips: ["Rig|GalaxyBuilding"] }],
+            actions: [
+              { slot: "attack", label: "Build galaxy", clips: ["Rig|GalaxyBuilding"] },
+              { slot: "rest", label: "Rest", motion: "rest" },
+              { slot: "alt4", label: "Die", motion: "topple", stay: true },
+            ],
           },
         },
         {
@@ -537,19 +556,33 @@
           label: "Dog warrior",
           size: 4,
           file: "models/dog_warrior.glb",
-          note: "A textured model with no skeleton or animations, so it glides and has no attacks.",
+          note: "Rigged and animated for this playground.",
           credit:
             '"Dog warrior 3D character model free" by <a href="https://sketchfab.com/rt699448" target="_blank" rel="noopener">iRahulRajput</a>, ' +
             '<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> ' +
-            '(<a href="https://sketchfab.com/3d-models/dog-warrior-3d-character-model-free-1b9ed8294c514a08b1df2b27e678155f" target="_blank" rel="noopener">source</a>).',
-          play: { smooth: true, walk: { speed: 2.6 }, run: { speed: 7 }, jump: { height: 1.4 }, actions: [] },
+            '(<a href="https://sketchfab.com/3d-models/dog-warrior-3d-character-model-free-1b9ed8294c514a08b1df2b27e678155f" target="_blank" rel="noopener">source</a>). Modified: a skeleton and animations were added.',
+          play: {
+            smooth: true,
+            idle: "idle",
+            walk: { clip: "walk", speed: 3, rate: 1 },
+            run: { clip: "run", speed: 8, rate: 1 },
+            jump: { still: "jump", moving: "jump", height: 1.4 },
+            actions: [
+              { slot: "attack", label: "Punch", clips: ["punch"] },
+              { slot: "attack2", label: "Kick", clips: ["kick"] },
+              { slot: "eat", label: "Eat", clips: ["eat"] },
+              { slot: "rest", label: "Sit", clips: ["sit_down"], loop: "sit_idle", outro: "stand_up" },
+              { slot: "alt1", label: "Howl", clips: ["howl"] },
+              { slot: "alt4", label: "Die", clips: ["die"], stay: true },
+            ],
+          },
         },
         {
           id: "cat-rigged",
           label: "Cat (rigged)",
           size: 2.6,
           file: "models/cat_low_poly_rigged.glb",
-          note: "Rigged, with nine animations. The file sets no colors, so it loads white.",
+          note: "Rigged, with thirteen animations. The file sets no colors, so it loads white.",
           play: {
             idle: "idle",
             // Speeds are each clip's stride speed times its rate, so the paws do not slide.
@@ -561,6 +594,8 @@
             actions: [
               { slot: "attack", label: "Attack", clips: ["attack"] },
               { slot: "attack2", label: "Pounce", clips: ["pounce"], lunge: { from: 0.46, to: 0.74, forward: 3.2, height: 0.9 } },
+              { slot: "eat", label: "Eat", clips: ["eat"] },
+              { slot: "rest", label: "Sit", clips: ["sit_down"], loop: "sit_idle", outro: "stand_up" },
               { slot: "alt1", label: "Look around", clips: ["look_around"] },
               { slot: "alt2", label: "Roll", clips: ["roll"], lunge: { from: 0.2, to: 0.78, side: 1.8 } },
               { slot: "alt4", label: "Die", clips: ["die"], stay: true },
@@ -3338,7 +3373,7 @@
 
       function dispose(model) {
         if (!model) return;
-        pivot.remove(model.root);
+        pivot.remove(model.body);
         scene.remove(model.skeleton);
         model.root.traverse((o) => {
           o.geometry?.dispose();
@@ -3402,7 +3437,10 @@
         pivot.position.set(at.x, groundAt(at.x, at.z), at.z);
         jumpY = 0;
         loaded = true;
-        pivot.add(root);
+        // Whole-figure motion (hovering, resting, toppling) is applied to this group.
+        const body = new THREE.Group();
+        body.add(root);
+        pivot.add(body);
 
         const skeleton = new THREE.SkeletonHelper(root);
         skeleton.visible = $("skeletonCheck").checked;
@@ -3411,6 +3449,9 @@
         current = {
           def,
           root,
+          body,
+          clock: 0,
+          halfWidth: (size.x * scale) / 2,
           skeleton,
           meshes,
           bones,
@@ -3712,7 +3753,8 @@
         else if (move.def.loop) {
           move.holding = true;
           animate(move.def.loop);
-        } else if (!move.def.stay) toLocomotion();
+        } else if (move.def.motion) move.holding = !move.def.stay;
+        else if (!move.def.stay) toLocomotion();
       }
 
       function revive() {
@@ -3729,6 +3771,28 @@
       // Models with a swimming clip use it in water, moving or not.
       const isSwimming = () =>
         Boolean(current.def.play.swim) && inWorld() && world.terrainHeight(pivot.position.x, pivot.position.z) < -0.3;
+
+      function moveBody(play, dt) {
+        const motion = mode === "action" ? move.def.motion : null;
+        let lift = 0;
+        let lean = 0;
+        let roll = 0;
+        if (motion === "topple") {
+          roll = Math.PI / 2;
+          lift = current.halfWidth;
+        } else if (motion === "rest") {
+          lift = -current.height * 0.18;
+          lean = 0.2;
+        } else if (play.float) {
+          current.clock += dt;
+          lift = play.float + Math.sin(current.clock * 2) * 0.12;
+          lean = Math.min(1, (current.speed ?? 0) / play.run.speed) * 0.35;
+        }
+        const body = current.body;
+        body.position.y = THREE.MathUtils.damp(body.position.y, lift, 6, dt);
+        body.rotation.x = THREE.MathUtils.damp(body.rotation.x, lean, 6, dt);
+        body.rotation.z = THREE.MathUtils.damp(body.rotation.z, roll, 4, dt);
+      }
 
       function step(dt) {
         if (!current) return;
@@ -3815,6 +3879,7 @@
         pivot.position.y = mode === "jump" || jumpY ? floor : THREE.MathUtils.damp(pivot.position.y, floor, 18, dt);
 
         current.mixer.update(scaled);
+        moveBody(play, scaled);
         if (inWorld()) world.update(scaled);
         followModel();
         sun.position.copy(pivot.position).add(SUN_OFFSET);
