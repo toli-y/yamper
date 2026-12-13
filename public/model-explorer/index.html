@@ -87,6 +87,7 @@
         display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem;
         font-size: 0.8rem;
       }
+      #actionBar button { white-space: nowrap; }
       kbd { font: inherit; font-size: 0.72rem; color: var(--muted); border: 1px solid var(--border); border-radius: 0.3rem; padding: 0 0.28rem; margin-right: 0.3rem; }
       #stick {
         position: absolute; left: 0.9rem; bottom: 2.6rem;
@@ -157,7 +158,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 19:20</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 19:23</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -259,9 +260,17 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 19:20";
+        const CURRENT_VERSION = "2026-12-12 19:23";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 19:23",
+            title: "Punching combos",
+            items: [
+              "The dog warrior has a jab (left click or 1), a cross (R) and a lead hook (F).",
+              "Press them in a row to chain them, or use the combo buttons: 1-2, 1-2-3, 1-1-2 and 1-2-3-2.",
+            ],
+          },
           {
             version: "2026-12-12 19:20",
             title: "Flying kick",
@@ -415,6 +424,9 @@
         '"Cat Low Poly" by <a href="https://sketchfab.com/lilyjoyhanna" target="_blank" rel="noopener">lilyjoyhanna</a>, ' +
         '<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> ' +
         '(<a href="https://sketchfab.com/3d-models/cat-low-poly-88c519da2bdc485eac3f63e6e444a404" target="_blank" rel="noopener">source</a>)';
+
+      // Which of the dog's bones belong to the arms and to the upper body.
+      const PUNCH_PARTS = { arms: /^(upper_arm|forearm|hand)/, torso: /^(spine|chest|neck|head)/ };
 
       const MODELS = [
         {
@@ -582,9 +594,13 @@
             walk: { clip: "walk", speed: 3, rate: 1 },
             run: { clip: "run", speed: 8, rate: 1 },
             jump: { still: "jump", moving: "jump", height: 1.4 },
+            // Punch numbers, as in boxing. Each combo gets its own button.
+            combos: ["1-2", "1-2-3", "1-1-2", "1-2-3-2"],
             actions: [
               // layered: plays over walking and running instead of stopping the model.
-              { slot: "attack", label: "Punch", clips: ["punch"], layered: { arms: /^(upper_arm|forearm|hand)/, torso: /^(spine|chest|neck|head)/ } },
+              { slot: "attack", label: "Jab", punch: 1, clips: ["jab"], layered: PUNCH_PARTS },
+              { slot: "alt2", label: "Cross", punch: 2, clips: ["cross"], layered: PUNCH_PARTS },
+              { slot: "alt3", label: "Hook", punch: 3, clips: ["hook"], layered: PUNCH_PARTS },
               // running: used instead when the model is at a run. momentum: it keeps its speed on landing.
               { slot: "attack2", label: "Kick", clips: ["kick"], running: { label: "Flying kick", clips: ["flying_kick"], momentum: true, lunge: { from: 0, to: 1, forward: 7.2, linear: true, height: 1.3, air: [0.12, 0.8] } } },
               { slot: "eat", label: "Eat", clips: ["eat"] },
@@ -3602,6 +3618,7 @@
 
       // Splits each layered clip by body part. Arms replace the gait, the torso adds to it
       // (so a running lean is kept), and the legs only take part while standing.
+      // Two copies of each, so a punch can blend into a repeat of itself.
       function buildLayers(def, clips) {
         const layers = new Map();
         for (const action of def.play.actions) {
@@ -3610,41 +3627,63 @@
           const { arms, torso } = action.layered;
           const part = (suffix, keep) =>
             new THREE.AnimationClip(`${source.name}:${suffix}`, source.duration, source.tracks.filter((t) => keep(t.name)).map((t) => t.clone()));
-          layers.set(action, {
-            arms: part("arms", (n) => arms.test(n)),
-            torso: THREE.AnimationUtils.makeClipAdditive(part("torso", (n) => torso.test(n))),
-            legs: part("legs", (n) => !arms.test(n) && !torso.test(n)),
-          });
+          layers.set(
+            action,
+            [1, 2].map((copy) => ({
+              arms: part(`arms${copy}`, (n) => arms.test(n)),
+              torso: THREE.AnimationUtils.makeClipAdditive(part(`torso${copy}`, (n) => torso.test(n))),
+              legs: part(`legs${copy}`, (n) => !arms.test(n) && !torso.test(n)),
+            }))
+          );
         }
         return layers;
       }
 
-      function startLayer(def) {
-        const clips = current.layers.get(def);
-        const play = (clip) => {
-          const action = current.mixer.clipAction(clip);
+      const PARTS = ["arms", "torso", "legs"];
+      const stopSwing = (swing) => swing && PARTS.forEach((part) => swing[part].stop());
+
+      // Starts a punch, on its own or blending out of the one before it.
+      function startSwing(def) {
+        const layer = current.layer;
+        const copy = layer.now?.def === def && layer.now.copy === 0 ? 1 : 0;
+        const clips = current.layers.get(def)[copy];
+        stopSwing(layer.last);
+        layer.last = layer.now;
+        layer.now = { def, copy, time: 0, length: clips.arms.duration };
+        for (const part of PARTS) {
+          const action = current.mixer.clipAction(clips[part]);
           action.reset().setLoop(THREE.LoopOnce, 1);
           action.clampWhenFinished = true;
           action.weight = 0;
-          return action.play();
-        };
+          layer.now[part] = action.play();
+        }
+        layer.from = layer.amount;
+        layer.thrown.push(def);
+      }
+
+      // Adds a punch to the combination in progress, or begins one.
+      function throwPunch(def) {
+        if (current.layer && current.layer.release === null) {
+          if (current.layer.queue.length < 3) current.layer.queue.push(def);
+          return;
+        }
+        stopLayer();
         current.layer = {
-          def,
-          time: 0,
-          length: clips.arms.duration,
+          now: null,
+          last: null,
+          queue: [],
+          thrown: [],
+          amount: 0,
           planted: (current.speed ?? 0) > 0.5 || mode === "jump" ? 0 : 1,
           release: null,
-          again: false,
-          arms: play(clips.arms),
-          torso: play(clips.torso),
-          legs: play(clips.legs),
         };
+        startSwing(def);
       }
 
       function stopLayer() {
-        const layer = current.layer;
-        if (!layer) return;
-        for (const action of [layer.arms, layer.torso, layer.legs]) action.stop();
+        if (!current.layer) return;
+        stopSwing(current.layer.last);
+        stopSwing(current.layer.now);
         current.layer = null;
       }
 
@@ -3652,29 +3691,37 @@
       function releaseLayer() {
         if (!current.layer) return;
         current.layer.release ??= 0;
-        current.layer.again = false;
+        current.layer.queue.length = 0;
       }
 
       function updateLayer(dt, speed) {
         const layer = current.layer;
         if (!layer) return;
-        layer.time += dt;
+        layer.now.time += dt;
         if (layer.release !== null) layer.release += dt;
-        if (layer.time >= layer.length || layer.release >= 0.15) {
-          const next = layer.again && layer.def;
-          stopLayer();
-          if (next) startLayer(next);
-          return;
-        }
-        let amount = THREE.MathUtils.smoothstep(layer.time, 0, 0.14) * (1 - THREE.MathUtils.smoothstep(layer.time, layer.length - 0.22, layer.length));
+        // The next punch starts while this one is still coming back.
+        if (layer.queue.length && layer.now.time >= layer.now.length * 0.62) startSwing(layer.queue.shift());
+        const { now } = layer;
+        if (now.time >= now.length || layer.release >= 0.15) return stopLayer();
+        layer.amount = THREE.MathUtils.lerp(layer.from, 1, THREE.MathUtils.smoothstep(now.time, 0, 0.1));
+        let amount = layer.amount * (1 - THREE.MathUtils.smoothstep(now.time, now.length - 0.16, now.length));
         if (layer.release !== null) amount *= 1 - layer.release / 0.15;
         const standing = mode === "loco" && speed < 0.5 ? 1 : 0;
         if (mode !== "action") layer.planted = THREE.MathUtils.damp(layer.planted, standing, 10, dt);
-        // The mixer averages by weight, so this gives the clip exactly "share" of the pose.
+        // How far the blend from the previous punch into this one has gone.
+        const mix = layer.last ? THREE.MathUtils.smoothstep(now.time, 0, 0.1) : 1;
+        // The mixer averages by weight, so this gives the clips exactly "share" of the pose.
         const override = (share) => Math.min(share, 0.999) / (1 - Math.min(share, 0.999));
-        layer.arms.weight = override(amount);
-        layer.legs.weight = override(amount * layer.planted);
-        layer.torso.weight = amount;
+        for (const [swing, share] of [[now, mix], [layer.last, 1 - mix]]) {
+          if (!swing) continue;
+          swing.arms.weight = override(amount) * share;
+          swing.legs.weight = override(amount * layer.planted) * share;
+          swing.torso.weight = amount * share;
+        }
+        if (mix >= 1) {
+          stopSwing(layer.last);
+          layer.last = null;
+        }
       }
 
       function animate(name, { once = false, rate = 1, fade = 0.18 } = {}) {
@@ -3840,15 +3887,9 @@
         if (isDead() && !def.stay) return;
         if (isDead()) return revive();
         if (def.layered && current.layers.has(def)) {
-          // Already swinging: throw another as soon as this one lands.
-          if (current.layer?.release === null) {
-            current.layer.again = true;
-            return;
-          }
-          stopLayer();
           if (mode !== "loco" && mode !== "jump") toLocomotion();
           current.playing = true;
-          startLayer(def);
+          throwPunch(def);
           return;
         }
         releaseLayer();
@@ -4025,7 +4066,7 @@
         else if (mode === "action") text = move.def.stay ? "Down — press Revive" : move.def.label;
         else if (mode === "preview") text = `Previewing ${current.name}`;
         else if (mode === "pose") text = "Posing";
-        const attack = current.layer?.release === null ? current.layer.def.label : "";
+        const attack = current.layer?.release === null ? current.layer.thrown.map((d) => d.label).join("–") : "";
         if (attack) text = text === "Standing" ? attack : `${text} · ${attack}`;
         if (!current.playing) text = "Paused";
         if (inWorld()) text += ` · ${world.territory(pivot.position.x, pivot.position.z)}`;
@@ -4049,6 +4090,13 @@
         return button;
       }
 
+      // A combo button throws its punches in order, starting afresh.
+      function throwCombo(combo) {
+        const { actions } = current.def.play;
+        releaseLayer();
+        for (const number of combo.split("-")) perform(actions.findIndex((a) => a.punch === Number(number)));
+      }
+
       function buildActionBar() {
         $("actionBar").replaceChildren();
         const key = (slot) => codeLabel(bindings[slot].find(Boolean));
@@ -4057,6 +4105,7 @@
           const button = actionButton(key(def.slot), def.label, () => perform(i));
           if (def.stay) button.dataset.stay = "true";
         });
+        for (const combo of current.def.play.combos ?? []) actionButton("Combo", combo, () => throwCombo(combo));
       }
 
       function updateActionBar() {

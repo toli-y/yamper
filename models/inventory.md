@@ -192,6 +192,6 @@ In Model Explorer as `the_eternal.glb` (unchanged copy).
 ## Clips added for Model Explorer
 
 - **`cat_low_poly_rigged.glb` / `.blend`:** added `sit_down` (0.80 s), `sit_idle` (3.00 s), `stand_up` (0.70 s) and `eat` (2.60 s), 13 clips in all.
-- **`dog_warrior_rigged.glb` / `.blend`:** the dog warrior turned to face forward, with a 17-bone skeleton and clips `idle`, `walk`, `run`, `jump`, `punch`, `kick`, `flying_kick`, `howl`, `sit_down`, `sit_idle`, `stand_up`, `eat`, `die`. Same author, source and CC-BY-4.0 license as the original; modified. Copied to the viewer as `dog_warrior.glb`.
+- **`dog_warrior_rigged.glb` / `.blend`:** the dog warrior turned to face forward, with a 17-bone skeleton and clips `idle`, `walk`, `run`, `jump`, `jab`, `cross`, `hook`, `kick`, `flying_kick`, `howl`, `sit_down`, `sit_idle`, `stand_up`, `eat`, `die`. Same author, source and CC-BY-4.0 license as the original; modified. Copied to the viewer as `dog_warrior.glb`.
 - **`tuxedo_cat_extended.glb`:** the tuxedo cat plus `Run`, `Jump`, `Swipe`, `Pounce`, `Eat`, `Die`. Same author, source and CC-BY-4.0 license; modified. Copied to the viewer as `tuxedo_cat.glb`.
 - **The Eternal:** unchanged file. The viewer moves the whole figure to hover, rest and fall.
