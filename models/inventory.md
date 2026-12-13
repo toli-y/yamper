@@ -15,8 +15,8 @@ Last updated: 2026-12-12
 | [the_eternal_-_stylized_animated_model.glb](the_eternal_-_stylized_animated_model.glb) | Figure | 8,696 KB | 82,834 | 70,048 | 820 | 1 | Yes (unlit) | CC-BY-4.0 |
 | [donkey.glb](donkey.glb) | Donkey | 1,068 KB | 2,000 | 4,044 | 50 | 13 (26 clips) | Yes | CC0 |
 | [cat_low_poly.glb](cat_low_poly.glb) | Cat | 384 KB | 11,822 | 7,696 | none | none | No (white) | CC-BY-4.0 |
-| [cat_low_poly_rigged.glb](cat_low_poly_rigged.glb) | Cat | 977 KB | 11,822 | 7,692 | 29 | 13 | No (white) | CC-BY-4.0 |
-| [cat_low_poly_rigged.blend](cat_low_poly_rigged.blend) | Cat | 1,542 KB | 11,822 | 7,388 | 29 | 13 | No (white) | CC-BY-4.0 |
+| [cat_low_poly_rigged.glb](cat_low_poly_rigged.glb) | Cat | 1,020 KB | 11,822 | 7,692 | 29 | 14 | No (white) | CC-BY-4.0 |
+| [cat_low_poly_rigged.blend](cat_low_poly_rigged.blend) | Cat | 1,665 KB | 11,822 | 7,388 | 29 | 14 | No (white) | CC-BY-4.0 |
 
 Dimensions below are in model units, in the rest pose, using glTF / Three.js axes (Y up). Both animals face **+Z**. The donkey and the cat use very different scales, so rescale them when they share a scene.
 
@@ -98,7 +98,7 @@ The cat above with a skeleton and animations added (modified from the original).
 - **Dimensions (width × height × length):** 12.59 × 37.25 × 54.76
 - **Meshes:** `CatBody` (6,250 tris), `CatEyes` (2,128), `CatNoseMouth` (2,952), `CatWhiskers` (492), with UVs, no textures or shape keys
 - **Materials:** `initialShadingGroup` (body), `phongE1SG` (eyes), `phongE2SG` (nose and mouth), `Cat2SG` (whiskers). Non-metallic, roughness 0.6, no color set, so they render white. Assign colors per mesh in code.
-- **Animations:** `idle` (6.00 s), `walk` (0.93 s), `gallop` (0.53 s), `attack` (1.10 s), `pounce` (2.20 s), `jump` (1.10 s), `roll` (1.40 s), `look_around` (4.50 s), `die` (1.80 s, holds the last pose). All play in place: code moves the model and adds jump height. Paws do not slide when the ground speed is about 19.9 model units per second for `walk` and 63.6 for `gallop`, at normal playback. `jump` is airborne from 20% to 80% of the clip, `pounce` from 46% to 74%, and `roll` turns over (to the cat's left) from 20% to 78%.
+- **Animations:** `idle` (6.00 s), `walk` (0.93 s), `gallop` (0.67 s), `attack` (1.10 s), `pounce` (2.20 s), `jump` (1.30 s), `leap` (0.90 s), `roll` (1.40 s), `look_around` (4.50 s), `die` (1.80 s, holds the last pose). All play in place: code moves the model and adds jump height. Paws do not slide when the ground speed is about 19.9 model units per second for `walk` and 72 for `gallop`, at normal playback. `jump` (standing) is airborne from 27% to 72% of the clip and lands front paws first; `leap` (running jump) is airborne from 15% to 72.3%, lands on the gallop's front footfall and ends on its first hind footfall, so `gallop` can follow from its start. `pounce` is airborne from 46% to 74%, and `roll` turns over (to the cat's left) from 20% to 78%.
 
 ### Skeleton (29 bones, armature `CatRig`)
 
@@ -112,7 +112,7 @@ Three.js removes dots from node names when loading, so `ear.L` becomes `earL` an
 
 ## cat_low_poly_rigged.blend
 
-Editable Blender 5.3 file for `cat_low_poly_rigged.glb`: same four meshes and `CatRig` armature, with the same nine actions. Edit this file and re-export the `.glb`.
+Editable Blender 5.3 file for `cat_low_poly_rigged.glb`: same four meshes and `CatRig` armature, with the same 14 actions. Edit this file and re-export the `.glb`.
 
 ## cat_animation.glb
 
@@ -191,7 +191,7 @@ In Model Explorer as `the_eternal.glb` (unchanged copy).
 
 ## Clips added for Model Explorer
 
-- **`cat_low_poly_rigged.glb` / `.blend`:** added `sit_down` (0.80 s), `sit_idle` (3.00 s), `stand_up` (0.70 s) and `eat` (2.60 s), 13 clips in all.
+- **`cat_low_poly_rigged.glb` / `.blend`:** added `sit_down` (0.80 s), `sit_idle` (3.00 s), `stand_up` (0.70 s) and `eat` (2.60 s); later rebuilt `gallop` and `jump` and added `leap`, 14 clips in all.
 - **`dog_warrior_rigged.glb` / `.blend`:** the dog warrior turned to face forward, with a 17-bone skeleton and clips `idle`, `walk`, `run`, `jump`, `jab`, `cross`, `hook`, `kick`, `flying_kick`, `howl`, `sit_down`, `sit_idle`, `stand_up`, `eat`, `die`. Same author, source and CC-BY-4.0 license as the original; modified. Copied to the viewer as `dog_warrior.glb`.
 - **`tuxedo_cat_extended.glb`:** the tuxedo cat plus `Run`, `Jump`, `Swipe`, `Pounce`, `Eat`, `Die`. Same author, source and CC-BY-4.0 license; modified. Copied to the viewer as `tuxedo_cat.glb`.
 - **The Eternal:** unchanged file. The viewer moves the whole figure to hover, rest and fall.

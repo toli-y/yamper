@@ -203,7 +203,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 19:46</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 20:04</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -336,9 +336,19 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 19:46";
+        const CURRENT_VERSION = "2026-12-12 20:04";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 20:04",
+            title: "Smoother cat running and jumping",
+            items: [
+              "Cat (rigged) gallops with longer, unhurried strides: its back coils and stretches, its head stays steady and its tail streams behind.",
+              "Its jump has a real crouch, a stretched take-off, a reach for the ground and a soft landing on the front paws first.",
+              "Jump while running and it leaps straight out of its stride and lands back into it.",
+              "Changing between walk and run carries on mid-stride instead of restarting the step.",
+            ],
+          },
           {
             version: "2026-12-12 19:46",
             title: "Monsters and blocky packs",
@@ -721,14 +731,25 @@
           label: "Cat (rigged)",
           size: 2.6,
           file: "models/cat_low_poly_rigged.glb",
-          note: "Rigged, with thirteen animations. The file sets no colors, so it loads white.",
+          note: "Rigged, with fourteen animations. The file sets no colors, so it loads white.",
           play: {
             idle: "idle",
             // Speeds are each clip's stride speed times its rate, so the paws do not slide.
             walk: { clip: "walk", speed: 1.5, rate: 1.6 },
-            run: { clip: "gallop", speed: 5, rate: 1.65 },
-            jump: { still: "jump", moving: "jump", height: 1.4, lunge: { from: 0.2, to: 0.8, forward: 2.4, linear: true, standing: true } },
+            run: { clip: "gallop", speed: 5.3, rate: 1.55 },
+            // air: the part of the clip spent off the ground. A cat at a run leaps out of its stride
+            // instead, and lands on the gallop's first footfall.
+            jump: {
+              still: "jump",
+              moving: "jump",
+              height: 1.8,
+              air: [0.27, 0.72],
+              lunge: { from: 0.27, to: 0.72, forward: 3, linear: true, standing: true },
+              leap: { clip: "leap", height: 1.1, air: [0.15, 0.723] },
+            },
             smooth: true,
+            // Walk and gallop hand over mid-stride instead of restarting the cycle.
+            gaitSync: true,
             // lunge: moves the model during part of a clip (from/to are fractions of its length).
             actions: [
               { slot: "attack", label: "Attack", clips: ["attack"] },
@@ -4039,7 +4060,8 @@
         }
       }
 
-      function animate(name, { once = false, rate = 1, fade = 0.18 } = {}) {
+      // phase: where in the clip to start (0 to 1), so a gait can carry on mid-stride.
+      function animate(name, { once = false, rate = 1, fade = 0.18, phase = 0 } = {}) {
         const clip = findClip(name);
         const previous = current.action;
         if (!clip) {
@@ -4055,6 +4077,7 @@
         action.timeScale = rate;
         if (action === previous && !once) return;
         action.reset();
+        action.time = phase * clip.duration;
         action.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
         action.clampWhenFinished = once;
         if (previous && previous !== action) {
@@ -4182,16 +4205,24 @@
         if (mode === "action" && !move.holding) return;
         const def = current.def.play.jump;
         const moving = inputVector();
-        const name = moving.x || moving.y ? def.moving : def.still;
-        const rate = def.rate ?? 1;
+        const { walk, run } = current.def.play;
+        const leap = def.leap && (current.speed ?? 0) > (walk.speed + run.speed) / 2 ? def.leap : null;
+        const name = leap ? leap.clip : moving.x || moving.y ? def.moving : def.still;
+        const rate = leap?.rate ?? def.rate ?? 1;
         toLocomotion();
         current.playing = true;
         const clip = name && findClip(name);
         mode = "jump";
-        move = { time: 0, length: clip ? clip.duration / rate : 0.8, height: def.height ?? 0, done: 0 };
+        move = {
+          time: 0,
+          length: clip ? clip.duration / rate : 0.8,
+          height: leap?.height ?? def.height ?? 0,
+          air: leap?.air ?? def.air ?? [0.2, 0.8],
+          done: 0,
+        };
         // A running jump already has its momentum, so only a standing one gets the extra push.
-        move.lunge = def.lunge?.standing && (current.speed ?? 0) > 0.5 ? null : def.lunge;
-        if (clip) animate(name, { once: true, rate, fade: 0.1 });
+        move.lunge = leap || (def.lunge?.standing && (current.speed ?? 0) > 0.5) ? null : def.lunge;
+        if (clip) animate(name, { once: true, rate, fade: leap ? 0.15 : 0.1 });
       }
 
       function perform(index) {
@@ -4293,7 +4324,13 @@
             const name = wading ? play.swim : moving ? gait.clip : play.idle;
             let rate = !wading && moving ? gait.rate ?? 1 : 1;
             if (play.smooth && !wading && moving) rate *= THREE.MathUtils.clamp(speed / gait.speed, 0.6, 1.35);
-            if (name && (name !== current.name || (current.action && current.action.timeScale !== rate))) animate(name, { rate });
+            if (name && (name !== current.name || (current.action && current.action.timeScale !== rate))) {
+              const from = current.action;
+              const gaits = [play.walk.clip, play.run.clip];
+              const handover = play.gaitSync && moving && from && name !== current.name && gaits.includes(name) && gaits.includes(current.name);
+              if (handover) animate(name, { rate, phase: (from.time / from.getClip().duration) % 1, fade: 0.3 });
+              else animate(name, { rate });
+            }
           }
         } else if (!move.def.momentum) current.speed = 0;
 
@@ -4318,8 +4355,9 @@
         if (mode === "jump") {
           move.time += scaled;
           const progress = move.time / move.length;
-          // Airborne between 20% and 80% of the jump.
-          const air = THREE.MathUtils.clamp((progress - 0.2) / 0.6, 0, 1);
+          // Airborne for the part of the clip given by "air" (20% to 80% unless set).
+          const [up, down] = move.air;
+          const air = THREE.MathUtils.clamp((progress - up) / (down - up), 0, 1);
           // A thrown body follows a parabola.
           jumpY = (play.smooth ? 4 * air * (1 - air) : Math.sin(air * Math.PI)) * move.height;
           if (progress >= 1) toLocomotion();
