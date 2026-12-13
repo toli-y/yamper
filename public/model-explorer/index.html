@@ -157,7 +157,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 16:03</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 19:16</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -259,9 +259,17 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 16:03";
+        const CURRENT_VERSION = "2026-12-12 19:16";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 19:16",
+            title: "Punch on the move",
+            items: [
+              "The dog warrior can punch while walking, running or jumping without breaking stride. Press punch again for a follow-up.",
+              "Its legs are closer together when it walks and runs.",
+            ],
+          },
           {
             version: "2026-12-12 16:03",
             title: "Basic moves for every model",
@@ -568,7 +576,8 @@
             run: { clip: "run", speed: 8, rate: 1 },
             jump: { still: "jump", moving: "jump", height: 1.4 },
             actions: [
-              { slot: "attack", label: "Punch", clips: ["punch"] },
+              // layered: plays over walking and running instead of stopping the model.
+              { slot: "attack", label: "Punch", clips: ["punch"], layered: { arms: /^(upper_arm|forearm|hand)/, torso: /^(spine|chest|neck|head)/ } },
               { slot: "attack2", label: "Kick", clips: ["kick"] },
               { slot: "eat", label: "Eat", clips: ["eat"] },
               { slot: "rest", label: "Sit", clips: ["sit_down"], loop: "sit_idle", outro: "stand_up" },
@@ -3465,6 +3474,8 @@
           rest: new Map(bones.map((b) => [b, b.quaternion.clone()])),
           angles: new Map(),
           materials: [...materials.values()].map((m) => ({ material: m, original: m.color.getHex() })),
+          layers: buildLayers(def, gltf.animations),
+          layer: null,
         };
         for (const m of current.materials) m.material.wireframe = $("wireCheck").checked;
 
@@ -3579,11 +3590,91 @@
         return new THREE.AnimationClip("die", duration, tracks);
       }
 
+      /* Layered actions: an attack played on top of whatever the legs are doing. */
+
+      // Splits each layered clip by body part. Arms replace the gait, the torso adds to it
+      // (so a running lean is kept), and the legs only take part while standing.
+      function buildLayers(def, clips) {
+        const layers = new Map();
+        for (const action of def.play.actions) {
+          const source = action.layered && clips.find((c) => c.name === action.clips[0]);
+          if (!source) continue;
+          const { arms, torso } = action.layered;
+          const part = (suffix, keep) =>
+            new THREE.AnimationClip(`${source.name}:${suffix}`, source.duration, source.tracks.filter((t) => keep(t.name)).map((t) => t.clone()));
+          layers.set(action, {
+            arms: part("arms", (n) => arms.test(n)),
+            torso: THREE.AnimationUtils.makeClipAdditive(part("torso", (n) => torso.test(n))),
+            legs: part("legs", (n) => !arms.test(n) && !torso.test(n)),
+          });
+        }
+        return layers;
+      }
+
+      function startLayer(def) {
+        const clips = current.layers.get(def);
+        const play = (clip) => {
+          const action = current.mixer.clipAction(clip);
+          action.reset().setLoop(THREE.LoopOnce, 1);
+          action.clampWhenFinished = true;
+          action.weight = 0;
+          return action.play();
+        };
+        current.layer = {
+          def,
+          time: 0,
+          length: clips.arms.duration,
+          planted: (current.speed ?? 0) > 0.5 || mode === "jump" ? 0 : 1,
+          release: null,
+          again: false,
+          arms: play(clips.arms),
+          torso: play(clips.torso),
+          legs: play(clips.legs),
+        };
+      }
+
+      function stopLayer() {
+        const layer = current.layer;
+        if (!layer) return;
+        for (const action of [layer.arms, layer.torso, layer.legs]) action.stop();
+        current.layer = null;
+      }
+
+      // Another full-body action is taking over: ease the attack out quickly.
+      function releaseLayer() {
+        if (!current.layer) return;
+        current.layer.release ??= 0;
+        current.layer.again = false;
+      }
+
+      function updateLayer(dt, speed) {
+        const layer = current.layer;
+        if (!layer) return;
+        layer.time += dt;
+        if (layer.release !== null) layer.release += dt;
+        if (layer.time >= layer.length || layer.release >= 0.15) {
+          const next = layer.again && layer.def;
+          stopLayer();
+          if (next) startLayer(next);
+          return;
+        }
+        let amount = THREE.MathUtils.smoothstep(layer.time, 0, 0.14) * (1 - THREE.MathUtils.smoothstep(layer.time, layer.length - 0.22, layer.length));
+        if (layer.release !== null) amount *= 1 - layer.release / 0.15;
+        const standing = mode === "loco" && speed < 0.5 ? 1 : 0;
+        if (mode !== "action") layer.planted = THREE.MathUtils.damp(layer.planted, standing, 10, dt);
+        // The mixer averages by weight, so this gives the clip exactly "share" of the pose.
+        const override = (share) => Math.min(share, 0.999) / (1 - Math.min(share, 0.999));
+        layer.arms.weight = override(amount);
+        layer.legs.weight = override(amount * layer.planted);
+        layer.torso.weight = amount;
+      }
+
       function animate(name, { once = false, rate = 1, fade = 0.18 } = {}) {
         const clip = findClip(name);
         const previous = current.action;
         if (!clip) {
           current.mixer.stopAllAction();
+          current.layer = null;
           current.action = null;
           current.name = "";
           restorePose();
@@ -3609,6 +3700,7 @@
       // Stop everything and return to the unposed skeleton before playing again.
       function clearAnimation() {
         current.mixer.stopAllAction();
+        current.layer = null;
         current.action = null;
         current.name = "";
         for (const [bone, q] of current.rest) bone.quaternion.copy(q);
@@ -3734,9 +3826,22 @@
 
       function perform(index) {
         const def = current?.def.play.actions[index];
-        if (!def || mode === "jump") return;
+        if (!def || (mode === "jump" && !def.layered)) return;
         if (isDead() && !def.stay) return;
         if (isDead()) return revive();
+        if (def.layered && current.layers.has(def)) {
+          // Already swinging: throw another as soon as this one lands.
+          if (current.layer?.release === null) {
+            current.layer.again = true;
+            return;
+          }
+          stopLayer();
+          if (mode !== "loco" && mode !== "jump") toLocomotion();
+          current.playing = true;
+          startLayer(def);
+          return;
+        }
+        releaseLayer();
         toLocomotion();
         current.playing = true;
         mode = "action";
@@ -3878,6 +3983,7 @@
         const floor = bed + jumpY;
         pivot.position.y = mode === "jump" || jumpY ? floor : THREE.MathUtils.damp(pivot.position.y, floor, 18, dt);
 
+        updateLayer(scaled, speed);
         current.mixer.update(scaled);
         moveBody(play, scaled);
         if (inWorld()) world.update(scaled);
@@ -3904,6 +4010,8 @@
         else if (mode === "action") text = move.def.stay ? "Down — press Revive" : move.def.label;
         else if (mode === "preview") text = `Previewing ${current.name}`;
         else if (mode === "pose") text = "Posing";
+        const attack = current.layer?.release === null ? current.layer.def.label : "";
+        if (attack) text = text === "Standing" ? attack : `${text} · ${attack}`;
         if (!current.playing) text = "Paused";
         if (inWorld()) text += ` · ${world.territory(pivot.position.x, pivot.position.z)}`;
         if ($("hud").textContent !== text) {
