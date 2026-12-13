@@ -107,6 +107,25 @@
       #pickerList h2 { margin: 0.7rem 0 0.35rem; }
       .model-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.3rem; }
       .model-grid button { display: flex; align-items: center; gap: 0.45rem; min-height: 2.4rem; text-align: left; font-size: 0.82rem; }
+      #helpBtn { position: absolute; top: 1.6rem; right: 0.75rem; z-index: 1; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--surface); font-weight: 700; }
+      #help {
+        width: min(34rem, calc(100% - 2rem));
+        max-height: 84vh;
+        padding: 1.2rem 1.4rem;
+        color: var(--text);
+        background: #0f172a;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 1.1rem;
+        font-size: 0.86rem;
+        line-height: 1.5;
+      }
+      #help::backdrop { background: rgba(3, 7, 18, 0.82); }
+      #help header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+      #help h2 { margin: 0; font-size: 1.2rem; letter-spacing: 0; text-transform: none; color: var(--text); }
+      #help h3 { margin: 1rem 0 0.35rem; font-size: 0.9rem; }
+      #help p { margin: 0; color: #cbd5e1; }
+      #help dl { grid-template-columns: minmax(7rem, auto) 1fr; }
+      #help dd { text-align: left; }
       #actionBar {
         position: absolute; right: 0.75rem; bottom: 2.6rem; left: 8.5rem;
         display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem;
@@ -183,7 +202,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 19:22</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 19:24</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -262,6 +281,7 @@
         </details>
 
         <div class="row" style="margin-top: 1rem">
+          <button type="button" id="openHelpBtn" aria-haspopup="dialog">❓ Instructions</button>
           <button type="button" id="openNotesBtn">📋 Release Notes</button>
         </div>
       </aside>
@@ -279,12 +299,31 @@
             <p class="note" id="pickerNote"></p>
           </div>
         </div>
+        <button type="button" id="helpBtn" aria-label="Instructions" aria-haspopup="dialog" title="Instructions (H)">?</button>
         <div id="hud" aria-live="polite">…</div>
         <div id="stick" aria-hidden="true"><div id="knob"></div></div>
         <div id="actionBar" role="toolbar" aria-label="Actions"></div>
         <div id="status" role="status">Loading…</div>
       </main>
     </div>
+
+    <dialog id="help" aria-labelledby="helpTitle">
+      <header>
+        <h2 id="helpTitle">How to use Model Explorer</h2>
+        <button type="button" id="closeHelpBtn" autofocus>Close</button>
+      </header>
+      <h3>Choose a model</h3>
+      <dl id="helpModels"></dl>
+      <h3>Move</h3>
+      <dl id="helpMove"></dl>
+      <h3 id="helpActionsTitle">Actions</h3>
+      <dl id="helpActions"></dl>
+      <p>Actions that hold a pose, such as sitting, last until you move or stand up.</p>
+      <h3>Look around</h3>
+      <dl id="helpCamera"></dl>
+      <h3>Side panels</h3>
+      <dl id="helpPanels"></dl>
+    </dialog>
 
     <div id="notesOverlay" class="rn-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="notesTitle">
       <div class="rn-modal">
@@ -296,9 +335,16 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 19:22";
+        const CURRENT_VERSION = "2026-12-12 19:24";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 19:24",
+            title: "Instructions",
+            items: [
+              "Press the ? button or the H key to see how to move, act, look around and use the panels. It lists your own key bindings and the current model's moves.",
+            ],
+          },
           {
             version: "2026-12-12 19:22",
             title: "Easier model picking",
@@ -4230,7 +4276,7 @@
         }
       }
 
-      const notesOpen = () => !$("notesOverlay").classList.contains("hidden");
+      const notesOpen = () => !$("notesOverlay").classList.contains("hidden") || $("help").open;
 
       addEventListener("keydown", (e) => {
         // Leave browser shortcuts alone.
@@ -4306,6 +4352,59 @@
       renderer.domElement.addEventListener("contextmenu", (e) => e.preventDefault());
       // Side buttons would otherwise navigate back and forward.
       renderer.domElement.addEventListener("mouseup", (e) => e.button > 2 && e.preventDefault());
+
+      /* Instructions: built when opened, so they match the current bindings and model. */
+
+      function fillList(id, rows) {
+        $(id).replaceChildren(
+          ...rows.flatMap(([term, text]) => {
+            const dt = document.createElement("dt");
+            const dd = document.createElement("dd");
+            dt.textContent = term;
+            dd.textContent = text;
+            return [dt, dd];
+          })
+        );
+      }
+
+      function openHelp() {
+        const keysFor = (slot) => bindings[slot].filter(Boolean).map(codeLabel).join(" or ") || "not set";
+        keys.clear();
+        fillList("helpModels", [
+          ["‹ ›, or [ ]", "Previous or next model"],
+          ["Name, or M", "Open the model list, then type to search"],
+        ]);
+        fillList("helpMove", [
+          ...["forward", "back", "left", "right", "run", "jump", "stand"].map((slot) => [FIXED_NAMES[slot], keysFor(slot)]),
+          ["Touch", "Drag the stick. Push it to the edge to run."],
+        ]);
+        const actions = current?.def.play.actions ?? [];
+        $("helpActionsTitle").textContent = current ? `Actions: ${current.def.label}` : "Actions";
+        fillList("helpActions", actions.map((a) => [a.label, `${keysFor(a.slot)}, or its button below the view`]));
+        fillList("helpCamera", [
+          ["Drag", "Turn the camera. A quick click is an action instead."],
+          ["Scroll or pinch", "Zoom"],
+          ["View panel", "Front, side, top and 3/4 views, auto-rotate, skeleton, wireframe, forest on or off"],
+        ]);
+        fillList("helpPanels", [
+          ["☰", "Show or hide the sidebar"],
+          ["Controls", "Click a binding, then press a new key or mouse button. Esc cancels, Delete clears."],
+          ["Animation", "Play any clip, pause, scrub and change its speed"],
+          ["Pose a bone", "Turn a single bone with the sliders"],
+          ["Colors & parts", "Recolor or hide parts"],
+          ["Details", "Triangle, bone and clip counts, and the model's credit"],
+        ]);
+        $("help").showModal();
+      }
+
+      for (const id of ["helpBtn", "openHelpBtn"]) $(id).addEventListener("click", openHelp);
+      $("closeHelpBtn").addEventListener("click", () => $("help").close());
+      // A click on the dimmed area closes it, as does Esc.
+      $("help").addEventListener("click", (e) => {
+        const r = $("help").getBoundingClientRect();
+        if (e.target === $("help") && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $("help").close();
+      });
+      $("help").addEventListener("close", () => document.activeElement?.blur?.());
 
       /* Remapping */
 
@@ -4654,6 +4753,7 @@
         if (e.code === "BracketLeft") stepModel(-1);
         else if (e.code === "BracketRight") stepModel(1);
         else if (e.code === "KeyM") openPicker();
+        else if (e.code === "KeyH") openHelp();
         else return;
         e.preventDefault();
       });
