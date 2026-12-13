@@ -157,7 +157,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 19:16</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 19:20</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -259,9 +259,16 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 19:16";
+        const CURRENT_VERSION = "2026-12-12 19:20";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-12 19:20",
+            title: "Flying kick",
+            items: [
+              "Kick while the dog warrior is running and it leaps into a flying kick, then lands still running.",
+            ],
+          },
           {
             version: "2026-12-12 19:16",
             title: "Punch on the move",
@@ -578,7 +585,8 @@
             actions: [
               // layered: plays over walking and running instead of stopping the model.
               { slot: "attack", label: "Punch", clips: ["punch"], layered: { arms: /^(upper_arm|forearm|hand)/, torso: /^(spine|chest|neck|head)/ } },
-              { slot: "attack2", label: "Kick", clips: ["kick"] },
+              // running: used instead when the model is at a run. momentum: it keeps its speed on landing.
+              { slot: "attack2", label: "Kick", clips: ["kick"], running: { label: "Flying kick", clips: ["flying_kick"], momentum: true, lunge: { from: 0, to: 1, forward: 7.2, linear: true, height: 1.3, air: [0.12, 0.8] } } },
               { slot: "eat", label: "Eat", clips: ["eat"] },
               { slot: "rest", label: "Sit", clips: ["sit_down"], loop: "sit_idle", outro: "stand_up" },
               { slot: "alt1", label: "Howl", clips: ["howl"] },
@@ -3825,7 +3833,9 @@
       }
 
       function perform(index) {
-        const def = current?.def.play.actions[index];
+        let def = current?.def.play.actions[index];
+        // Nothing but death interrupts a move that is carrying the model through the air.
+        if (mode === "action" && move.def.momentum && !def?.stay) return;
         if (!def || (mode === "jump" && !def.layered)) return;
         if (isDead() && !def.stay) return;
         if (isDead()) return revive();
@@ -3842,6 +3852,8 @@
           return;
         }
         releaseLayer();
+        const { walk, run } = current.def.play;
+        if (def.running && mode === "loco" && (current.speed ?? 0) > (walk.speed + run.speed) / 2) def = def.running;
         toLocomotion();
         current.playing = true;
         mode = "action";
@@ -3927,7 +3939,7 @@
             if (play.smooth && !wading && moving) rate *= THREE.MathUtils.clamp(speed / gait.speed, 0.6, 1.35);
             if (name !== current.name || (current.action && current.action.timeScale !== rate)) animate(name, { rate });
           }
-        } else current.speed = 0;
+        } else if (!move.def.momentum) current.speed = 0;
 
         if (speed && scaled) {
           // Screen-relative: "up" walks away from the camera.
@@ -3965,7 +3977,10 @@
           const done = linear ? air : THREE.MathUtils.smoothstep(air, 0, 1);
           const delta = done - move.done;
           move.done = done;
-          if (mode === "action") jumpY = Math.sin(air * Math.PI) * height;
+          if (mode === "action") {
+            const [up, down] = lunge.air ?? [from, to];
+            jumpY = Math.sin(THREE.MathUtils.clamp((move.time / move.length - up) / (down - up), 0, 1) * Math.PI) * height;
+          }
           // "forward" is where the model faces; "side" is toward its left.
           const sin = Math.sin(pivot.rotation.y);
           const cos = Math.cos(pivot.rotation.y);
