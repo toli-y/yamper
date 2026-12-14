@@ -1250,7 +1250,7 @@
     </style>
   </head>
   <body data-visual-style="stylized">
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:46</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:50</div>
 
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
@@ -13867,7 +13867,7 @@
       // Where the mouth is on the model (x to the side, y up, z forward), for held prey and herbs.
       const RIGGED_MOUTH = new THREE.Vector3(0, 17.6, 23.4);
       // Clips a standing cat plays now and then (those the model has).
-      const RIGGED_IDLE_EXTRAS = ["look_around", "groom", "stretch", "yawn", "ear_scratch", "tail_flick"];
+      const RIGGED_IDLE_EXTRAS = ["look_around", "groom", "stretch", "head_shake", "sniff"];
       const riggedCatAsset = { status: "idle", gltf: null };
 
       function loadRiggedCatAsset() {
@@ -21535,9 +21535,16 @@
 
       let rnListenersBound = false;
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-13 21:46";
+        const CURRENT_VERSION = "2026-12-13 21:50";
         const STORAGE_KEY = "yamper:warrior-clans:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-13 21:50",
+            title: "Idle Life for the Rigged Cats",
+            items: [
+              "Rigged cats that stand around now groom a paw and wash their face, stretch, shake their head, sniff the ground and look around, and sit down after a while.",
+            ],
+          },
           {
             version: "2026-12-13 21:46",
             title: "Rigged, Animated Cats with 30 Coats (Realistic Style)",
@@ -23947,7 +23954,8 @@
                     }
                   };
                   drive(0, 20);
-                  assert(["idle", "look_around", "groom", "stretch", "yawn", "ear_scratch", "tail_flick"].includes(p.model.rig.current), `Standing cat idles (${p.model.rig.current})`);
+                  assert(["idle", ...RIGGED_IDLE_EXTRAS].includes(p.model.rig.current), `Standing cat idles (${p.model.rig.current})`);
+                  for (const clip of RIGGED_IDLE_EXTRAS) assert(!!p.model.rig.actions[clip], `Rigged cat has the ${clip} idle`);
                   drive(10.2 / 60, 40);
                   assert(p.model.rig.current === "gallop", `Running cat gallops (${p.model.rig.current})`);
                   drive(5.7 / 60, 40, true);

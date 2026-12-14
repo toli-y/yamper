@@ -218,7 +218,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:37</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:50</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -359,9 +359,17 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-13 21:37";
+        const CURRENT_VERSION = "2026-12-13 21:50";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-13 21:50",
+            title: "More idle animations for the cat",
+            items: [
+              "Cat (rigged) has four new idles: it grooms a paw and washes its face, takes a long stretch, shakes its head and sniffs the ground.",
+              "Left standing, it now and then plays one of these, or looks around. Each is also in the Animation list.",
+            ],
+          },
           {
             version: "2026-12-13 21:37",
             title: "An elegant walk and two scratches",
@@ -778,6 +786,8 @@
           coats: true,
           play: {
             idle: "idle",
+            // A cat that stands still plays one of these now and then.
+            idleExtras: ["look_around", "groom", "stretch", "head_shake", "sniff"],
             // Speeds are each clip's stride speed times its rate, so the paws do not slide.
             walk: { clip: "walk", speed: 1.28, rate: 1.6 },
             run: { clip: "gallop", speed: 5.3, rate: 1.55 },
@@ -4755,7 +4765,24 @@
             const moving = play.smooth ? speed > 0 : wantsMove;
             // The gait follows the speed actually reached, so a run starts as a walk.
             if (play.smooth) gait = speed > (play.walk.speed + play.run.speed) / 2 ? play.run : play.walk;
-            const name = wading ? play.swim : moving ? gait.clip : play.idle;
+            // Standing still for a while, the model may play one of its idle extras once.
+            const extras = play.idleExtras ?? [];
+            if (moving || wading || !extras.length) {
+              current.idleClock = 0;
+              current.extra = null;
+            } else {
+              current.idleClock = (current.idleClock ?? 0) + scaled;
+              const playing = current.extra && current.action?.getClip().name === current.extra;
+              // Done, or something else took over: back to the plain idle.
+              if (current.extra && (!playing || current.action.time >= current.action.getClip().duration - 0.05)) current.extra = null;
+              else if (!current.extra && current.idleClock > (current.nextExtra ??= 5 + Math.random() * 6)) {
+                current.extra = extras[Math.floor(Math.random() * extras.length)];
+                current.idleClock = 0;
+                current.nextExtra = 5 + Math.random() * 6;
+                animate(current.extra, { once: true, fade: 0.35 });
+              }
+            }
+            const name = wading ? play.swim : moving ? gait.clip : current.extra ?? play.idle;
             let rate = !wading && moving ? gait.rate ?? 1 : 1;
             if (play.smooth && !wading && moving) rate *= THREE.MathUtils.clamp(speed / gait.speed, 0.6, 1.35);
             if (name && (name !== current.name || (current.action && current.action.timeScale !== rate))) {
