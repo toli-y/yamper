@@ -97,7 +97,7 @@ The cat above with a skeleton and animations added (modified from the original).
 - **Generator:** Khronos glTF Blender I/O v5.3.43
 - **Dimensions (width × height × length):** 12.59 × 37.25 × 54.76
 - **Meshes:** `CatBody` (6,250 tris), `CatEyes` (2,128), `CatNoseMouth` (2,952), `CatWhiskers` (492), with UVs, no textures or shape keys
-- **Materials:** `initialShadingGroup` (body), `phongE1SG` (eyes), `phongE2SG` (nose and mouth), `Cat2SG` (whiskers). Non-metallic, roughness 0.6, no color set, so they render white. Assign colors per mesh in code.
+- **Materials:** `initialShadingGroup` (body), `phongE1SG` (eyes), `phongE2SG` (nose and mouth), `Cat2SG` (whiskers). Non-metallic, roughness 0.6, no color set, so they render white. Assign colors per mesh in code. Model Explorer paints eight coats (tabby, tuxedo, colorpoint, calico and solid colors) and slit-pupil eyes with shaders, from each point's rest position, so no textures are needed.
 - **Animations:** `idle` (6.00 s), `walk` (0.93 s), `gallop` (0.67 s), `attack` (1.10 s), `pounce` (2.20 s), `jump` (1.30 s), `leap` (0.90 s), `roll` (1.40 s), `look_around` (4.50 s), `die` (1.80 s, holds the last pose). All play in place: code moves the model and adds jump height. Paws do not slide when the ground speed is about 19.9 model units per second for `walk` and 72 for `gallop`, at normal playback. `jump` (standing) is airborne from 27% to 72% of the clip and lands front paws first; `leap` (running jump) is airborne from 15% to 72.3%, lands on the gallop's front footfall and ends on its first hind footfall, so `gallop` can follow from its start. `pounce` is airborne from 46% to 74%, and `roll` turns over (to the cat's left) from 20% to 78%.
 
 ### Skeleton (29 bones, armature `CatRig`)
