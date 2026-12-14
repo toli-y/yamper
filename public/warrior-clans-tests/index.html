@@ -333,7 +333,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 14:20</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:46</div>
 
     <div class="rn-backdrop hidden" id="rnBackdrop" role="dialog" aria-modal="true">
       <div class="rn-modal">
@@ -365,10 +365,10 @@
           Runs deterministic fast-forward gameplay simulations (<code>window.WarriorHeadlessTest.runAll()</code> via
           <code>?autotest=1</code>) on the converged Warrior Clans core engine across all three live-switchable visual
           styles — Stylized 3D, 8-Bit Pixel Voxel, and Naturalist Realistic PBR — verifying 26 mechanics, lunar/Gathering,
-          mouth-prey, wildlife-AI, cat-anatomy, visual-switching, &amp; validation TODO suites (78 total tests) without waiting on real-time clocks.
+          mouth-prey, wildlife-AI, cat-anatomy, visual-switching, &amp; validation TODO suites (81 total tests) without waiting on real-time clocks.
         </p>
         <div class="controls-row">
-          <button type="button" id="runAllBtn">▶ Run All 3 Visual Styles (78 Tests)</button>
+          <button type="button" id="runAllBtn">▶ Run All 3 Visual Styles (81 Tests)</button>
           <button type="button" class="secondary" data-run-one="warrior-clans">Run Stylized 3D</button>
           <button type="button" class="secondary" data-run-one="warrior-clans-pixel">Run 8-Bit Pixel</button>
           <button type="button" class="secondary" data-run-one="warrior-clans-realistic">Run Realistic PBR</button>
@@ -386,7 +386,7 @@
         </div>
         <div class="kpi">
           <div class="kpi-label">Tests Passed</div>
-          <div class="kpi-val" id="kpiTests">0 / 78</div>
+          <div class="kpi-val" id="kpiTests">0 / 81</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Assertions Verified</div>
@@ -405,9 +405,16 @@
 
     <script>
       (function () {
-        const CURRENT_VERSION = "2026-12-12 14:20";
+        const CURRENT_VERSION = "2026-12-13 21:46";
         const STORAGE_KEY = "yamper:warrior-clans-tests:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-13 21:46",
+            title: "Rigged Cat Model Option Suite (81 Tests)",
+            items: [
+              "Added rigged_cat_model_option_coats_and_clips to every visual style (81 total tests): the rigged cat loads, the player wears the coat picked at the start, other cats get stable coats from their names, idle, gallop, stalking walk and scratch play from motion and state, prey sits in the jaws, and the Classic/Rigged switch rebuilds every cat.",
+            ],
+          },
           {
             version: "2026-12-12 14:20",
             title: "8-Phase Lunar Cycle, Full-Moon Gathering Truce & Post-Gathering Diplomacy Suite (78 Tests)",
@@ -601,7 +608,7 @@
           const assertions = completed.reduce((s, r) => s + (r.assertions || 0), 0);
           const errs = completed.reduce((s, r) => s + ((r.runtimeErrors && r.runtimeErrors.length) || 0), 0);
 
-          document.getElementById("kpiTests").textContent = `${passed} / ${total || 78}`;
+          document.getElementById("kpiTests").textContent = `${passed} / ${total || 81}`;
           document.getElementById("kpiAssertions").textContent = String(assertions);
           document.getElementById("kpiErrors").textContent = String(errs);
           const statusEl = document.getElementById("kpiStatus");

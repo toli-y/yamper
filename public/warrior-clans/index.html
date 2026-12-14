@@ -360,6 +360,19 @@
         color: #fde68a;
       }
 
+      .coat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 1.9rem);
+        gap: 0.42rem;
+      }
+      .coat-grid .swatch-btn { width: 1.9rem; height: 1.9rem; }
+      .coat-name { margin-top: 0.35rem; font-size: 0.78rem; opacity: 0.85; min-height: 1.1em; }
+      .rigged-only, .realistic-only { display: none; }
+      body[data-visual-style="realistic"] .realistic-only { display: block; }
+      body[data-visual-style="realistic"][data-cat-model="rigged"] .rigged-only { display: block; }
+      body[data-visual-style="realistic"][data-cat-model="rigged"] .classic-look { display: none; }
+      .model-seg { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
       .swatches {
         display: flex;
         flex-wrap: wrap;
@@ -1237,7 +1250,7 @@
     </style>
   </head>
   <body data-visual-style="stylized">
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 14:20</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:46</div>
 
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
@@ -1248,6 +1261,7 @@
       </div>
       <button type="button" id="pixelScaleBtn" class="style-sub-btn hidden" title="Toggle pixel crunchiness">👾 Pixel: 4× Retro</button>
       <button type="button" id="skyLightingBtn" class="style-sub-btn hidden" title="Change natural sky lighting">🌅 Sky: Live Day/Night</button>
+      <button type="button" id="catModelBtn" class="style-sub-btn hidden" title="Switch every cat between the classic and the rigged model">🐈 Cats: Rigged</button>
     </div>
 
     <canvas id="scene"></canvas>
@@ -1334,14 +1348,31 @@
             <div class="name-preview" id="namePreview"></div>
           </div>
 
-          <div class="field-group">
+          <div class="field-group realistic-only">
+            <div class="field-label"><span>Cat Model (Realistic Style, Switchable Anytime In-Game)</span></div>
+            <div class="model-seg" role="group" aria-label="Cat model">
+              <button type="button" class="chip" data-cat-model-btn="rigged" title="Animated, rigged cat with 30 coats">🐈 Rigged · 30 coats</button>
+              <button type="button" class="chip" data-cat-model-btn="classic" title="The original cats, with fur color and anatomy sliders">🧶 Classic</button>
+            </div>
+          </div>
+
+          <div class="field-group rigged-only">
+            <div class="field-label">
+              <span>Coat</span>
+              <button type="button" id="randomCoatBtn" class="chip">🎲 Random Coat</button>
+            </div>
+            <div class="coat-grid" id="coatSwatches" role="listbox" aria-label="Coat"></div>
+            <div class="coat-name" id="coatName"></div>
+          </div>
+
+          <div class="field-group classic-look">
             <div class="field-label"><span>Fur Color</span></div>
             <div class="swatches" id="furSwatches">
               <input type="color" id="furCustom" value="#d96b27" title="Custom fur color" />
             </div>
           </div>
 
-          <div class="field-group">
+          <div class="field-group classic-look">
             <div class="field-label"><span>Eye Color</span></div>
             <div class="swatches" id="eyeSwatches">
               <input type="color" id="eyeCustom" value="#22c55e" title="Custom eye color" />
@@ -1736,6 +1767,8 @@
       import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
       import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
       import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+      import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 
       /* =====================================================================
          1. UNIFIED CORE CONSTANTS, LORE, CLANS, SPECIALTIES & PREMADE MAPS
@@ -13479,8 +13512,11 @@
           getTerritoryAt,
           refreshGroundVerticesNear,
           createPedestalMesh,
-          createCatModel: (fur, eyes, sc = 1, rawTraits = null) => {
+          createCatModel: (fur, eyes, sc = 1, rawTraits = null, look = null) => {
             ensureRealisticAssets();
+            if (riggedCatsActive()) {
+              return createRiggedCatModel(sc, rawTraits, look, () => buildHeldPreyVisual(DEFAULT_HELD_PREY_DEF, 1, "realistic", FUR_TEX));
+            }
             return createCatModel(fur, eyes, sc, rawTraits);
           },
           createHeldPreyMesh: (td, cnt = 1) => {
@@ -13531,6 +13567,556 @@
       }
 
       /* =====================================================================
+         3b. RIGGED CAT MODEL (an option of the Realistic style)
+         The animated, rigged cat from Model Explorer. It keeps the procedural cat's interface
+         (root, bodyPivot, headGrp, heldPrey, heldHerb, legs, tailPivot, furMat, eyeMat, traits),
+         so the rest of the game drives it the same way; animateCatRig hands it to animateRiggedCat.
+      ===================================================================== */
+      /* Cat coats for the rigged cat (models/cat.glb, a copy of Model Explorer's cat_low_poly_rigged.glb).
+         The same block is in Model Explorer and Warrior Clans: keep the two copies in step. The model has no colors or textures, so the coat is
+         worked out per pixel from the rest position of the surface (model units: x to the side, y up,
+         z forward; paws at y = 0, nose at z = 25). It stays put on the fur while the cat moves. */
+
+      // white: how much white spotting, from 0 (none) through locket, tuxedo, bicolor and harlequin to van (0.93).
+      const CAT_COATS = [
+        { id: "ginger", label: "Ginger tabby", coat: "mackerel", base: "#d98a3e", dark: "#94451a", light: "#f6e0bc", eyes: "#d8a92a", nose: "#d98a84" },
+        { id: "silver", label: "Silver tabby", coat: "mackerel", base: "#aeb0b4", dark: "#2f3136", light: "#ecebe8", eyes: "#8dbd45", nose: "#c98d8d" },
+        { id: "brown", label: "Brown tabby", coat: "mackerel", base: "#8d6b47", dark: "#2b2119", light: "#d9c3a0", eyes: "#9bb04a", nose: "#a8706a" },
+        { id: "cream-tabby", label: "Cream tabby", coat: "mackerel", base: "#ecd2ac", dark: "#c4925f", light: "#fbf1e2", eyes: "#c98d2e", nose: "#e3a1a6" },
+        { id: "ginger-white", label: "Ginger and white", coat: "mackerel", base: "#d98a3e", dark: "#a2521f", light: "#f6e0bc", white: 0.6, eyes: "#d8a92a", nose: "#e3a1a6" },
+        { id: "brown-white", label: "Brown tabby and white", coat: "mackerel", base: "#8d6b47", dark: "#2b2119", light: "#d9c3a0", white: 0.4, eyes: "#9bb04a", nose: "#e3a1a6" },
+        { id: "ginger-marble", label: "Ginger marble", coat: "classic", base: "#dc8c40", dark: "#8f4218", light: "#f6e0bc", eyes: "#d8a92a", nose: "#d98a84" },
+        { id: "brown-marble", label: "Brown marble", coat: "classic", base: "#9a7650", dark: "#2a1f17", light: "#dcc7a4", eyes: "#b9a536", nose: "#a8706a" },
+        { id: "silver-marble", label: "Silver marble", coat: "classic", base: "#b9bbbe", dark: "#26272b", light: "#efeeeb", eyes: "#8dbd45", nose: "#c98d8d" },
+        { id: "bengal", label: "Bengal", coat: "spotted", base: "#d39b4e", dark: "#3b2416", light: "#f3dfb6", eyes: "#7fae3a", nose: "#b5684f" },
+        { id: "silver-spotted", label: "Silver spotted", coat: "spotted", base: "#b7b8b6", dark: "#2a2a2d", light: "#ecebe6", eyes: "#9cc63c", nose: "#c98d8d" },
+        { id: "abyssinian", label: "Abyssinian", coat: "ticked", base: "#b06a35", dark: "#4a2a17", light: "#e8c49a", eyes: "#c7a12e", nose: "#b5684f" },
+        { id: "black", label: "Black", coat: "solid", base: "#27242b", dark: "#1c1a1f", light: "#433e49", eyes: "#e2b52c", nose: "#2b2427", whiskers: "#cfcfcf", roughness: 0.42 },
+        { id: "blue", label: "Russian blue", coat: "solid", base: "#7a8592", dark: "#5d6772", light: "#98a2ad", eyes: "#5cb45c", nose: "#5a606a", roughness: 0.75 },
+        { id: "white", label: "White", coat: "solid", base: "#f3f0ea", dark: "#d8d2c8", light: "#ffffff", eyes: "#6aa7e0", nose: "#eba5ad" },
+        { id: "odd-eyed", label: "Odd-eyed white", coat: "solid", base: "#f3f0ea", dark: "#d8d2c8", light: "#ffffff", eyes: "#4f9be6", eyes2: "#e0b23a", nose: "#eba5ad" },
+        { id: "havana", label: "Havana brown", coat: "solid", base: "#5e3727", dark: "#46271c", light: "#7a4c3a", eyes: "#7fb24a", nose: "#7a4c44", roughness: 0.5 },
+        { id: "cream", label: "Cream", coat: "solid", base: "#ecd5b4", dark: "#dcbf98", light: "#fbf0e0", eyes: "#d19a32", nose: "#e3a1a6" },
+        { id: "tuxedo", label: "Tuxedo", coat: "solid", base: "#1e1c20", dark: "#1e1c20", light: "#3a3640", white: 0.42, eyes: "#9bc63c", nose: "#e3a1a6" },
+        { id: "blue-white", label: "Blue and white", coat: "solid", base: "#7a8592", dark: "#5d6772", light: "#98a2ad", white: 0.62, eyes: "#d8a92a", nose: "#e3a1a6" },
+        { id: "harlequin", label: "Harlequin", coat: "solid", base: "#1e1c20", dark: "#1e1c20", light: "#3a3640", white: 0.82, eyes: "#d8a92a", nose: "#e3a1a6" },
+        { id: "van", label: "Turkish van", coat: "mackerel", base: "#d98a3e", dark: "#a2521f", light: "#f6e0bc", white: 0.93, eyes: "#d8a92a", nose: "#eba5ad" },
+        { id: "seal-point", label: "Seal point", coat: "points", base: "#d2b48c", dark: "#4b3428", light: "#f4e9d6", eyes: "#3f8ee6", nose: "#4b3428" },
+        { id: "blue-point", label: "Blue point", coat: "points", base: "#c9cbd0", dark: "#68707e", light: "#f2f2f0", eyes: "#4f9be6", nose: "#68707e" },
+        { id: "flame-point", label: "Flame point", coat: "points", base: "#eedcc0", dark: "#d07a36", light: "#fbf3e6", eyes: "#4f9be6", nose: "#e3a1a6" },
+        { id: "snowshoe", label: "Snowshoe", coat: "points", base: "#d6bd98", dark: "#4b3428", light: "#f4e9d6", white: 0.4, eyes: "#3f8ee6", nose: "#e3a1a6" },
+        { id: "calico", label: "Calico", coat: "patches", base: "#d9822f", dark: "#25201f", light: "#f8f5ef", white: 0.55, scale: 0.12, eyes: "#cfa52a", nose: "#e3a1a6" },
+        { id: "dilute-calico", label: "Dilute calico", coat: "patches", base: "#e7c296", dark: "#7c8492", light: "#f8f5ef", white: 0.55, scale: 0.12, eyes: "#c98d2e", nose: "#e3a1a6" },
+        { id: "tortie", label: "Tortoiseshell", coat: "patches", base: "#c9722c", dark: "#231d1c", light: "#c9722c", scale: 0.3, eyes: "#d8a92a", nose: "#3a2a2a" },
+        { id: "smoke", label: "Black smoke", coat: "smoke", base: "#29262c", dark: "#1c1a1f", light: "#c9cacd", eyes: "#e2b52c", nose: "#2b2427" },
+      ];
+
+      const CAT_COAT_PATTERNS = { solid: 0, mackerel: 1, classic: 2, spotted: 3, ticked: 4, points: 5, patches: 6, smoke: 7 };
+
+      const CAT_COAT_GLSL = /* glsl */ `
+        uniform int uCoat;
+        uniform vec3 uBase;
+        uniform vec3 uDark;
+        uniform vec3 uLight;
+        uniform float uWhite;
+        uniform float uScale;
+        uniform float uSeed;
+        varying vec3 vRest;
+        varying vec3 vRestNormal;
+
+        float coatHash(vec3 p) {
+          p = fract(p * 0.3183099 + 0.1);
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+        float coatNoise(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(coatHash(i), coatHash(i + vec3(1, 0, 0)), f.x), mix(coatHash(i + vec3(0, 1, 0)), coatHash(i + vec3(1, 1, 0)), f.x), f.y),
+            mix(mix(coatHash(i + vec3(0, 0, 1)), coatHash(i + vec3(1, 0, 1)), f.x), mix(coatHash(i + vec3(0, 1, 1)), coatHash(i + vec3(1, 1, 1)), f.x), f.y),
+            f.z);
+        }
+        float coatFbm(vec3 p) {
+          return 0.55 * coatNoise(p) + 0.3 * coatNoise(p * 2.1 + 7.3) + 0.15 * coatNoise(p * 4.3 + 1.7);
+        }
+
+        vec3 coatColor(vec3 p, vec3 n) {
+          // Body regions.
+          float tailT = dot(p - vec3(0.0, 19.0, -15.0), normalize(vec3(0.0, 17.6, -14.3)));
+          float tail = smoothstep(-16.5, -19.5, p.z) * smoothstep(18.0, 21.0, p.y);
+          float head = smoothstep(16.0, 18.5, p.z) * smoothstep(13.0, 16.0, p.y);
+          float legs = smoothstep(10.5, 8.0, p.y) * (1.0 - tail);
+          float paws = smoothstep(3.2, 1.4, p.y);
+          float under = smoothstep(-0.1, -0.55, n.y) * smoothstep(17.5, 13.5, p.y) * (1.0 - tail);
+          float chest = smoothstep(0.05, 0.5, n.z) * smoothstep(19.5, 16.0, p.y) * smoothstep(9.0, 13.0, p.z) * (1.0 - head) * (1.0 - legs);
+          float throat = head * smoothstep(-0.05, -0.5, n.y);
+          float muzzle = head * smoothstep(22.0, 23.8, p.z) * smoothstep(21.2, 19.6, p.y);
+          float ears = head * smoothstep(24.2, 25.4, p.y);
+          float body = (1.0 - legs) * (1.0 - tail) * (1.0 - head);
+          vec3 q = p + uSeed * 13.7;
+          float wob = coatFbm(q * 0.2);
+
+          // Tabby markings shared by the striped and spotted coats.
+          float spine = body * smoothstep(1.7, 0.6, abs(p.x)) * smoothstep(19.5, 21.5, p.y);
+          float rings = legs * (1.0 - paws) * smoothstep(0.35, 0.8, sin(p.y * 1.9 + (wob - 0.5) * 3.0));
+          float tailRings = tail * max(smoothstep(0.25, 0.7, sin(tailT * 1.25)), smoothstep(15.0, 18.0, tailT));
+          float brow = head * (1.0 - muzzle) * smoothstep(22.8, 23.8, p.y) * smoothstep(0.25, 0.75, sin(abs(p.x) * 4.2 + 0.4));
+          float cheek = head * smoothstep(2.3, 3.3, abs(p.x)) * smoothstep(0.45, 0.1, abs(p.y - 20.2 - (p.z - 22.0) * 0.45));
+          float face = max(brow, cheek);
+          float pale = max(max(under, muzzle), max(throat, chest * 0.75));
+
+          vec3 c = uBase;
+          float dark = 0.0;
+          float light = 0.0;
+          if (uCoat == 1) {
+            // Mackerel tabby: narrow bands down the flanks.
+            float bands = body * smoothstep(0.3, 0.75, sin(p.z * 1.25 + abs(p.x) * 0.35 + (wob - 0.5) * 5.0)) * smoothstep(12.0, 16.5, p.y);
+            dark = max(max(bands, spine), max(max(rings, tailRings), face));
+            light = pale;
+          } else if (uCoat == 2) {
+            // Classic (marbled) tabby: a swirl on each flank and lines down the back.
+            vec3 f = (p - vec3(sign(p.x) * 4.0, 15.5, -3.0)) * vec3(0.5, 1.0, 0.7);
+            float swirl = body * smoothstep(0.2, 0.65, sin(length(f) * 1.5 + (wob - 0.5) * 4.0)) * smoothstep(11.5, 15.0, p.y) * smoothstep(1.6, 2.6, abs(p.x));
+            float lines = body * smoothstep(2.6, 1.6, abs(p.x)) * smoothstep(19.0, 21.0, p.y) * smoothstep(0.1, 0.6, cos(abs(p.x) * 5.0));
+            dark = max(max(swirl, lines), max(max(rings, tailRings), face));
+            light = pale;
+          } else if (uCoat == 3) {
+            // Spotted tabby.
+            float spots = body * smoothstep(0.62, 0.7, coatNoise(q * vec3(0.6, 0.62, 0.42))) * smoothstep(11.5, 15.0, p.y);
+            float legSpots = legs * (1.0 - paws) * smoothstep(0.64, 0.72, coatNoise(q * 0.7 + 3.0));
+            dark = max(max(spots, spine * 0.8), max(max(legSpots, tailRings), face));
+            light = pale;
+          } else if (uCoat == 4) {
+            // Ticked: grainy agouti fur, a darker spine, faint bars and a dark tail tip.
+            c = uBase * (0.82 + 0.36 * coatNoise(q * 2.6));
+            dark = max(max(spine * 0.6, rings * 0.35), max(tail * smoothstep(13.0, 18.0, tailT), face * 0.5));
+            light = pale * 0.8;
+          } else if (uCoat == 5) {
+            // Colorpoint: pale body, darker along the back, dark face, ears, legs and tail.
+            float mask = head * smoothstep(5.2, 2.6, length((p - vec3(0.0, 20.0, 24.0)) * vec3(0.75, 1.0, 1.0)));
+            float points = max(max(mask, ears), max(smoothstep(8.5, 2.0, p.y), tail * smoothstep(-3.0, 9.0, tailT)));
+            c = mix(mix(uLight, uBase, smoothstep(16.0, 23.0, p.y) * 0.45), uDark, clamp(points, 0.0, 1.0));
+          } else if (uCoat == 6) {
+            // Patches: calico on white, or tortoiseshell when there is no white.
+            float a = coatFbm(q * uScale + 3.1);
+            if (uWhite > 0.0) {
+              float black = smoothstep(0.53, 0.57, coatFbm(q * uScale + vec3(11.0, 5.0, 17.0))) * (1.0 - smoothstep(0.49, 0.53, a));
+              c = mix(mix(uLight, uBase, smoothstep(0.49, 0.53, a)), uDark, black);
+              c = mix(c, uBase, (1.0 - black) * (1.0 - smoothstep(0.4, 0.45, a)) * 0.0);
+            } else {
+              c = mix(uDark, uBase, smoothstep(0.44, 0.56, a + (coatNoise(q * 1.3) - 0.5) * 0.25));
+            }
+          } else if (uCoat == 7) {
+            // Smoke: dark tips over a pale undercoat that shows on the belly and flanks.
+            float tip = smoothstep(9.0, 21.0, p.y) * (1.0 - under * 0.8);
+            tip = max(tip, max(head * 0.9, max(legs * 0.85, tail)));
+            c = mix(uLight, uBase, clamp(tip + (wob - 0.5) * 0.3, 0.0, 1.0));
+          } else {
+            // Solid, with a faint dappling so it does not look like plastic.
+            c = mix(uBase, uDark, smoothstep(0.45, 0.75, wob) * 0.35);
+            light = max(under, throat) * 0.35;
+          }
+          c = mix(c, uDark, clamp(dark, 0.0, 1.0));
+          c = mix(c, uLight, clamp(light, 0.0, 1.0));
+
+          // White spotting: belly, chest, throat, paws, muzzle and blaze turn white first, the back,
+          // head, ears and tail last.
+          if (uWhite > 0.0) {
+            float blaze = head * smoothstep(0.9, 0.35, abs(p.x)) * smoothstep(21.0, 23.5, p.z) * smoothstep(23.4, 21.8, p.y);
+            float f = 0.5 + 0.45 * smoothstep(4.0, 23.0, p.y);
+            f = min(f, mix(1.0, 0.1, under));
+            f = min(f, mix(1.0, 0.2, chest));
+            f = min(f, mix(1.0, 0.25, throat));
+            f = min(f, mix(1.0, 0.3, paws));
+            f = min(f, mix(1.0, 0.35, muzzle));
+            f = min(f, mix(1.0, 0.42, blaze));
+            f = min(f, mix(1.0, 0.5, legs));
+            float headTop = head * (1.0 - muzzle) * (1.0 - blaze) * smoothstep(20.5, 23.0, p.y);
+            f = max(f, max(0.95 * headTop, 0.97 * max(tail, ears)));
+            f += (wob - 0.5) * 0.14;
+            c = mix(c, vec3(0.9, 0.89, 0.86), 1.0 - smoothstep(uWhite - 0.03, uWhite + 0.03, f));
+          }
+
+          // Pink inside the ears.
+          float innerEar = head * smoothstep(24.0, 25.2, p.y) * smoothstep(0.15, 0.55, n.z) * smoothstep(1.6, 2.6, abs(p.x));
+          return mix(c, vec3(0.78, 0.5, 0.5), innerEar * 0.65);
+        }
+      `;
+
+      // Iris with a slit pupil, a darker rim and a catch-light. The eyes sit at x = ±1.65, y = 21.15.
+      const CAT_EYE_GLSL = /* glsl */ `
+        uniform vec3 uIris;
+        uniform vec3 uIris2;
+        varying vec3 vRest;
+        vec3 eyeColor(vec3 p) {
+          float side = p.x < 0.0 ? -1.0 : 1.0;
+          vec3 iris = side > 0.0 ? uIris : uIris2;
+          vec2 q = vec2(p.x - side * 1.65, p.y - 21.15);
+          float r = length(q / vec2(1.15, 1.25));
+          vec3 c = iris * (0.7 + 0.45 * smoothstep(0.95, 0.15, r));
+          c = mix(c, iris * 0.3, smoothstep(0.78, 1.0, r));
+          c = mix(c, vec3(0.015), smoothstep(1.0, 0.75, length(q / vec2(0.24, 0.92))));
+          return mix(c, vec3(1.0), 0.9 * smoothstep(0.3, 0.12, length(q - vec2(-side * 0.32, 0.42))));
+        }
+      `;
+
+      /** Gives one cat's body and eyes the coat shaders. meshes: the cat's meshes; materials are replaced
+          by copies, so clones of the model can each wear their own coat. Returns { set(coat), ... }. */
+      function makeCatCoat(meshes, names = { body: "CatBody", eyes: "CatEyes", nose: "CatNoseMouth", whiskers: "CatWhiskers" }) {
+        const find = (name) => meshes.find((m) => m.name === name);
+        const own = (mesh) => {
+          if (mesh && !mesh.material.userData.catCoat) {
+            mesh.material = mesh.material.clone();
+            mesh.material.userData.catCoat = true;
+          }
+          return mesh;
+        };
+        const body = own(find(names.body));
+        const eyes = own(find(names.eyes));
+        const nose = own(find(names.nose));
+        const whiskers = own(find(names.whiskers));
+        const coat = {
+          uCoat: { value: 0 },
+          uBase: { value: new THREE.Color() },
+          uDark: { value: new THREE.Color() },
+          uLight: { value: new THREE.Color() },
+          uWhite: { value: 0 },
+          uScale: { value: 0.12 },
+          uSeed: { value: 0 },
+        };
+        const iris = { uIris: { value: new THREE.Color() }, uIris2: { value: new THREE.Color() } };
+        const rest = (shader, normal) => {
+          shader.vertexShader = shader.vertexShader
+            .replace("#include <common>", `#include <common>\nvarying vec3 vRest;${normal ? "\nvarying vec3 vRestNormal;" : ""}`)
+            .replace("#include <begin_vertex>", `#include <begin_vertex>\nvRest = position;${normal ? "\nvRestNormal = normal;" : ""}`);
+        };
+        if (body) {
+          body.material.onBeforeCompile = (shader) => {
+            Object.assign(shader.uniforms, coat);
+            rest(shader, true);
+            shader.fragmentShader = shader.fragmentShader
+              .replace("#include <common>", `#include <common>\n${CAT_COAT_GLSL}`)
+              .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= coatColor(vRest, normalize(vRestNormal));");
+          };
+          body.material.customProgramCacheKey = () => "cat-coat";
+          body.material.needsUpdate = true;
+        }
+        if (eyes) {
+          eyes.material.onBeforeCompile = (shader) => {
+            Object.assign(shader.uniforms, iris);
+            rest(shader, false);
+            shader.fragmentShader = shader.fragmentShader
+              .replace("#include <common>", `#include <common>\n${CAT_EYE_GLSL}`)
+              .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= eyeColor(vRest);");
+          };
+          eyes.material.customProgramCacheKey = () => "cat-eyes";
+          eyes.material.roughness = 0.15;
+          eyes.material.needsUpdate = true;
+        }
+        return {
+          body,
+          eyes,
+          nose,
+          whiskers,
+          coat: null,
+          /** Wears one of CAT_COATS (or its id). seed varies the patches and stripes between cats. */
+          set(choice, seed = 0) {
+            const c = typeof choice === "string" ? CAT_COATS.find((x) => x.id === choice) ?? CAT_COATS[0] : choice;
+            coat.uCoat.value = CAT_COAT_PATTERNS[c.coat] ?? 0;
+            coat.uBase.value.set(c.base);
+            coat.uDark.value.set(c.dark);
+            coat.uLight.value.set(c.light);
+            coat.uWhite.value = c.white ?? 0;
+            coat.uScale.value = c.scale ?? 0.12;
+            coat.uSeed.value = seed;
+            iris.uIris.value.set(c.eyes);
+            iris.uIris2.value.set(c.eyes2 ?? c.eyes);
+            body?.material.color.set("#ffffff");
+            eyes?.material.color.set("#ffffff");
+            nose?.material.color.set(c.nose);
+            whiskers?.material.color.set(c.whiskers ?? "#f2f2f2");
+            if (body) body.material.roughness = c.roughness ?? 0.6;
+            this.coat = c;
+            return c;
+          },
+        };
+      }
+
+      /** A small CSS background that hints at a coat, for buttons. */
+      function catCoatSwatch({ coat, base, dark, light, white = 0 }) {
+        const snow = "#f3f2ef";
+        let bg = base;
+        if (coat === "mackerel" || coat === "classic") bg = `repeating-linear-gradient(60deg, ${base} 0 4px, ${dark} 4px 7px)`;
+        else if (coat === "spotted") bg = `radial-gradient(circle at 30% 35%, ${dark} 18%, transparent 20%), radial-gradient(circle at 70% 65%, ${dark} 16%, transparent 18%), ${base}`;
+        else if (coat === "ticked") bg = `radial-gradient(circle, ${base} 40%, ${dark} 110%)`;
+        else if (coat === "points") bg = `radial-gradient(circle, ${light} 30%, ${base} 55%, ${dark} 85%)`;
+        else if (coat === "patches") bg = white ? `conic-gradient(${base} 0 33%, ${dark} 0 60%, ${snow} 0)` : `conic-gradient(${base} 0 25%, ${dark} 0 50%, ${base} 0 70%, ${dark} 0)`;
+        else if (coat === "smoke") bg = `linear-gradient(180deg, ${base} 45%, ${light})`;
+        if (white && coat !== "patches") bg = `linear-gradient(160deg, transparent ${Math.round(100 - white * 70)}%, ${snow} ${Math.round(100 - white * 70)}%), ${bg}`;
+        return bg;
+      }
+
+      const RIGGED_CAT_URL = "models/cat.glb";
+      // Game units per model unit, so the rigged cat stands as tall and long as the classic one.
+      const RIGGED_CAT_FIT = 0.037;
+      // Ground speed of each gait at normal playback, in model units per second.
+      const RIGGED_WALK_SPEED = 16.9;
+      const RIGGED_GALLOP_SPEED = 72;
+      // Where the mouth is on the model (x to the side, y up, z forward), for held prey and herbs.
+      const RIGGED_MOUTH = new THREE.Vector3(0, 17.6, 23.4);
+      // Clips a standing cat plays now and then (those the model has).
+      const RIGGED_IDLE_EXTRAS = ["look_around", "groom", "stretch", "yawn", "ear_scratch", "tail_flick"];
+      const riggedCatAsset = { status: "idle", gltf: null };
+
+      function loadRiggedCatAsset() {
+        if (riggedCatAsset.status !== "idle") return;
+        riggedCatAsset.status = "loading";
+        new GLTFLoader().load(
+          RIGGED_CAT_URL,
+          (gltf) => {
+            // Every cat is a clone that shares this geometry, so it must survive disposeWorldTree.
+            gltf.scene.traverse((o) => {
+              if (o.isMesh) o.geometry.userData.shared = true;
+            });
+            riggedCatAsset.gltf = gltf;
+            riggedCatAsset.status = "ready";
+            if (riggedCatsActive()) rebuildCatModels();
+          },
+          undefined,
+          () => {
+            riggedCatAsset.status = "failed";
+            if (!headlessRunning) showToast("🐈 The rigged cat could not be loaded, so the classic cats stay.", "#f59e0b");
+          }
+        );
+      }
+
+      // A coat that stays the same for a cat with the same name.
+      function coatForName(name = "") {
+        let h = 2166136261;
+        for (const ch of String(name)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+        return { coat: CAT_COATS[(h >>> 0) % CAT_COATS.length].id, seed: ((h >>> 8) % 1000) / 1000 };
+      }
+
+      function catLook(actor) {
+        if (!actor) return null;
+        if (actor === game.player) return { coat: actor.coat || creationState.coat, seed: 0.37 };
+        const fallback = coatForName(actor.name);
+        return { coat: actor.coat || fallback.coat, seed: actor.coatSeed ?? fallback.seed };
+      }
+
+      /** Builds a rigged cat. makeHeldPrey: the theme's held-prey visual, so prey looks the same in its jaws. */
+      function createRiggedCatModel(scale = 1, rawTraits = null, look = null, makeHeldPrey = null) {
+        const traits = normalizeCatTraits(rawTraits, "none");
+        const k = RIGGED_CAT_FIT;
+        const root = new THREE.Group();
+        const bodyPivot = new THREE.Group();
+        root.add(bodyPivot);
+        const fit = new THREE.Group();
+        fit.scale.set(k * (0.85 + 0.15 * traits.bodyWidth), k, k * (0.9 + 0.1 * traits.bodyLength));
+        fit.position.set(0, 0.6 * k, 0.07);
+        bodyPivot.add(fit);
+        const cat = SkeletonUtils.clone(riggedCatAsset.gltf.scene);
+        fit.add(cat);
+        const meshes = [];
+        cat.traverse((o) => {
+          if (!o.isMesh) return;
+          o.castShadow = true;
+          o.frustumCulled = false;
+          meshes.push(o);
+        });
+        const coat = makeCatCoat(meshes);
+        coat.set(look?.coat ?? CAT_COATS[0].id, look?.seed ?? 0);
+
+        // Mouth socket on the head bone, in game units and facing the way the cat faces at rest,
+        // so prey and herbs ride along with the head.
+        const headGrp = new THREE.Group();
+        const headBone = cat.getObjectByName("head");
+        root.updateMatrixWorld(true);
+        if (headBone) {
+          const inCat = cat.matrixWorld.clone().invert().multiply(headBone.matrixWorld);
+          const target = new THREE.Matrix4().compose(RIGGED_MOUTH, new THREE.Quaternion(), new THREE.Vector3(1 / k, 1 / k, 1 / k));
+          inCat.invert().multiply(target).decompose(headGrp.position, headGrp.quaternion, headGrp.scale);
+          headBone.add(headGrp);
+        } else {
+          headGrp.position.set(0, 0.68, 0.86);
+          bodyPivot.add(headGrp);
+        }
+        const heldPrey = new THREE.Group();
+        if (makeHeldPrey) heldPrey.add(makeHeldPrey());
+        heldPrey.position.set(0, -0.08, 0.02);
+        heldPrey.visible = false;
+        headGrp.add(heldPrey);
+        const heldHerb = new THREE.Group();
+        const herbLeafA = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.32, 6), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65 }));
+        herbLeafA.rotation.z = 1.25;
+        const herbLeafB = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 6), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.65 }));
+        herbLeafB.rotation.z = -1.1;
+        herbLeafB.position.set(0.02, 0.03, 0.02);
+        heldHerb.add(herbLeafA, herbLeafB);
+        heldHerb.position.set(0, -0.1, 0.06);
+        heldHerb.visible = false;
+        headGrp.add(heldHerb);
+
+        // Stand-ins for the procedural rig's parts that other code may still turn.
+        const stub = () => {
+          const g = new THREE.Group();
+          root.add(g);
+          return g;
+        };
+        const legs = [stub(), stub(), stub(), stub()];
+        const tailPivot = stub();
+        const tailSegments = [stub(), stub(), stub(), stub()];
+
+        const mixer = new THREE.AnimationMixer(cat);
+        const actions = {};
+        for (const clip of riggedCatAsset.gltf.animations) actions[clip.name] = mixer.clipAction(clip);
+        actions.idle?.play();
+
+        root.scale.setScalar(scale);
+        return {
+          root,
+          bodyPivot,
+          torso: fit,
+          bellyMesh: null,
+          headGrp,
+          snoutMesh: null,
+          noseMesh: coat.nose || null,
+          earsGroup: stub(),
+          fangsGroup: stub(),
+          legs,
+          tailPivot,
+          tailSegments,
+          heldPrey,
+          heldHerb,
+          furMat: coat.body ? coat.body.material : new THREE.MeshStandardMaterial(),
+          eyeMat: coat.eyes ? coat.eyes.material : new THREE.MeshStandardMaterial(),
+          traits,
+          rigged: true,
+          coat,
+          rig: {
+            mixer,
+            actions,
+            current: "idle",
+            fit: k,
+            speed: 0,
+            lastX: null,
+            lastZ: null,
+            idleTime: 0,
+            restless: 3 + Math.random() * 6,
+            onceUntil: 0,
+            owner: null,
+            lastAttackCd: 0,
+          },
+        };
+      }
+
+      // Crossfades a rigged cat to a clip. Walk and gallop hand over mid-stride.
+      function rigPlay(model, name, { rate = 1, fade = 0.2, once = false, at = null } = {}) {
+        const rig = model.rig;
+        const next = rig.actions[name];
+        if (!next) return null;
+        if (rig.current === name && at === null) {
+          next.timeScale = rate;
+          return next;
+        }
+        const prev = rig.actions[rig.current];
+        const gaits = ["walk", "gallop"];
+        const handover = prev && gaits.includes(name) && gaits.includes(rig.current);
+        next.reset();
+        next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+        next.clampWhenFinished = once;
+        if (at !== null) next.time = at * next.getClip().duration;
+        else if (handover) next.time = ((prev.time / prev.getClip().duration) % 1) * next.getClip().duration;
+        next.timeScale = rate;
+        next.play();
+        if (prev && prev !== next) prev.crossFadeTo(next, fade, false);
+        rig.current = name;
+        return next;
+      }
+
+      // Picks and plays the rigged cat's clip from its motion and state. Returns the next phase.
+      function animateRiggedCat(model, speedRatio, dt, phase, isSwimming, isStalking, s = null) {
+        const rig = model.rig;
+        const pos = model.root.position;
+        if (rig.lastX === null) {
+          rig.lastX = pos.x;
+          rig.lastZ = pos.z;
+        }
+        const step = Math.hypot(pos.x - rig.lastX, pos.z - rig.lastZ);
+        rig.lastX = pos.x;
+        rig.lastZ = pos.z;
+        // Ground speed from the cat's own motion; a teleport (respawn, burrow) is ignored.
+        const measured = dt > 0 && step < 4 ? step / dt : rig.speed;
+        rig.speed = THREE.MathUtils.damp(rig.speed, measured, 12, dt);
+        const v = rig.speed;
+        const size = model.root.scale.x * rig.fit;
+        let yOff = isSwimming ? -0.2 : 0;
+        const owner = rig.owner;
+
+        // An NPC whose attack cooldown just restarted has struck.
+        if (owner && owner.attackCd > rig.lastAttackCd + 0.2 && !owner.isWildMob) {
+          rig.onceUntil = 0.42;
+          rigPlay(model, "scratch", { rate: 1.6, fade: 0.08, once: true, at: 0.15 });
+        }
+        if (owner) rig.lastAttackCd = owner.attackCd || 0;
+
+        model.bodyPivot.rotation.set(0, 0, 0);
+        if (s && s.furyAnim > 0) {
+          model.bodyPivot.rotation.y = s.furyAnim * 24;
+          rigPlay(model, "double_scratch", { rate: 2.2, fade: 0.08, at: 0.28 });
+          rig.idleTime = 0;
+        } else if (s && s.airKickAnim > 0) {
+          rigPlay(model, "double_scratch", { rate: 2.4, fade: 0.06, at: 0.3 });
+        } else if (s && s.strongWindup > 0) {
+          rigPlay(model, "pounce", { rate: 1.2, fade: 0.12, at: 0.12 });
+        } else if (s && s.strongLeapAnim > 0) {
+          rigPlay(model, "pounce", { rate: 1.9, fade: 0.06, at: 0.46 });
+        } else if (s && s.attackAnim > 0) {
+          rigPlay(model, "scratch", { rate: 2.1, fade: 0.06, once: true, at: 0.2 });
+        } else if (s && s.jumpY > 0.05 && !s.perchedTree) {
+          // In the air: hold the leap's flight pose, stretched on the way up and reaching on the way down.
+          const a = rigPlay(model, "leap", { rate: 0, fade: 0.1 });
+          if (a) a.time = THREE.MathUtils.lerp(0.22, 0.7, THREE.MathUtils.clamp(0.5 - (s.vy || 0) / 23.6, 0, 1)) * a.getClip().duration;
+          rig.idleTime = 0;
+        } else if (rig.onceUntil > 0) {
+          rig.onceUntil -= dt;
+        } else if (s && s.perchedTree) {
+          rigPlay(model, "sit_idle", { fade: 0.35 });
+        } else if (v > 0.25) {
+          rig.idleTime = 0;
+          const stalking = isStalking || isSwimming;
+          if (stalking || v < 2.2 * (size / RIGGED_CAT_FIT)) {
+            // Stalking, swimming and strolling: the walk, quickened with speed.
+            rigPlay(model, "walk", { rate: THREE.MathUtils.clamp(v / (RIGGED_WALK_SPEED * size), 0.7, 2.6), fade: 0.25 });
+            if (isStalking) yOff = -0.08;
+          } else {
+            const dash = s && s.dashTimer > 0;
+            rigPlay(model, "gallop", { rate: dash ? 2.4 : THREE.MathUtils.clamp(0.85 + v / (RIGGED_GALLOP_SPEED * size) * 0.35, 1, 2.2), fade: 0.25 });
+          }
+        } else {
+          // Standing: idle, with a look around now and then, and a sit after a while.
+          rig.idleTime += dt;
+          const extras = RIGGED_IDLE_EXTRAS.filter((n) => rig.actions[n]);
+          if (extras.includes(rig.current) || rig.current === "sit_down") {
+            const a = rig.actions[rig.current];
+            if (a && a.time >= a.getClip().duration - 0.05) rigPlay(model, rig.current === "sit_down" ? "sit_idle" : "idle", { fade: 0.4 });
+          } else if (rig.idleTime > 24 && rig.current !== "sit_idle") {
+            rigPlay(model, "sit_down", { once: true, fade: 0.3 });
+          } else if (rig.current !== "sit_idle" && rig.idleTime > rig.restless && extras.length) {
+            rig.restless = rig.idleTime + 5 + Math.random() * 6;
+            rigPlay(model, extras[Math.floor(Math.random() * extras.length)], { once: true, fade: 0.35 });
+          } else if (rig.current !== "sit_idle") {
+            rigPlay(model, "idle", { fade: 0.3 });
+          }
+        }
+        model.bodyPivot.position.y = yOff;
+        rig.mixer.update(dt);
+        return phase + dt * (2.5 + speedRatio * 12);
+      }
+
+      /* =====================================================================
          4. VISUAL THEME REGISTRY, DELEGATORS & LIVE MID-GAME HOT-SWAPPER
       ===================================================================== */
       const VISUAL_STYLE_STORAGE_KEY = "yamper:warrior-clans:visualStyle";
@@ -13562,6 +14148,25 @@
       let activeThemeId = resolveInitialVisualStyle();
       let activeTheme = VISUAL_THEMES[activeThemeId];
 
+      // Realistic style: every cat uses the rigged model (default) or the classic procedural one.
+      // Headless tests keep the classic cats unless ?catModel= says otherwise.
+      const CAT_MODEL_STORAGE_KEY = "yamper:warrior-clans:catModel";
+      function resolveInitialCatModel() {
+        const qs = (bootParams.get("catModel") || "").toLowerCase();
+        if (qs === "rigged" || qs === "classic") return qs;
+        if (headlessRunning) return "classic";
+        try {
+          const saved = localStorage.getItem(CAT_MODEL_STORAGE_KEY);
+          if (saved === "rigged" || saved === "classic") return saved;
+        } catch {}
+        return "rigged";
+      }
+      let catModelId = resolveInitialCatModel();
+      const riggedCatsWanted = () => activeThemeId === "realistic" && catModelId === "rigged";
+      function riggedCatsActive() {
+        return riggedCatsWanted() && riggedCatAsset.status === "ready";
+      }
+
       function terrainHeight(x, z) { return activeTheme.terrainHeight(x, z); }
       function isWaterAt(x, z) { return activeTheme.isWaterAt(x, z); }
       function isMoonpoolWater(x, z) { return activeTheme.isMoonpoolWater(x, z); }
@@ -13572,7 +14177,7 @@
       function getTerritoryAt(x, z) { return activeTheme.getTerritoryAt(x, z); }
       function refreshGroundVerticesNear(cx, cz, rad) { activeTheme.refreshGroundVerticesNear(cx, cz, rad); }
       function rebuildWorld(preserveMods = false) { activeTheme.rebuildWorld(preserveMods); }
-      function createCatModel(furColor, eyeColor, scale = 1, rawTraits = null) { return activeTheme.createCatModel(furColor, eyeColor, scale, rawTraits); }
+      function createCatModel(furColor, eyeColor, scale = 1, rawTraits = null, look = null) { return activeTheme.createCatModel(furColor, eyeColor, scale, rawTraits, look); }
       function decorateWorldBossModel(npc, def) { activeTheme.decorateWorldBossModel(npc, def); }
       function createPreyMesh(typeDef) { return activeTheme.createPreyMesh(typeDef); }
       function createHeldPreyMesh(typeDef, count = 1) { return activeTheme.createHeldPreyMesh(typeDef, count); }
@@ -13627,6 +14232,7 @@
         specialty: "hunter",
         premadeMap: "fourtrees_classic",
         traits: normalizeCatTraits(CREATOR_DEFAULT_CAT_TRAITS, "canines"),
+        coat: "ginger",
       };
 
       activeTheme.activate();
@@ -13638,7 +14244,8 @@
       let previewPedestal = activeTheme.createPedestalMesh();
       previewStage.add(previewPedestal);
 
-      let previewCat = createCatModel(creationState.fur, creationState.eyes, activeTheme.previewCatScale, creationState.traits);
+      if (riggedCatsWanted()) loadRiggedCatAsset();
+      let previewCat = createCatModel(creationState.fur, creationState.eyes, activeTheme.previewCatScale, creationState.traits, { coat: creationState.coat, seed: 0.37 });
       previewCat.root.position.y = activeTheme.previewCatY;
       previewStage.add(previewCat.root);
 
@@ -13684,7 +14291,69 @@
         }
       }
 
+      function syncCatModelControlsUI() {
+        document.body.dataset.catModel = catModelId;
+        const btn = document.getElementById("catModelBtn");
+        btn.classList.toggle("hidden", activeThemeId !== "realistic");
+        btn.textContent = catModelId === "rigged" ? "🐈 Cats: Rigged" : "🧶 Cats: Classic";
+        document.querySelectorAll("[data-cat-model-btn]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-cat-model-btn") === catModelId);
+        });
+        document.querySelectorAll("#coatSwatches [data-coat]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-coat") === creationState.coat);
+        });
+        const coat = CAT_COATS.find((c) => c.id === creationState.coat);
+        const nameEl = document.getElementById("coatName");
+        if (nameEl) nameEl.textContent = coat ? coat.label : "";
+      }
+
+      /** Rebuilds the preview, player and NPC cats with the current model choice, in place. */
+      function rebuildCatModels() {
+        rebuildPreviewCatOnly();
+        if (game.mode !== "playing" || !game.player) return;
+        const swap = (actor) => {
+          const old = actor.model;
+          if (!old || !old.root || actor.isWildMob) return;
+          const bossDef = actor.isWorldBoss ? WORLD_BOSS_CYCLE[actor.bossIdx || 0] : null;
+          const model = createCatModel(actor.fur, actor.eyes, 1, actor.traits || (bossDef && bossDef.traits) || null, catLook(actor));
+          model.root.position.copy(old.root.position);
+          model.root.rotation.copy(old.root.rotation);
+          model.root.scale.copy(old.root.scale);
+          model.root.visible = old.root.visible;
+          disposeWorldTree(old.root);
+          dynamicGroup.remove(old.root);
+          dynamicGroup.add(model.root);
+          actor.model = model;
+          if (model.rig && actor !== game.player) model.rig.owner = actor;
+          if (bossDef) decorateWorldBossModel(actor, bossDef);
+          setCatHeldPrey(actor, actor.carriedPreyType, actor.carriedPrey);
+          if (model.heldHerb) {
+            model.heldHerb.visible = (actor.carriedHerbs || 0) > 0;
+            if (model.heldHerb.visible && model.heldPrey) model.heldPrey.visible = false;
+          }
+        };
+        swap(game.player);
+        for (const npc of game.npcs) swap(npc);
+      }
+
+      function setCatModel(id) {
+        if (id !== "rigged" && id !== "classic") return;
+        catModelId = id;
+        if (!headlessRunning) {
+          try {
+            localStorage.setItem(CAT_MODEL_STORAGE_KEY, id);
+          } catch {}
+        }
+        syncCatModelControlsUI();
+        if (riggedCatsWanted() && riggedCatAsset.status !== "ready") loadRiggedCatAsset();
+        else rebuildCatModels();
+        if (!headlessRunning && activeThemeId === "realistic") {
+          showToast(id === "rigged" ? "🐈 Cats now use the rigged model." : "🧶 Cats now use the classic model.", "#fbbf24");
+        }
+      }
+
       function syncVisualStyleControlsUI() {
+        syncCatModelControlsUI();
         document.querySelectorAll("[data-style-btn]").forEach((btn) => {
           btn.classList.toggle("active", btn.getAttribute("data-style-btn") === activeThemeId);
         });
@@ -13706,7 +14375,7 @@
         previewPedestal = activeTheme.createPedestalMesh();
         previewStage.add(previewPedestal);
         creationState.traits = normalizeCatTraits(creationState.traits, "canines");
-        previewCat = createCatModel(creationState.fur, creationState.eyes, activeTheme.previewCatScale, creationState.traits);
+        previewCat = createCatModel(creationState.fur, creationState.eyes, activeTheme.previewCatScale, creationState.traits, { coat: creationState.coat, seed: 0.37 });
         previewCat.root.position.y = activeTheme.previewCatY;
         previewCat.root.rotation.y = prevYaw;
         previewStage.add(previewCat.root);
@@ -13721,7 +14390,7 @@
           previewStage.remove(previewCat.root);
         }
         creationState.traits = normalizeCatTraits(creationState.traits, "canines");
-        previewCat = createCatModel(creationState.fur, creationState.eyes, activeTheme.previewCatScale, creationState.traits);
+        previewCat = createCatModel(creationState.fur, creationState.eyes, activeTheme.previewCatScale, creationState.traits, { coat: creationState.coat, seed: 0.37 });
         previewCat.root.position.y = activeTheme.previewCatY;
         previewCat.root.rotation.y = prevYaw;
         previewStage.add(previewCat.root);
@@ -13808,6 +14477,7 @@
 
         activeTheme.activate();
         activeTheme.rebuildWorld(true);
+        if (riggedCatsWanted()) loadRiggedCatAsset();
 
         for (const it of worldInteractables) {
           if (savedInteractableCds.has(it.id)) {
@@ -13840,7 +14510,7 @@
             p.x = safeP.x;
             p.z = safeP.z;
           }
-          p.model = createCatModel(p.fur, p.eyes, 0.92, p.traits);
+          p.model = createCatModel(p.fur, p.eyes, 0.92, p.traits, catLook(p));
           setCatHeldPrey(p, p.carriedPreyType, p.carriedPrey);
           p.model.root.visible = !p.inBurrow;
           p.model.root.position.set(p.x, terrainHeight(p.x, p.z) + p.jumpY, p.z);
@@ -13867,7 +14537,8 @@
                       : npc.role === "Apprentice" || npc.role === "Med. Apprentice"
                         ? 0.82
                         : 1.0;
-              npc.model = createCatModel(npc.fur, npc.eyes, sc, npc.traits || (bossDef && bossDef.traits) || null);
+              npc.model = createCatModel(npc.fur, npc.eyes, sc, npc.traits || (bossDef && bossDef.traits) || null, catLook(npc));
+              if (npc.model.rig) npc.model.rig.owner = npc;
               if (bossDef) decorateWorldBossModel(npc, bossDef);
               setCatHeldPrey(npc, npc.carriedPreyType, npc.carriedPrey);
               if (npc.model.heldHerb) {
@@ -13939,13 +14610,15 @@
         creationState.suffix = document.getElementById("suffixSelect").value;
         document.getElementById("namePreview").innerHTML =
           `Ranks: <b>${p}paw</b> → <b>${p}${creationState.suffix}</b> → <b>${p}star</b>`;
-        if (previewCat && previewCat.furMat) {
+        if (previewCat && previewCat.rigged) {
+          if (previewCat.coat.coat?.id !== creationState.coat) previewCat.coat.set(creationState.coat, 0.37);
+        } else if (previewCat && previewCat.furMat) {
           previewCat.furMat.color.set(creationState.fur);
           if (previewCat.furMat.sheenColor) {
             previewCat.furMat.sheenColor.copy(previewCat.furMat.color).lerp(new THREE.Color(0xffffff), 0.45);
           }
         }
-        if (previewCat && previewCat.eyeMat) {
+        if (previewCat && previewCat.eyeMat && !previewCat.rigged) {
           previewCat.eyeMat.color.set(creationState.eyes);
           if (previewCat.eyeMat.emissive) previewCat.eyeMat.emissive.set(creationState.eyes);
         }
@@ -13997,6 +14670,37 @@
 
         document.getElementById("prefixInput").addEventListener("input", refreshStartPreview);
         document.getElementById("suffixSelect").addEventListener("change", refreshStartPreview);
+
+        // Cat model and coat (realistic style)
+        document.querySelectorAll("[data-cat-model-btn]").forEach((b) => {
+          b.addEventListener("click", () => setCatModel(b.getAttribute("data-cat-model-btn")));
+        });
+        document.getElementById("catModelBtn").addEventListener("click", (e) => {
+          setCatModel(catModelId === "rigged" ? "classic" : "rigged");
+          e.currentTarget.blur();
+        });
+        const coatContainer = document.getElementById("coatSwatches");
+        const pickCoat = (id) => {
+          creationState.coat = id;
+          syncCatModelControlsUI();
+          refreshStartPreview();
+        };
+        for (const coat of CAT_COATS) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "swatch-btn";
+          b.dataset.coat = coat.id;
+          b.title = coat.label;
+          b.setAttribute("aria-label", coat.label);
+          b.style.background = catCoatSwatch(coat);
+          b.addEventListener("click", () => pickCoat(coat.id));
+          b.addEventListener("pointerenter", () => (document.getElementById("coatName").textContent = coat.label));
+          b.addEventListener("pointerleave", syncCatModelControlsUI);
+          coatContainer.appendChild(b);
+        }
+        const randomCoat = () => pickCoat(CAT_COATS[Math.floor(Math.random() * CAT_COATS.length)].id);
+        document.getElementById("randomCoatBtn").addEventListener("click", randomCoat);
+        syncCatModelControlsUI();
 
         // Fur swatches
         const furContainer = document.getElementById("furSwatches");
@@ -14172,6 +14876,7 @@
           document.getElementById("suffixSelect").value = suffixes[Math.floor(Math.random() * suffixes.length)];
           furBtns[Math.floor(Math.random() * furBtns.length)].click();
           eyeBtns[Math.floor(Math.random() * eyeBtns.length)].click();
+          randomCoat();
           clanCards[Math.floor(Math.random() * clanCards.length)].click();
           specCards[Math.floor(Math.random() * specCards.length)].click();
           const randRange = (min, max, step = 0.05) =>
@@ -14492,13 +15197,16 @@
         return `${p.prefix}${p.suffix}`;
       }
 
-      function createNpcCat({ name, clanId, role, fur, eyes, x, z, maxHp = 95, lives = 1, hostileRogue = false, prefix = null, scale: customScale = null, traits = null }) {
+      function createNpcCat({ name, clanId, role, fur, eyes, x, z, maxHp = 95, lives = 1, hostileRogue = false, prefix = null, scale: customScale = null, traits = null, coat = null }) {
         const safePos = resolveWorldCollisions(x, z, 0.5, { clanId });
         x = safePos.x;
         z = safePos.z;
         const scale = customScale || (role === "Leader" ? 1.16 : role === "Deputy" ? 1.07 : role === "Kit" ? 0.56 : role === "Apprentice" || role === "Med. Apprentice" ? 0.82 : 1.0);
         const normTraits = traits ? normalizeCatTraits(traits, "none") : null;
-        const model = createCatModel(fur, eyes, scale, normTraits);
+        // Each cat gets a coat for the rigged model: kept from a save, or picked from its name.
+        const look = coatForName(name);
+        if (coat && CAT_COATS.some((c) => c.id === coat)) look.coat = coat;
+        const model = createCatModel(fur, eyes, scale, normTraits, look);
         model.root.position.set(x, terrainHeight(x, z), z);
         dynamicGroup.add(model.root);
 
@@ -14515,6 +15223,8 @@
           fur,
           eyes,
           traits: normTraits,
+          coat: look.coat,
+          coatSeed: look.seed,
           hostileRogue,
           x,
           z,
@@ -14537,6 +15247,7 @@
           model,
           labelEl,
         };
+        if (model.rig) model.rig.owner = npc;
         updateNpcLabel(npc);
         game.npcs.push(npc);
         return npc;
@@ -15780,6 +16491,7 @@
             specialty: p.specialty,
             fur: p.fur,
             eyes: p.eyes,
+            coat: p.coat || creationState.coat,
             traits: normalizeCatTraits(p.traits, "canines"),
             rank: p.rank,
             level: p.level,
@@ -15809,6 +16521,7 @@
               role: n.role,
               fur: n.fur || "#c26d38",
               eyes: n.eyes || "#4ade80",
+              coat: n.coat || null,
               x: n.x,
               z: n.z,
               yaw: n.yaw,
@@ -15884,7 +16597,9 @@
         creationState.traits = { ...restoredTraits };
         syncCatTraitsControlsUI();
         const clan = CLANS[sp.clanId] || CLANS.thunder;
-        const model = createCatModel(sp.fur, sp.eyes, 0.92, restoredTraits);
+        const restoredCoat = sp.coat || (snap.creationState && snap.creationState.coat) || creationState.coat;
+        if (CAT_COATS.some((c) => c.id === restoredCoat)) creationState.coat = restoredCoat;
+        const model = createCatModel(sp.fur, sp.eyes, 0.92, restoredTraits, { coat: creationState.coat, seed: 0.37 });
         model.root.position.set(sp.x, terrainHeight(sp.x, sp.z), sp.z);
         dynamicGroup.add(model.root);
 
@@ -15915,6 +16630,7 @@
           clanId: clan.id,
           specialty: sp.specialty || "fighter",
           fur: sp.fur,
+          coat: creationState.coat,
           eyes: sp.eyes,
           traits: restoredTraits,
           rank: sp.rank || "Apprentice",
@@ -15979,6 +16695,7 @@
               role: cn.role,
               fur: cn.fur || "#c26d38",
               eyes: cn.eyes || "#4ade80",
+              coat: cn.coat || null,
               x: cn.x,
               z: cn.z,
               maxHp: cn.maxHp || 95,
@@ -16143,7 +16860,7 @@
         const startZ = clan.camp.z + 4.2;
 
         const playerTraits = normalizeCatTraits(creationState.traits, "canines");
-        const model = createCatModel(creationState.fur, creationState.eyes, 0.92, playerTraits);
+        const model = createCatModel(creationState.fur, creationState.eyes, 0.92, playerTraits, { coat: creationState.coat, seed: 0.37 });
         model.root.position.set(startX, terrainHeight(startX, startZ), startZ);
         dynamicGroup.add(model.root);
 
@@ -16175,6 +16892,7 @@
           specialty: creationState.specialty,
           fur: creationState.fur,
           eyes: creationState.eyes,
+          coat: creationState.coat,
           traits: playerTraits,
           rank: "Apprentice",
           level: 1,
@@ -18439,6 +19157,7 @@
          12. SIMULATION LOOP: MOVEMENT, AI, HUNGER, COMBAT & MINIMAP
       ===================================================================== */
       function animateCatRig(model, speedRatio, dt, phase, isSwimming, isStalking, animState = null) {
+        if (model.rigged) return animateRiggedCat(model, speedRatio, dt, phase, isSwimming, isStalking, animState);
         const nextPhase = phase + dt * (2.5 + speedRatio * 12);
         const swing = Math.sin(nextPhase) * 0.65 * Math.min(1, speedRatio * 1.4);
         model.legs[0].rotation.x = swing;
@@ -20721,6 +21440,7 @@
           } else {
             previewCat.root.rotation.y += dt * 0.82;
           }
+          if (previewCat.rigged) animateRiggedCat(previewCat, 0, dt, 0, false, false, null);
           previewCat.tailPivot.rotation.z = Math.sin(game.time * 2.3) * 0.2;
           if (previewCat.tailSegments) {
             previewCat.tailSegments.forEach((s, idx) => {
@@ -20815,9 +21535,19 @@
 
       let rnListenersBound = false;
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-12 14:20";
+        const CURRENT_VERSION = "2026-12-13 21:46";
         const STORAGE_KEY = "yamper:warrior-clans:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-13 21:46",
+            title: "Rigged, Animated Cats with 30 Coats (Realistic Style)",
+            items: [
+              "Realistic style: every cat can now be the new rigged, animated cat — it walks, gallops, leaps, scratches with one or both paws, pounces, grooms, looks around and sits.",
+              "Pick your cat's look from 30 coats when you start a new game (tabbies, marbles, spotted, solids, tuxedo and bicolors, points, calico, tortoiseshell, smoke and more).",
+              "Every other cat gets its own coat, kept in your save.",
+              "Switch every cat between the rigged and the classic model anytime with the 🐈 Cats button at the top, or under Cat Model when creating a cat.",
+            ],
+          },
           {
             version: "2026-12-12 14:20",
             title: "Day & Night Cycle, 8-Phase Moon, Full-Moon Gatherings & Inter-Clan Wars/Alliances",
@@ -23181,6 +23911,63 @@
                   game.clanStock.thunder === 3,
                   `Allied Clan shares +1 Fresh-Kill aid when ally's pile is low (stock=${game.clanStock.thunder})`
                 );
+              },
+            },
+            {
+              name: "rigged_cat_model_option_coats_and_clips",
+              fn: async () => {
+                const startStyle = activeThemeId;
+                const startModel = catModelId;
+                try {
+                  assert(CAT_COATS.length === 30 && new Set(CAT_COATS.map((c) => c.id)).size === 30, "30 distinct coats are offered");
+                  setVisualStyle("realistic", { silent: true });
+                  setCatModel("rigged");
+                  for (let i = 0; i < 200 && riggedCatAsset.status !== "ready" && riggedCatAsset.status !== "failed"; i++) {
+                    await new Promise((r) => setTimeout(r, 50));
+                  }
+                  assert(riggedCatAsset.status === "ready", `Rigged cat model loads (${riggedCatAsset.status})`);
+                  assert(previewCat.rigged, "Start-screen preview uses the rigged cat");
+
+                  creationState.coat = "tuxedo";
+                  bootGame({ clanId: "thunder", premadeMap: "fourtrees_classic", size: "small", isolated: true });
+                  const p = game.player;
+                  assert(p.model.rigged && p.coat === "tuxedo" && p.model.coat.coat.id === "tuxedo", "Player wears the coat picked at the start");
+                  for (const clip of ["idle", "walk", "gallop", "leap", "scratch", "double_scratch", "pounce"]) {
+                    assert(!!p.model.rig.actions[clip], `Rigged cat has the ${clip} clip`);
+                  }
+
+                  const npc = createNpcCat({ name: "Brindlepaw", clanId: "thunder", role: "Apprentice", fur: "#a16207", eyes: "#22c55e", x: p.x + 3, z: p.z });
+                  assert(npc.model.rigged && npc.coat === coatForName("Brindlepaw").coat, `NPC gets a stable coat from its name (${npc.coat})`);
+                  assert(npc.model.rig.owner === npc, "NPC rig knows its owner, to play strikes");
+
+                  const drive = (dx, frames, stalking = false) => {
+                    for (let i = 0; i < frames; i++) {
+                      p.model.root.position.x += dx;
+                      animateCatRig(p.model, 1, 1 / 60, 0, false, stalking, p);
+                    }
+                  };
+                  drive(0, 20);
+                  assert(["idle", "look_around", "groom", "stretch", "yawn", "ear_scratch", "tail_flick"].includes(p.model.rig.current), `Standing cat idles (${p.model.rig.current})`);
+                  drive(10.2 / 60, 40);
+                  assert(p.model.rig.current === "gallop", `Running cat gallops (${p.model.rig.current})`);
+                  drive(5.7 / 60, 40, true);
+                  assert(p.model.rig.current === "walk", `Stalking cat walks (${p.model.rig.current})`);
+                  p.attackAnim = 0.2;
+                  drive(0, 2);
+                  assert(p.model.rig.current === "scratch", `Attack plays the scratch (${p.model.rig.current})`);
+                  p.attackAnim = 0;
+
+                  setCatHeldPrey(p, null, 1);
+                  assert(p.model.heldPrey.visible && p.model.heldPrey.children.length > 0, "Rigged cat carries prey in its mouth");
+
+                  setCatModel("classic");
+                  assert(!game.player.model.rigged && !npc.model.rigged, "Classic option rebuilds every cat procedurally");
+                  setCatModel("rigged");
+                  assert(game.player.model.rigged && game.player.model.coat.coat.id === "tuxedo", "Rigged option comes back with the same coat");
+                } finally {
+                  setCatModel(startModel);
+                  setVisualStyle(startStyle, { silent: true });
+                }
               },
             },
           ];
