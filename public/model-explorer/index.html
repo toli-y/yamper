@@ -82,15 +82,21 @@
         background: var(--surface); border: 1px solid var(--border);
         font-size: 0.8rem; pointer-events: none;
       }
-      #skinBar {
-        position: absolute; top: 5.4rem; left: 0.75rem; z-index: 1;
-        display: flex; gap: 0.3rem; align-items: center;
-        padding: 0.25rem 0.45rem; border-radius: 999px;
-        background: var(--surface); border: 1px solid var(--border);
+      #skinBar { position: absolute; top: 5.4rem; left: 0.75rem; z-index: 2; display: flex; gap: 0.25rem; align-items: center; font-size: 0.8rem; }
+      #skinBar.hidden, #skinGrid.hidden { display: none; }
+      #skinBar > button { background: var(--surface); min-height: 2rem; }
+      #skinBtn { display: flex; align-items: center; gap: 0.45rem; min-width: 11rem; }
+      #skinName { flex: 1; text-align: left; }
+      .swatch { display: inline-block; flex: none; width: 1.3rem; height: 1.3rem; padding: 0; border-radius: 50%; border: 2px solid rgba(15, 23, 42, 0.9); box-shadow: 0 0 0 1px var(--border); }
+      button.swatch { width: 1.9rem; height: 1.9rem; }
+      .swatch[aria-selected="true"] { box-shadow: 0 0 0 2px var(--accent); }
+      #skinGrid {
+        position: absolute; top: calc(100% + 0.35rem); left: 0;
+        display: grid; grid-template-columns: repeat(6, 1.9rem); gap: 0.4rem;
+        padding: 0.6rem; background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 0.8rem;
+        box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.5);
       }
-      #skinBar.hidden { display: none; }
-      .swatch { width: 1.45rem; height: 1.45rem; padding: 0; border-radius: 50%; border: 2px solid rgba(15, 23, 42, 0.9); box-shadow: 0 0 0 1px var(--border); }
-      .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--accent); }
+      #skinGridName { grid-column: 1 / -1; min-height: 1.2em; color: var(--muted); }
       #switcher { position: absolute; top: 0.6rem; left: 3.6rem; z-index: 2; display: flex; gap: 0.25rem; font-size: 0.9rem; }
       #switcher > button { background: var(--surface); min-height: 2.25rem; }
       #prevModelBtn, #nextModelBtn { width: 2.25rem; font-size: 1.1rem; line-height: 1; }
@@ -212,7 +218,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:23</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:33</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -311,7 +317,14 @@
         </div>
         <button type="button" id="helpBtn" aria-label="Instructions" aria-haspopup="dialog" title="Instructions (H)">?</button>
         <div id="hud" aria-live="polite">…</div>
-        <div id="skinBar" class="hidden" role="radiogroup" aria-label="Coat"></div>
+        <div id="skinBar" class="hidden">
+          <button type="button" id="skinPrev" aria-label="Previous coat" title="Previous coat (Shift+K)">‹</button>
+          <button type="button" id="skinBtn" aria-haspopup="listbox" aria-expanded="false" title="Choose a coat">
+            <span class="swatch" id="skinSwatch" aria-hidden="true"></span><span id="skinName">Coat</span><span aria-hidden="true">▾</span>
+          </button>
+          <button type="button" id="skinNext" aria-label="Next coat" title="Next coat (K)">›</button>
+          <div id="skinGrid" class="hidden" role="listbox" aria-label="Coats"></div>
+        </div>
         <div id="stick" aria-hidden="true"><div id="knob"></div></div>
         <div id="actionBar" role="toolbar" aria-label="Actions"></div>
         <div id="status" role="status">Loading…</div>
@@ -346,16 +359,17 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-13 21:23";
+        const CURRENT_VERSION = "2026-12-13 21:33";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
           {
-            version: "2026-12-13 21:23",
-            title: "Coats for the cat",
+            version: "2026-12-13 21:33",
+            title: "30 coats and a leaner cat",
             items: [
-              "Cat (rigged) now comes in eight coats: ginger tabby, silver tabby, black, tuxedo, Siamese, calico, Russian blue and white.",
-              "Pick one from the swatches under the status bar, or press K for the next coat. Your choice is remembered.",
-              "Each coat has matching eyes, with slit pupils, and a matching nose.",
+              "Cat (rigged) now comes in 30 coats: tabbies, marbles, spotted, ticked, solids, tuxedo and bicolors, points, calico, tortoiseshell, smoke and more.",
+              "Pick one from the coat button under the status bar, or press K (Shift+K goes back). Your choice is remembered.",
+              "Each coat has matching eyes, with slit pupils, and a matching nose. One white cat is odd-eyed.",
+              "The cat is leaner and more athletic: a tucked-up belly, a narrower waist and slimmer haunches.",
             ],
           },
           {
@@ -750,19 +764,9 @@
           label: "Cat (rigged)",
           size: 2.6,
           file: "models/cat_low_poly_rigged.glb",
-          note: "Rigged, with fourteen animations and eight coats to choose from.",
-          // Coats are painted by a shader from each point's rest position (see COAT_GLSL), so they follow the animation.
-          coat: { body: "CatBody", eyes: "CatEyes", nose: "CatNoseMouth", whiskers: "CatWhiskers" },
-          skins: [
-            { id: "ginger", label: "Ginger tabby", coat: "tabby", base: "#d98a3e", dark: "#94451a", light: "#f6e0bc", eyes: "#d8a92a", nose: "#d98a84" },
-            { id: "silver", label: "Silver tabby", coat: "tabby", base: "#aeb0b4", dark: "#2f3136", light: "#ecebe8", eyes: "#8dbd45", nose: "#c98d8d" },
-            { id: "black", label: "Black", coat: "solid", base: "#27242b", dark: "#1c1a1f", light: "#433e49", eyes: "#e2b52c", nose: "#2b2427", whiskers: "#cfcfcf", roughness: 0.42 },
-            { id: "tuxedo", label: "Tuxedo", coat: "tuxedo", base: "#1e1c20", dark: "#1e1c20", light: "#f6f4ef", eyes: "#9bc63c", nose: "#e3a1a6" },
-            { id: "siamese", label: "Siamese", coat: "points", base: "#d2b48c", dark: "#4b3428", light: "#f4e9d6", eyes: "#3f8ee6", nose: "#4b3428" },
-            { id: "calico", label: "Calico", coat: "calico", base: "#d9822f", dark: "#25201f", light: "#f8f5ef", eyes: "#cfa52a", nose: "#e3a1a6" },
-            { id: "blue", label: "Russian blue", coat: "solid", base: "#7a8592", dark: "#5d6772", light: "#98a2ad", eyes: "#5cb45c", nose: "#5a606a", roughness: 0.75 },
-            { id: "white", label: "White", coat: "solid", base: "#f3f0ea", dark: "#d8d2c8", light: "#ffffff", eyes: "#6aa7e0", nose: "#eba5ad" },
-          ],
+          note: "Rigged and animated, with 30 coats to choose from.",
+          // Coats are painted by a shader (see CAT_COATS), so they follow the animation.
+          coats: true,
           play: {
             idle: "idle",
             // Speeds are each clip's stride speed times its rate, so the paws do not slide.
@@ -3771,15 +3775,55 @@
       let current = null;
       let loadToken = 0;
 
-      /* Coats */
+      /* Cat coats for the rigged cat (models/cat_low_poly_rigged.glb). The same block is in Model Explorer
+         and Warrior Clans: keep the two copies in step. The model has no colors or textures, so the coat is
+         worked out per pixel from the rest position of the surface (model units: x to the side, y up,
+         z forward; paws at y = 0, nose at z = 25). It stays put on the fur while the cat moves. */
 
-      // Patterns are worked out per pixel from the rest position of the surface (model units: x to the side,
-      // y up, z forward; paws at y = 0, nose at z = 25), so they stay put on the fur while the cat moves.
-      const COAT_GLSL = /* glsl */ `
+      // white: how much white spotting, from 0 (none) through locket, tuxedo, bicolor and harlequin to van (0.93).
+      const CAT_COATS = [
+        { id: "ginger", label: "Ginger tabby", coat: "mackerel", base: "#d98a3e", dark: "#94451a", light: "#f6e0bc", eyes: "#d8a92a", nose: "#d98a84" },
+        { id: "silver", label: "Silver tabby", coat: "mackerel", base: "#aeb0b4", dark: "#2f3136", light: "#ecebe8", eyes: "#8dbd45", nose: "#c98d8d" },
+        { id: "brown", label: "Brown tabby", coat: "mackerel", base: "#8d6b47", dark: "#2b2119", light: "#d9c3a0", eyes: "#9bb04a", nose: "#a8706a" },
+        { id: "cream-tabby", label: "Cream tabby", coat: "mackerel", base: "#ecd2ac", dark: "#c4925f", light: "#fbf1e2", eyes: "#c98d2e", nose: "#e3a1a6" },
+        { id: "ginger-white", label: "Ginger and white", coat: "mackerel", base: "#d98a3e", dark: "#a2521f", light: "#f6e0bc", white: 0.6, eyes: "#d8a92a", nose: "#e3a1a6" },
+        { id: "brown-white", label: "Brown tabby and white", coat: "mackerel", base: "#8d6b47", dark: "#2b2119", light: "#d9c3a0", white: 0.4, eyes: "#9bb04a", nose: "#e3a1a6" },
+        { id: "ginger-marble", label: "Ginger marble", coat: "classic", base: "#dc8c40", dark: "#8f4218", light: "#f6e0bc", eyes: "#d8a92a", nose: "#d98a84" },
+        { id: "brown-marble", label: "Brown marble", coat: "classic", base: "#9a7650", dark: "#2a1f17", light: "#dcc7a4", eyes: "#b9a536", nose: "#a8706a" },
+        { id: "silver-marble", label: "Silver marble", coat: "classic", base: "#b9bbbe", dark: "#26272b", light: "#efeeeb", eyes: "#8dbd45", nose: "#c98d8d" },
+        { id: "bengal", label: "Bengal", coat: "spotted", base: "#d39b4e", dark: "#3b2416", light: "#f3dfb6", eyes: "#7fae3a", nose: "#b5684f" },
+        { id: "silver-spotted", label: "Silver spotted", coat: "spotted", base: "#b7b8b6", dark: "#2a2a2d", light: "#ecebe6", eyes: "#9cc63c", nose: "#c98d8d" },
+        { id: "abyssinian", label: "Abyssinian", coat: "ticked", base: "#b06a35", dark: "#4a2a17", light: "#e8c49a", eyes: "#c7a12e", nose: "#b5684f" },
+        { id: "black", label: "Black", coat: "solid", base: "#27242b", dark: "#1c1a1f", light: "#433e49", eyes: "#e2b52c", nose: "#2b2427", whiskers: "#cfcfcf", roughness: 0.42 },
+        { id: "blue", label: "Russian blue", coat: "solid", base: "#7a8592", dark: "#5d6772", light: "#98a2ad", eyes: "#5cb45c", nose: "#5a606a", roughness: 0.75 },
+        { id: "white", label: "White", coat: "solid", base: "#f3f0ea", dark: "#d8d2c8", light: "#ffffff", eyes: "#6aa7e0", nose: "#eba5ad" },
+        { id: "odd-eyed", label: "Odd-eyed white", coat: "solid", base: "#f3f0ea", dark: "#d8d2c8", light: "#ffffff", eyes: "#4f9be6", eyes2: "#e0b23a", nose: "#eba5ad" },
+        { id: "havana", label: "Havana brown", coat: "solid", base: "#5e3727", dark: "#46271c", light: "#7a4c3a", eyes: "#7fb24a", nose: "#7a4c44", roughness: 0.5 },
+        { id: "cream", label: "Cream", coat: "solid", base: "#ecd5b4", dark: "#dcbf98", light: "#fbf0e0", eyes: "#d19a32", nose: "#e3a1a6" },
+        { id: "tuxedo", label: "Tuxedo", coat: "solid", base: "#1e1c20", dark: "#1e1c20", light: "#3a3640", white: 0.42, eyes: "#9bc63c", nose: "#e3a1a6" },
+        { id: "blue-white", label: "Blue and white", coat: "solid", base: "#7a8592", dark: "#5d6772", light: "#98a2ad", white: 0.62, eyes: "#d8a92a", nose: "#e3a1a6" },
+        { id: "harlequin", label: "Harlequin", coat: "solid", base: "#1e1c20", dark: "#1e1c20", light: "#3a3640", white: 0.82, eyes: "#d8a92a", nose: "#e3a1a6" },
+        { id: "van", label: "Turkish van", coat: "mackerel", base: "#d98a3e", dark: "#a2521f", light: "#f6e0bc", white: 0.93, eyes: "#d8a92a", nose: "#eba5ad" },
+        { id: "seal-point", label: "Seal point", coat: "points", base: "#d2b48c", dark: "#4b3428", light: "#f4e9d6", eyes: "#3f8ee6", nose: "#4b3428" },
+        { id: "blue-point", label: "Blue point", coat: "points", base: "#c9cbd0", dark: "#68707e", light: "#f2f2f0", eyes: "#4f9be6", nose: "#68707e" },
+        { id: "flame-point", label: "Flame point", coat: "points", base: "#eedcc0", dark: "#d07a36", light: "#fbf3e6", eyes: "#4f9be6", nose: "#e3a1a6" },
+        { id: "snowshoe", label: "Snowshoe", coat: "points", base: "#d6bd98", dark: "#4b3428", light: "#f4e9d6", white: 0.4, eyes: "#3f8ee6", nose: "#e3a1a6" },
+        { id: "calico", label: "Calico", coat: "patches", base: "#d9822f", dark: "#25201f", light: "#f8f5ef", white: 0.55, scale: 0.12, eyes: "#cfa52a", nose: "#e3a1a6" },
+        { id: "dilute-calico", label: "Dilute calico", coat: "patches", base: "#e7c296", dark: "#7c8492", light: "#f8f5ef", white: 0.55, scale: 0.12, eyes: "#c98d2e", nose: "#e3a1a6" },
+        { id: "tortie", label: "Tortoiseshell", coat: "patches", base: "#c9722c", dark: "#231d1c", light: "#c9722c", scale: 0.3, eyes: "#d8a92a", nose: "#3a2a2a" },
+        { id: "smoke", label: "Black smoke", coat: "smoke", base: "#29262c", dark: "#1c1a1f", light: "#c9cacd", eyes: "#e2b52c", nose: "#2b2427" },
+      ];
+
+      const CAT_COAT_PATTERNS = { solid: 0, mackerel: 1, classic: 2, spotted: 3, ticked: 4, points: 5, patches: 6, smoke: 7 };
+
+      const CAT_COAT_GLSL = /* glsl */ `
         uniform int uCoat;
         uniform vec3 uBase;
         uniform vec3 uDark;
         uniform vec3 uLight;
+        uniform float uWhite;
+        uniform float uScale;
+        uniform float uSeed;
         varying vec3 vRest;
         varying vec3 vRestNormal;
 
@@ -3801,7 +3845,7 @@
           return 0.55 * coatNoise(p) + 0.3 * coatNoise(p * 2.1 + 7.3) + 0.15 * coatNoise(p * 4.3 + 1.7);
         }
 
-        vec3 coatPattern(vec3 p, vec3 n) {
+        vec3 coatColor(vec3 p, vec3 n) {
           // Body regions.
           float tailT = dot(p - vec3(0.0, 19.0, -15.0), normalize(vec3(0.0, 17.6, -14.3)));
           float tail = smoothstep(-16.5, -19.5, p.z) * smoothstep(18.0, 21.0, p.y);
@@ -3813,87 +3857,140 @@
           float throat = head * smoothstep(-0.05, -0.5, n.y);
           float muzzle = head * smoothstep(22.0, 23.8, p.z) * smoothstep(21.2, 19.6, p.y);
           float ears = head * smoothstep(24.2, 25.4, p.y);
-          float wob = coatFbm(p * 0.2);
+          float body = (1.0 - legs) * (1.0 - tail) * (1.0 - head);
+          vec3 q = p + uSeed * 13.7;
+          float wob = coatFbm(q * 0.2);
+
+          // Tabby markings shared by the striped and spotted coats.
+          float spine = body * smoothstep(1.7, 0.6, abs(p.x)) * smoothstep(19.5, 21.5, p.y);
+          float rings = legs * (1.0 - paws) * smoothstep(0.35, 0.8, sin(p.y * 1.9 + (wob - 0.5) * 3.0));
+          float tailRings = tail * max(smoothstep(0.25, 0.7, sin(tailT * 1.25)), smoothstep(15.0, 18.0, tailT));
+          float brow = head * (1.0 - muzzle) * smoothstep(22.8, 23.8, p.y) * smoothstep(0.25, 0.75, sin(abs(p.x) * 4.2 + 0.4));
+          float cheek = head * smoothstep(2.3, 3.3, abs(p.x)) * smoothstep(0.45, 0.1, abs(p.y - 20.2 - (p.z - 22.0) * 0.45));
+          float face = max(brow, cheek);
+          float pale = max(max(under, muzzle), max(throat, chest * 0.75));
+
           vec3 c = uBase;
+          float dark = 0.0;
           float light = 0.0;
-
           if (uCoat == 1) {
-            // Mackerel tabby: bands down the flanks, a dark spine, ringed legs and tail, lines on the brow and cheeks.
-            float body = (1.0 - legs) * (1.0 - tail) * (1.0 - head);
+            // Mackerel tabby: narrow bands down the flanks.
             float bands = body * smoothstep(0.3, 0.75, sin(p.z * 1.25 + abs(p.x) * 0.35 + (wob - 0.5) * 5.0)) * smoothstep(12.0, 16.5, p.y);
-            float spine = body * smoothstep(1.7, 0.6, abs(p.x)) * smoothstep(19.5, 21.5, p.y);
-            float rings = legs * (1.0 - paws) * smoothstep(0.35, 0.8, sin(p.y * 1.9 + (wob - 0.5) * 3.0));
-            float tailRings = tail * max(smoothstep(0.25, 0.7, sin(tailT * 1.25)), smoothstep(15.0, 18.0, tailT));
-            float brow = head * (1.0 - muzzle) * smoothstep(22.8, 23.8, p.y) * smoothstep(0.25, 0.75, sin(abs(p.x) * 4.2 + 0.4));
-            float cheek = head * smoothstep(2.3, 3.3, abs(p.x)) * smoothstep(0.45, 0.1, abs(p.y - 20.2 - (p.z - 22.0) * 0.45));
-            float dark = max(max(bands, spine), max(max(rings, tailRings), max(brow, cheek)));
-            c = mix(uBase, uDark, clamp(dark, 0.0, 1.0));
-            light = max(max(under, muzzle), max(throat, chest * 0.75));
+            dark = max(max(bands, spine), max(max(rings, tailRings), face));
+            light = pale;
           } else if (uCoat == 2) {
-            // Tuxedo: white bib, belly, muzzle with a blaze up the nose, and white socks.
-            float blaze = head * smoothstep(0.9, 0.35, abs(p.x)) * smoothstep(21.0, 23.5, p.z) * smoothstep(23.4, 21.8, p.y);
-            float white = max(max(under, chest), max(max(throat, muzzle), max(paws, blaze)));
-            light = smoothstep(0.35, 0.65, white + (wob - 0.5) * 0.5);
+            // Classic (marbled) tabby: a swirl on each flank and lines down the back.
+            vec3 f = (p - vec3(sign(p.x) * 4.0, 15.5, -3.0)) * vec3(0.5, 1.0, 0.7);
+            float swirl = body * smoothstep(0.2, 0.65, sin(length(f) * 1.5 + (wob - 0.5) * 4.0)) * smoothstep(11.5, 15.0, p.y) * smoothstep(1.6, 2.6, abs(p.x));
+            float lines = body * smoothstep(2.6, 1.6, abs(p.x)) * smoothstep(19.0, 21.0, p.y) * smoothstep(0.1, 0.6, cos(abs(p.x) * 5.0));
+            dark = max(max(swirl, lines), max(max(rings, tailRings), face));
+            light = pale;
           } else if (uCoat == 3) {
-            // Colorpoint: pale body, darker along the back, dark face, ears, legs and tail.
-            float face = head * smoothstep(5.2, 2.6, length((p - vec3(0.0, 20.0, 24.0)) * vec3(0.75, 1.0, 1.0)));
-            float points = max(max(face, ears), max(smoothstep(8.5, 2.0, p.y), tail * smoothstep(-3.0, 9.0, tailT)));
-            c = mix(uLight, uBase, smoothstep(16.0, 23.0, p.y) * 0.45);
-            return mix(c, uDark, clamp(points, 0.0, 1.0));
+            // Spotted tabby.
+            float spots = body * smoothstep(0.62, 0.7, coatNoise(q * vec3(0.6, 0.62, 0.42))) * smoothstep(11.5, 15.0, p.y);
+            float legSpots = legs * (1.0 - paws) * smoothstep(0.64, 0.72, coatNoise(q * 0.7 + 3.0));
+            dark = max(max(spots, spine * 0.8), max(max(legSpots, tailRings), face));
+            light = pale;
           } else if (uCoat == 4) {
-            // Calico: orange and black patches on white, with white underneath and on the legs.
-            float orange = smoothstep(0.5, 0.54, coatFbm(p * 0.12 + 3.1));
-            float black = smoothstep(0.54, 0.58, coatFbm(p * 0.12 + vec3(11.0, 5.0, 17.0))) * (1.0 - orange);
-            c = mix(mix(uLight, uBase, orange), uDark, black);
-            float white = max(max(under, chest), max(max(throat, muzzle), legs * 0.85));
-            return mix(c, uLight, smoothstep(0.4, 0.6, white + (wob - 0.5) * 0.4));
+            // Ticked: grainy agouti fur, a darker spine, faint bars and a dark tail tip.
+            c = uBase * (0.82 + 0.36 * coatNoise(q * 2.6));
+            dark = max(max(spine * 0.6, rings * 0.35), max(tail * smoothstep(13.0, 18.0, tailT), face * 0.5));
+            light = pale * 0.8;
+          } else if (uCoat == 5) {
+            // Colorpoint: pale body, darker along the back, dark face, ears, legs and tail.
+            float mask = head * smoothstep(5.2, 2.6, length((p - vec3(0.0, 20.0, 24.0)) * vec3(0.75, 1.0, 1.0)));
+            float points = max(max(mask, ears), max(smoothstep(8.5, 2.0, p.y), tail * smoothstep(-3.0, 9.0, tailT)));
+            c = mix(mix(uLight, uBase, smoothstep(16.0, 23.0, p.y) * 0.45), uDark, clamp(points, 0.0, 1.0));
+          } else if (uCoat == 6) {
+            // Patches: calico on white, or tortoiseshell when there is no white.
+            float a = coatFbm(q * uScale + 3.1);
+            if (uWhite > 0.0) {
+              float black = smoothstep(0.53, 0.57, coatFbm(q * uScale + vec3(11.0, 5.0, 17.0))) * (1.0 - smoothstep(0.49, 0.53, a));
+              c = mix(mix(uLight, uBase, smoothstep(0.49, 0.53, a)), uDark, black);
+              c = mix(c, uBase, (1.0 - black) * (1.0 - smoothstep(0.4, 0.45, a)) * 0.0);
+            } else {
+              c = mix(uDark, uBase, smoothstep(0.44, 0.56, a + (coatNoise(q * 1.3) - 0.5) * 0.25));
+            }
+          } else if (uCoat == 7) {
+            // Smoke: dark tips over a pale undercoat that shows on the belly and flanks.
+            float tip = smoothstep(9.0, 21.0, p.y) * (1.0 - under * 0.8);
+            tip = max(tip, max(head * 0.9, max(legs * 0.85, tail)));
+            c = mix(uLight, uBase, clamp(tip + (wob - 0.5) * 0.3, 0.0, 1.0));
           } else {
-            // Solid: a touch lighter underneath, with a faint dappling so it does not look like plastic.
-            light = max(under, throat) * 0.35;
+            // Solid, with a faint dappling so it does not look like plastic.
             c = mix(uBase, uDark, smoothstep(0.45, 0.75, wob) * 0.35);
+            light = max(under, throat) * 0.35;
           }
-          return mix(c, uLight, clamp(light, 0.0, 1.0));
-        }
+          c = mix(c, uDark, clamp(dark, 0.0, 1.0));
+          c = mix(c, uLight, clamp(light, 0.0, 1.0));
 
-        vec3 coatColor(vec3 p, vec3 n) {
-          // Pink inside the ears, whatever the coat.
-          float head = smoothstep(16.0, 18.5, p.z) * smoothstep(13.0, 16.0, p.y);
+          // White spotting: belly, chest, throat, paws, muzzle and blaze turn white first, the back,
+          // head, ears and tail last.
+          if (uWhite > 0.0) {
+            float blaze = head * smoothstep(0.9, 0.35, abs(p.x)) * smoothstep(21.0, 23.5, p.z) * smoothstep(23.4, 21.8, p.y);
+            float f = 0.5 + 0.45 * smoothstep(4.0, 23.0, p.y);
+            f = min(f, mix(1.0, 0.1, under));
+            f = min(f, mix(1.0, 0.2, chest));
+            f = min(f, mix(1.0, 0.25, throat));
+            f = min(f, mix(1.0, 0.3, paws));
+            f = min(f, mix(1.0, 0.35, muzzle));
+            f = min(f, mix(1.0, 0.42, blaze));
+            f = min(f, mix(1.0, 0.5, legs));
+            float headTop = head * (1.0 - muzzle) * (1.0 - blaze) * smoothstep(20.5, 23.0, p.y);
+            f = max(f, max(0.95 * headTop, 0.97 * max(tail, ears)));
+            f += (wob - 0.5) * 0.14;
+            c = mix(c, vec3(0.9, 0.89, 0.86), 1.0 - smoothstep(uWhite - 0.03, uWhite + 0.03, f));
+          }
+
+          // Pink inside the ears.
           float innerEar = head * smoothstep(24.0, 25.2, p.y) * smoothstep(0.15, 0.55, n.z) * smoothstep(1.6, 2.6, abs(p.x));
-          return mix(coatPattern(p, n), mix(uLight, vec3(0.86, 0.5, 0.5), 0.55), innerEar * 0.8);
+          return mix(c, vec3(0.78, 0.5, 0.5), innerEar * 0.65);
         }
       `;
 
       // Iris with a slit pupil, a darker rim and a catch-light. The eyes sit at x = ±1.65, y = 21.15.
-      const EYE_GLSL = /* glsl */ `
+      const CAT_EYE_GLSL = /* glsl */ `
         uniform vec3 uIris;
+        uniform vec3 uIris2;
         varying vec3 vRest;
         vec3 eyeColor(vec3 p) {
           float side = p.x < 0.0 ? -1.0 : 1.0;
+          vec3 iris = side > 0.0 ? uIris : uIris2;
           vec2 q = vec2(p.x - side * 1.65, p.y - 21.15);
           float r = length(q / vec2(1.15, 1.25));
-          vec3 c = uIris * (0.7 + 0.45 * smoothstep(0.95, 0.15, r));
-          c = mix(c, uIris * 0.3, smoothstep(0.78, 1.0, r));
+          vec3 c = iris * (0.7 + 0.45 * smoothstep(0.95, 0.15, r));
+          c = mix(c, iris * 0.3, smoothstep(0.78, 1.0, r));
           c = mix(c, vec3(0.015), smoothstep(1.0, 0.75, length(q / vec2(0.24, 0.92))));
           return mix(c, vec3(1.0), 0.9 * smoothstep(0.3, 0.12, length(q - vec2(-side * 0.32, 0.42))));
         }
       `;
 
-      const COAT_INDEX = { solid: 0, tabby: 1, tuxedo: 2, points: 3, calico: 4 };
-
-      // Gives the model's body and eye materials their pattern shaders. Returns the uniforms to drive them.
-      function setupCoats(def, meshes) {
-        if (!def.skins) return null;
+      /** Gives one cat's body and eyes the coat shaders. meshes: the cat's meshes; materials are replaced
+          by copies, so clones of the model can each wear their own coat. Returns { set(coat), ... }. */
+      function makeCatCoat(meshes, names = { body: "CatBody", eyes: "CatEyes", nose: "CatNoseMouth", whiskers: "CatWhiskers" }) {
         const find = (name) => meshes.find((m) => m.name === name);
-        const body = find(def.coat.body);
-        const eyes = find(def.coat.eyes);
+        const own = (mesh) => {
+          if (mesh && !mesh.material.userData.catCoat) {
+            mesh.material = mesh.material.clone();
+            mesh.material.userData.catCoat = true;
+          }
+          return mesh;
+        };
+        const body = own(find(names.body));
+        const eyes = own(find(names.eyes));
+        const nose = own(find(names.nose));
+        const whiskers = own(find(names.whiskers));
         const coat = {
           uCoat: { value: 0 },
           uBase: { value: new THREE.Color() },
           uDark: { value: new THREE.Color() },
           uLight: { value: new THREE.Color() },
+          uWhite: { value: 0 },
+          uScale: { value: 0.12 },
+          uSeed: { value: 0 },
         };
-        const iris = { uIris: { value: new THREE.Color() } };
-        const restVarying = (shader, normal) => {
+        const iris = { uIris: { value: new THREE.Color() }, uIris2: { value: new THREE.Color() } };
+        const rest = (shader, normal) => {
           shader.vertexShader = shader.vertexShader
             .replace("#include <common>", `#include <common>\nvarying vec3 vRest;${normal ? "\nvarying vec3 vRestNormal;" : ""}`)
             .replace("#include <begin_vertex>", `#include <begin_vertex>\nvRest = position;${normal ? "\nvRestNormal = normal;" : ""}`);
@@ -3901,9 +3998,9 @@
         if (body) {
           body.material.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, coat);
-            restVarying(shader, true);
+            rest(shader, true);
             shader.fragmentShader = shader.fragmentShader
-              .replace("#include <common>", `#include <common>\n${COAT_GLSL}`)
+              .replace("#include <common>", `#include <common>\n${CAT_COAT_GLSL}`)
               .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= coatColor(vRest, normalize(vRestNormal));");
           };
           body.material.customProgramCacheKey = () => "cat-coat";
@@ -3912,16 +4009,56 @@
         if (eyes) {
           eyes.material.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, iris);
-            restVarying(shader, false);
+            rest(shader, false);
             shader.fragmentShader = shader.fragmentShader
-              .replace("#include <common>", `#include <common>\n${EYE_GLSL}`)
+              .replace("#include <common>", `#include <common>\n${CAT_EYE_GLSL}`)
               .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= eyeColor(vRest);");
           };
           eyes.material.customProgramCacheKey = () => "cat-eyes";
           eyes.material.roughness = 0.15;
           eyes.material.needsUpdate = true;
         }
-        return { coat, iris, body, eyes, nose: find(def.coat.nose), whiskers: find(def.coat.whiskers) };
+        return {
+          body,
+          eyes,
+          nose,
+          whiskers,
+          coat: null,
+          /** Wears one of CAT_COATS (or its id). seed varies the patches and stripes between cats. */
+          set(choice, seed = 0) {
+            const c = typeof choice === "string" ? CAT_COATS.find((x) => x.id === choice) ?? CAT_COATS[0] : choice;
+            coat.uCoat.value = CAT_COAT_PATTERNS[c.coat] ?? 0;
+            coat.uBase.value.set(c.base);
+            coat.uDark.value.set(c.dark);
+            coat.uLight.value.set(c.light);
+            coat.uWhite.value = c.white ?? 0;
+            coat.uScale.value = c.scale ?? 0.12;
+            coat.uSeed.value = seed;
+            iris.uIris.value.set(c.eyes);
+            iris.uIris2.value.set(c.eyes2 ?? c.eyes);
+            body?.material.color.set("#ffffff");
+            eyes?.material.color.set("#ffffff");
+            nose?.material.color.set(c.nose);
+            whiskers?.material.color.set(c.whiskers ?? "#f2f2f2");
+            if (body) body.material.roughness = c.roughness ?? 0.6;
+            this.coat = c;
+            return c;
+          },
+        };
+      }
+
+      /** A small CSS background that hints at a coat, for buttons. */
+      function catCoatSwatch({ coat, base, dark, light, white = 0 }) {
+        const snow = "#f3f2ef";
+        let bg = base;
+        if (coat === "mackerel" || coat === "classic") bg = `repeating-linear-gradient(60deg, ${base} 0 4px, ${dark} 4px 7px)`;
+        else if (coat === "spotted") bg = `radial-gradient(circle at 30% 35%, ${dark} 18%, transparent 20%), radial-gradient(circle at 70% 65%, ${dark} 16%, transparent 18%), ${base}`;
+        else if (coat === "ticked") bg = `radial-gradient(circle, ${base} 40%, ${dark} 110%)`;
+        else if (coat === "points") bg = `radial-gradient(circle, ${light} 30%, ${base} 55%, ${dark} 85%)`;
+        else if (coat === "patches") bg = white ? `conic-gradient(${base} 0 33%, ${dark} 0 60%, ${snow} 0)` : `conic-gradient(${base} 0 25%, ${dark} 0 50%, ${base} 0 70%, ${dark} 0)`;
+        else if (coat === "smoke") bg = `linear-gradient(180deg, ${base} 45%, ${light})`;
+        if (white && coat !== "patches") bg = `linear-gradient(160deg, transparent ${Math.round(100 - white * 70)}%, ${snow} ${Math.round(100 - white * 70)}%), ${bg}`;
+        return bg;
       }
 
       const skinKey = (def) => `yamper:model-explorer:skin:${def.id}`;
@@ -3929,70 +4066,90 @@
       function applySkin(id, { remember = true } = {}) {
         const { def, coats } = current ?? {};
         if (!coats) return;
-        const skin = def.skins.find((s) => s.id === id) ?? def.skins[0];
-        coats.coat.uCoat.value = COAT_INDEX[skin.coat] ?? 0;
-        coats.coat.uBase.value.set(skin.base);
-        coats.coat.uDark.value.set(skin.dark);
-        coats.coat.uLight.value.set(skin.light);
-        coats.iris.uIris.value.set(skin.eyes);
+        const coat = coats.set(id);
         // The parts panel tints on top of the coat; Reset colors goes back to the coat's own colors.
-        const colors = new Map([
-          [coats.body?.material, "#ffffff"],
-          [coats.eyes?.material, "#ffffff"],
-          [coats.nose?.material, skin.nose],
-          [coats.whiskers?.material, skin.whiskers ?? "#f2f2f2"],
-        ]);
-        for (const entry of current.materials) {
-          const color = colors.get(entry.material);
-          if (!color) continue;
-          entry.material.color.set(color);
-          entry.original = entry.material.color.getHex();
-        }
-        if (coats.body) coats.body.material.roughness = skin.roughness ?? 0.6;
-        current.skin = skin.id;
+        for (const entry of current.materials) entry.original = entry.material.color.getHex();
+        current.skin = coat.id;
         if (remember) {
-          try { localStorage.setItem(skinKey(def), skin.id); } catch {}
+          try { localStorage.setItem(skinKey(def), coat.id); } catch {}
         }
         buildParts();
         buildSkinBar();
       }
 
-      function swatchStyle({ coat, base, dark, light }) {
-        if (coat === "tabby") return `repeating-linear-gradient(60deg, ${base} 0 4px, ${dark} 4px 7px)`;
-        if (coat === "tuxedo") return `linear-gradient(160deg, ${base} 55%, ${light} 55%)`;
-        if (coat === "points") return `radial-gradient(circle, ${light} 30%, ${base} 55%, ${dark} 85%)`;
-        if (coat === "calico") return `conic-gradient(${base} 0 33%, ${dark} 0 60%, ${light} 0)`;
-        return base;
+      function buildSkinBar() {
+        const shown = Boolean(current?.coats);
+        $("skinBar").classList.toggle("hidden", !shown);
+        if (!shown) return closeSkinGrid();
+        const coat = CAT_COATS.find((c) => c.id === current.skin) ?? CAT_COATS[0];
+        $("skinSwatch").style.background = catCoatSwatch(coat);
+        $("skinName").textContent = coat.label;
+        for (const b of $("skinGrid").children) if (b.dataset.coat) b.setAttribute("aria-selected", String(b.dataset.coat === coat.id));
       }
 
-      function buildSkinBar() {
-        const bar = $("skinBar");
-        bar.replaceChildren();
-        const skins = current?.coats ? current.def.skins : [];
-        bar.classList.toggle("hidden", !skins.length);
-        for (const skin of skins) {
+      function fillSkinGrid() {
+        const grid = $("skinGrid");
+        grid.replaceChildren();
+        for (const coat of CAT_COATS) {
           const button = document.createElement("button");
           button.type = "button";
           button.className = "swatch";
-          button.setAttribute("role", "radio");
-          button.setAttribute("aria-checked", String(skin.id === current.skin));
-          button.setAttribute("aria-label", skin.label);
-          button.title = `${skin.label} (K for the next coat)`;
-          button.style.background = swatchStyle(skin);
+          button.dataset.coat = coat.id;
+          button.setAttribute("role", "option");
+          button.setAttribute("aria-label", coat.label);
+          button.title = coat.label;
+          button.style.background = catCoatSwatch(coat);
+          const name = () => ($("skinGridName").textContent = coat.label);
+          button.addEventListener("pointerenter", name);
+          button.addEventListener("focus", name);
           button.addEventListener("click", () => {
-            applySkin(skin.id);
-            button.blur();
+            applySkin(coat.id);
+            closeSkinGrid();
           });
-          bar.append(button);
+          grid.append(button);
         }
+        const caption = document.createElement("div");
+        caption.id = "skinGridName";
+        grid.append(caption);
       }
 
-      function nextSkin() {
-        if (!current?.coats) return;
-        const { skins } = current.def;
-        const at = skins.findIndex((s) => s.id === current.skin);
-        applySkin(skins[(at + 1) % skins.length].id);
+      const skinGridOpen = () => !$("skinGrid").classList.contains("hidden");
+      function openSkinGrid() {
+        $("skinGrid").classList.remove("hidden");
+        $("skinBtn").setAttribute("aria-expanded", "true");
+        buildSkinBar();
+        $("skinGridName").textContent = CAT_COATS.find((c) => c.id === current.skin)?.label ?? "";
+        $("skinGrid").querySelector('[aria-selected="true"]')?.focus();
       }
+      function closeSkinGrid() {
+        $("skinGrid").classList.add("hidden");
+        $("skinBtn").setAttribute("aria-expanded", "false");
+      }
+
+      function nextSkin(by = 1) {
+        if (!current?.coats) return;
+        const at = CAT_COATS.findIndex((c) => c.id === current.skin);
+        applySkin(CAT_COATS[(at + by + CAT_COATS.length) % CAT_COATS.length].id);
+      }
+
+      fillSkinGrid();
+      $("skinBtn").addEventListener("click", () => (skinGridOpen() ? closeSkinGrid() : openSkinGrid()));
+      $("skinPrev").addEventListener("click", (e) => {
+        nextSkin(-1);
+        e.currentTarget.blur();
+      });
+      $("skinNext").addEventListener("click", (e) => {
+        nextSkin(1);
+        e.currentTarget.blur();
+      });
+      $("skinGrid").addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeSkinGrid();
+          $("skinBtn").focus();
+        }
+      });
+      // A press outside the coat list closes it.
+      addEventListener("pointerdown", (e) => skinGridOpen() && !$("skinBar").contains(e.target) && closeSkinGrid(), true);
 
       function dispose(model) {
         if (!model) return;
@@ -4039,8 +4196,9 @@
           o.castShadow = true;
           o.frustumCulled = false;
           meshes.push(o);
-          materials.set(o.material.uuid, o.material);
         });
+        const coats = def.coats ? makeCatCoat(meshes) : null;
+        for (const o of meshes) materials.set(o.material.uuid, o.material);
 
         // Every model ends up facing +Z. Fit the longest side to def.size and stand the model on the ground.
         root.updateMatrixWorld(true);
@@ -4090,7 +4248,7 @@
           materials: [...materials.values()].map((m) => ({ material: m, original: m.color.getHex() })),
           layers: buildLayers(def, gltf.animations),
           layer: null,
-          coats: setupCoats(def, meshes),
+          coats,
           skin: null,
         };
         for (const m of current.materials) m.material.wireframe = $("wireCheck").checked;
@@ -4108,7 +4266,8 @@
           let saved = null;
           try { saved = localStorage.getItem(skinKey(def)); } catch {}
           const asked = new URLSearchParams(location.search).get("skin");
-          applySkin(def.skins.some((s) => s.id === asked) ? asked : saved ?? def.skins[0].id, { remember: false });
+          const known = (id) => CAT_COATS.some((c) => c.id === id);
+          applySkin(known(asked) ? asked : known(saved) ? saved : CAT_COATS[0].id, { remember: false });
         } else {
           buildParts();
           buildSkinBar();
@@ -4868,7 +5027,7 @@
         fillList("helpModels", [
           ["‹ ›, or [ ]", "Previous or next model"],
           ["Name, or M", "Open the model list, then type to search"],
-          ...(current?.coats ? [["Swatches, or K", "Change the coat"]] : []),
+          ...(current?.coats ? [["Coat, or K / Shift+K", "Pick from 30 coats, or step through them"]] : []),
         ]);
         fillList("helpMove", [
           ...["forward", "back", "left", "right", "run", "jump", "stand"].map((slot) => [FIXED_NAMES[slot], keysFor(slot)]),
@@ -5255,7 +5414,7 @@
         else if (e.code === "BracketRight") stepModel(1);
         else if (e.code === "KeyM") openPicker();
         else if (e.code === "KeyH") openHelp();
-        else if (e.code === "KeyK" && current?.coats) nextSkin();
+        else if (e.code === "KeyK" && current?.coats) nextSkin(e.shiftKey ? -1 : 1);
         else return;
         e.preventDefault();
       });
