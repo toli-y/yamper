@@ -1250,7 +1250,7 @@
     </style>
   </head>
   <body data-visual-style="stylized">
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:50</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:53</div>
 
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
@@ -19160,12 +19160,15 @@
         if (model.rigged) return animateRiggedCat(model, speedRatio, dt, phase, isSwimming, isStalking, animState);
         const nextPhase = phase + dt * (2.5 + speedRatio * 12);
         const swing = Math.sin(nextPhase) * 0.65 * Math.min(1, speedRatio * 1.4);
+        // Walking, legs move in diagonal pairs; running, a cat bounds: both forelegs reach together
+        // and both hind legs drive together, and the body rocks between them.
+        const bound = THREE.MathUtils.smoothstep(speedRatio, 1.0, 1.3);
         model.legs[0].rotation.x = swing;
-        model.legs[3].rotation.x = swing;
-        model.legs[1].rotation.x = -swing;
+        model.legs[1].rotation.x = THREE.MathUtils.lerp(-swing, swing, bound);
         model.legs[2].rotation.x = -swing;
+        model.legs[3].rotation.x = THREE.MathUtils.lerp(swing, -swing, bound);
         model.tailPivot.rotation.z = Math.sin(nextPhase * 0.7) * 0.35;
-        model.bodyPivot.rotation.x = 0;
+        model.bodyPivot.rotation.x = Math.cos(nextPhase) * 0.09 * bound;
         let yOff = isSwimming ? -0.24 : isStalking ? -0.14 : 0;
 
         if (animState) {
@@ -21535,9 +21538,16 @@
 
       let rnListenersBound = false;
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-13 21:50";
+        const CURRENT_VERSION = "2026-12-13 21:53";
         const STORAGE_KEY = "yamper:warrior-clans:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-13 21:53",
+            title: "Running Cats Bound",
+            items: [
+              "Running cats now bound like real cats: both forelegs reach together and both hind legs drive together, with the body rocking between them. Walking cats still step in diagonal pairs.",
+            ],
+          },
           {
             version: "2026-12-13 21:50",
             title: "Idle Life for the Rigged Cats",

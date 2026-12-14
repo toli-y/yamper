@@ -218,7 +218,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:50</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:53</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -359,9 +359,17 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-13 21:50";
+        const CURRENT_VERSION = "2026-12-13 21:53";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-13 21:53",
+            title: "The cat bounds when it runs",
+            items: [
+              "Cat (rigged) now runs in a bound: both forelegs reach and land together, and both hind legs push off together. Its running leap lands the same way.",
+              "Previewing a clip from the Animation list plays it again instead of freezing.",
+            ],
+          },
           {
             version: "2026-12-13 21:50",
             title: "More idle animations for the cat",
@@ -4793,7 +4801,7 @@
               else animate(name, { rate });
             }
           }
-        } else if (!move.def.momentum) current.speed = 0;
+        } else if (!move?.def?.momentum) current.speed = 0;
 
         if (speed && scaled) {
           // Screen-relative: "up" walks away from the camera.
