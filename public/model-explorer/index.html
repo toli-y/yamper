@@ -218,7 +218,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:33</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-13 21:37</div>
     <div id="app">
       <aside>
         <a href="../index.html">← yamper</a>
@@ -359,9 +359,18 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-13 21:33";
+        const CURRENT_VERSION = "2026-12-13 21:37";
         const STORAGE_KEY = "yamper:model-explorer:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-13 21:37",
+            title: "An elegant walk and two scratches",
+            items: [
+              "Cat (rigged) walks more slowly and elegantly: long strides with each paw placed under its midline, a level head, a supple spine and a tail held high with a curled tip.",
+              "Scratch (1 or the left mouse button) rakes with one forepaw.",
+              "Double scratch (7 or F) rears up on the hind legs and rakes down with both forepaws, twice.",
+            ],
+          },
           {
             version: "2026-12-13 21:33",
             title: "30 coats and a leaner cat",
@@ -770,7 +779,7 @@
           play: {
             idle: "idle",
             // Speeds are each clip's stride speed times its rate, so the paws do not slide.
-            walk: { clip: "walk", speed: 1.5, rate: 1.6 },
+            walk: { clip: "walk", speed: 1.28, rate: 1.6 },
             run: { clip: "gallop", speed: 5.3, rate: 1.55 },
             // air: the part of the clip spent off the ground. A cat at a run leaps out of its stride
             // instead, and lands on the gallop's first footfall.
@@ -787,12 +796,14 @@
             gaitSync: true,
             // lunge: moves the model during part of a clip (from/to are fractions of its length).
             actions: [
-              { slot: "attack", label: "Attack", clips: ["attack"] },
+              { slot: "attack", label: "Scratch", clips: ["scratch"] },
               { slot: "attack2", label: "Pounce", clips: ["pounce"], lunge: { from: 0.46, to: 0.74, forward: 3.2, height: 0.9 } },
               { slot: "eat", label: "Eat", clips: ["eat"] },
               { slot: "rest", label: "Sit", clips: ["sit_down"], loop: "sit_idle", outro: "stand_up" },
               { slot: "alt1", label: "Look around", clips: ["look_around"] },
               { slot: "alt2", label: "Roll", clips: ["roll"], lunge: { from: 0.2, to: 0.78, side: 1.8 } },
+              // Rears up on the hind legs and rakes down with both forepaws, twice.
+              { slot: "alt3", label: "Double scratch", clips: ["double_scratch"] },
               { slot: "alt4", label: "Die", clips: ["die"], stay: true },
             ],
           },
