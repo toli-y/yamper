@@ -333,13 +333,13 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 14:20</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-15 16:44</div>
 
     <div class="rn-backdrop hidden" id="rnBackdrop" role="dialog" aria-modal="true">
       <div class="rn-modal">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem">
           <strong id="rnTitle" style="font-size:1.1rem">📋 Release Notes</strong>
-          <span id="rnVer" class="pill pass">2026-12-12 14:20</span>
+          <span id="rnVer" class="pill pass">2026-12-15 16:44</span>
         </div>
         <p id="rnSub" style="margin:0.3rem 0 0;font-size:0.82rem;color:var(--muted)"></p>
         <div class="rn-list" id="rnList"></div>
@@ -364,11 +364,11 @@
         <p class="sub">
           Runs deterministic fast-forward gameplay simulations (<code>window.WarriorHeadlessTest.runAll()</code> via
           <code>?autotest=1</code>) on the converged Warrior Clans core engine across all three live-switchable visual
-          styles — Stylized 3D, 8-Bit Pixel Voxel, and Naturalist Realistic PBR — verifying 26 mechanics, lunar/Gathering,
-          mouth-prey, wildlife-AI, cat-anatomy, visual-switching, &amp; validation TODO suites (78 total tests) without waiting on real-time clocks.
+          styles — Stylized 3D, 8-Bit Pixel Voxel, and Naturalist Realistic PBR — verifying 27 mechanics, Deputy patrols,
+          Apprentice chores, Elders lifecycle, lunar/Gathering, mouth-prey, wildlife-AI, cat-anatomy, visual-switching, &amp; validation TODO suites (81 total tests) without waiting on real-time clocks.
         </p>
         <div class="controls-row">
-          <button type="button" id="runAllBtn">▶ Run All 3 Visual Styles (78 Tests)</button>
+          <button type="button" id="runAllBtn">▶ Run All 3 Visual Styles (81 Tests)</button>
           <button type="button" class="secondary" data-run-one="warrior-clans">Run Stylized 3D</button>
           <button type="button" class="secondary" data-run-one="warrior-clans-pixel">Run 8-Bit Pixel</button>
           <button type="button" class="secondary" data-run-one="warrior-clans-realistic">Run Realistic PBR</button>
@@ -386,7 +386,7 @@
         </div>
         <div class="kpi">
           <div class="kpi-label">Tests Passed</div>
-          <div class="kpi-val" id="kpiTests">0 / 78</div>
+          <div class="kpi-val" id="kpiTests">0 / 81</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Assertions Verified</div>
@@ -405,9 +405,16 @@
 
     <script>
       (function () {
-        const CURRENT_VERSION = "2026-12-12 14:20";
+        const CURRENT_VERSION = "2026-12-15 16:44";
         const STORAGE_KEY = "yamper:warrior-clans-tests:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-15 16:44",
+            title: "Deputy Patrol Command, Apprentice Chores & 10-Minute Elder Retirement Suite (81 Tests)",
+            items: [
+              "Added deputy_patrol_manager_apprentice_chores_and_10m_warrior_to_elder_lifecycle across Stylized 3D, 8-Bit Pixel, and Realistic PBR (81 total tests), verifying 2–4 starting Elders & 3D Elders' Den in all 4 Clans, Apprentice moss gathering / den nest cleaning / Elder tick & fresh-kill care / Mentor border tour, 10-minute NPC Warrior → Elder retirement (and strict player Elder immunity), and Deputy Patrol Command management across Hunting, Border, and Fighting patrols.",
+            ],
+          },
           {
             version: "2026-12-12 14:20",
             title: "8-Phase Lunar Cycle, Full-Moon Gathering Truce & Post-Gathering Diplomacy Suite (78 Tests)",
@@ -601,7 +608,7 @@
           const assertions = completed.reduce((s, r) => s + (r.assertions || 0), 0);
           const errs = completed.reduce((s, r) => s + ((r.runtimeErrors && r.runtimeErrors.length) || 0), 0);
 
-          document.getElementById("kpiTests").textContent = `${passed} / ${total || 78}`;
+          document.getElementById("kpiTests").textContent = `${passed} / ${total || 81}`;
           document.getElementById("kpiAssertions").textContent = String(assertions);
           document.getElementById("kpiErrors").textContent = String(errs);
           const statusEl = document.getElementById("kpiStatus");

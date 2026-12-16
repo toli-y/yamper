@@ -366,7 +366,7 @@
     </style>
   </head>
   <body>
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 16:03</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-15 16:44</div>
     <main>
       <header>
         <div class="eyebrow">Three.js Arcade</div>
@@ -376,7 +376,7 @@
         </p>
         <div class="header-meta">
           <p class="byline">Made by <strong>Rama Yevtushenko</strong></p>
-          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-12 16:03</button>
+          <button type="button" class="rn-chip" id="openReleaseNotesBtn">📋 Release Notes · 2026-12-15 16:44</button>
           <a class="rn-chip" href="gameplay_ideas.html" style="text-decoration:none">💡 Warrior Clans: 10 Gameplay Ideas</a>
           <a class="rn-chip" href="warrior-clans-tests/index.html" style="text-decoration:none">🧪 Warrior Clans: Headless Tests</a>
         </div>
@@ -385,7 +385,7 @@
         <article class="card">
           <div>
             <h2>Warrior Clans</h2>
-            <p>Converged Clan RPG across 5 Premade Maps with 3 live-switchable Visual Styles (Stylized 3D, 8-Bit Pixel Voxel, Realistic PBR), Day/Night &amp; 8-phase Moon cycle, Full-Moon Gatherings &amp; Clan Wars/Alliances, full 3D cat anatomy customization, tree parkour, fieldcraft, cycling 3-life World Bosses, and 5-slot saves.</p>
+            <p>Converged Clan RPG across 5 Premade Maps with 3 live-switchable Visual Styles (Stylized 3D, 8-Bit Pixel Voxel, Realistic PBR), Apprentice chores &amp; Elder care, Deputy Hunting/Border/Fighting patrol command, 10m NPC Elder retirement, Day/Night &amp; 8-phase Moon Gatherings, 3D cat anatomy customization, tree parkour, fieldcraft, World Bosses, and 5-slot saves.</p>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem">
             <a class="play-link" href="warrior-clans/index.html">Play <span aria-hidden="true">→</span></a>
@@ -424,7 +424,7 @@
         <article class="card">
           <div>
             <h2>Warrior Clans · Headless Tests</h2>
-            <p>Deterministic headless simulation runner verifying 26 mechanics, lunar/Gathering, mouth-prey, wildlife-AI, cat-anatomy, visual-switching &amp; validation TODO suites (78 tests) across Stylized 3D, 8-Bit Pixel, and Realistic PBR styles.</p>
+            <p>Deterministic headless simulation runner verifying 27 mechanics, Deputy patrols, Apprentice chores, Elders lifecycle, lunar/Gathering, mouth-prey, wildlife-AI, cat-anatomy &amp; visual-switching suites (81 tests) across Stylized 3D, 8-Bit Pixel, and Realistic PBR styles.</p>
           </div>
           <a class="play-link" href="warrior-clans-tests/index.html">Run Suite <span aria-hidden="true">→</span></a>
         </article>
@@ -442,7 +442,7 @@
       <div class="rn-modal">
         <div class="rn-header">
           <h2 id="rnTitle">📋 Release Notes</h2>
-          <span class="rn-ver-pill" id="rnCurrentVer">2026-12-12 16:03</span>
+          <span class="rn-ver-pill" id="rnCurrentVer">2026-12-15 16:44</span>
         </div>
         <p class="rn-sub" id="rnSub"></p>
         <div class="rn-list" id="rnList"></div>
@@ -455,9 +455,18 @@
 
     <script>
       (() => {
-        const CURRENT_VERSION = "2026-12-12 16:03";
+        const CURRENT_VERSION = "2026-12-15 16:44";
         const STORAGE_KEY = "yamper:hub:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-15 16:44",
+            title: "Warrior Clans · Deputy Patrol Command, Apprentice Chores & Clan Elders",
+            items: [
+              "Deputies can now manage all Hunting, Border, and Fighting patrols (assigning squads or individual Clanmates to sectors & shared borders, or recalling patrols).",
+              "Added Apprentice chores & expanded lessons (gather Bedding Moss, clean Camp Den nests, remove Elder ticks with mouse bile & feed Elders, plus Mentor territory border walks).",
+              "Each Clan starts with 2–4 Elders around a 3D Elders' Den, and NPC Warriors retire into Elders after 10 minutes as a Warrior while players never become Elders (81 headless tests).",
+            ],
+          },
           {
             version: "2026-12-12 16:03",
             title: "Model Explorer · Basic Moves for Every Model",

@@ -1237,7 +1237,7 @@
     </style>
   </head>
   <body data-visual-style="stylized">
-    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-12 14:20</div>
+    <div class="build-badge" id="buildBadge" aria-hidden="true">2026-12-15 16:44</div>
 
     <div class="top-left-bar">
       <a class="back-pill" href="../index.html">← All projects</a>
@@ -1261,7 +1261,7 @@
         <div class="start-header">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
             <h1>Warrior Clans</h1>
-            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-12 14:20</button>
+            <button type="button" id="openReleaseNotesBtn" class="chip">📋 Release Notes · 2026-12-15 16:44</button>
           </div>
           <p id="startHeaderSubtitle">
             Forge your destiny across four rival territories — rise from apprentice to nine-lived Clan Leader in Stylized 3D, 8-Bit Pixel Voxel, or Realistic PBR.
@@ -1718,7 +1718,7 @@
       <div class="rn-modal">
         <div class="rn-head">
           <h2 id="rnTitle">📋 Release Notes</h2>
-          <span class="rn-ver" id="rnCurrentVer">2026-12-12 14:20</span>
+          <span class="rn-ver" id="rnCurrentVer">2026-12-15 16:44</span>
         </div>
         <p class="rn-sub" id="rnSub"></p>
         <div class="rn-list" id="rnList"></div>
@@ -2031,11 +2031,28 @@
 
       const MENTOR_TIPS = [
         "Tip 1 — Hunting & Stalking: Hold Shift to crouch-stalk so prey won't bolt, then press Click / 1 to Claw (or Space + Click for Jump-Kick)!",
-        "Tip 2 — The Warrior Code: Always carry caught prey back to Camp and press E at the Fresh-Kill Pile so the whole clan is fed.",
-        "Tip 3 — Hunger Warning: Keep Hunger above 20%! At 20% or below you slow down; at 0% you starve and lose health.",
-        "Tip 4 — Dens & Healing: Rest near any Camp Den (Medicine Den heals fastest, plus Nursery, Apprentice, Warriors, or Leader's Den) to recover health.",
-        "Tip 5 — Rising in Rank: Pass my Warrior Assessment to become a Warrior. High Popularity (≥50%) earns Deputy when the post opens!",
-        "Tip 6 — Nine Lives: If you become Leader, journey north to the sacred Moonpool to receive 9 lives from StarClan!",
+        "Tip 2 — The Warrior Code: Always carry caught prey back to Camp and press E at the Fresh-Kill Pile (or bring it directly to an Elder!) so the Clan is fed.",
+        "Tip 3 — Gathering Bedding Moss: Find lush green Bedding Moss patches outside Camp and press E to gather dry moss in your jaws.",
+        "Tip 4 — Cleaning Camp Nests: Carry Bedding Moss to the Elders' Den, Warriors' Den, Nursery, or Apprentice Den and press E to sweep thorns and re-line nests!",
+        "Tip 5 — Caring for Elders: Press E near a Clan Elder to apply mouse bile for ticks, groom burrs from their pelt, or hand-deliver fresh-kill!",
+        "Tip 6 — Hunger Warning: Keep Hunger above 20%! At 20% or below you slow down; at 0% you starve and lose health. Eat at Camp's Fresh-Kill Pile [F].",
+        "Tip 7 — Dens & Healing: Rest near any Camp Den (Medicine Den heals fastest, plus Elders', Nursery, Apprentice, Warriors, or Leader's Den) to recover health.",
+        "Tip 8 — Deputy Patrol Command: As Deputy, open Manage Patrols to assign every Hunting, Border, and Fighting patrol across all territories!",
+        "Tip 9 — Nine Lives: If you become Leader, journey north to the sacred Moonpool to receive 9 lives from StarClan!",
+      ];
+
+      const WARRIOR_TO_ELDER_SEC = 600; // 10 minutes (600s) as an NPC Warrior -> retires as Elder (Players NEVER become Elders!)
+      const CLAN_ELDER_POOLS = {
+        thunder: ["Mousefur", "Purdy", "Longtail", "Dappletail"],
+        shadow: ["Boulder", "Rowanberry", "Cedarheart", "Toadskip"],
+        wind: ["Morningflower", "Tornear", "Whitetail", "Oatwhisker"],
+        river: ["Graypool", "Heavystep", "Loudbelly", "Swallowtail"],
+      };
+      const ELDER_STORIES = [
+        "Back in leaf-bare when the river froze solid, Fourtrees shone brighter than StarClan's pelt!",
+        "Bless you, young paw! Mouse bile stings the nose, but nothing beats a tick-free pelt.",
+        "Remember the Warrior Code: Elders and Kits eat first, and a clean mossy nest keeps greencough away!",
+        "I patrolled these borders for ten long seasons before retiring—keep your ears pricked near the scent-line!",
       ];
 
       const NINE_LIVES_VIRTUES = [
@@ -4696,7 +4713,20 @@
           }
 
           // 4. Gate-Aligned Horseshoe Dens (keeps the entrance archway corridor wide open in all 4 Clans!)
-          const appLocal = campPt(1.18, 8.2);
+          // Elders' Den — Sun-warmed mossy bramble & log den with outdoor basking log
+          const eldersLocal = campPt(0.62, 8.6);
+          const elderMat = new THREE.MeshStandardMaterial({ color: 0x57442f, roughness: 0.9 });
+          const eldersDen = decorateDetailedDen(campGrp, eldersLocal.x, eldersLocal.z, 2.05, elderMat, SHARED_MAT.straw, false);
+          const eldFace = Math.atan2(-eldersLocal.x, -eldersLocal.z);
+          const sunLog = new THREE.Mesh(SHARED_GEO.cyl8, SHARED_MAT.timber);
+          sunLog.scale.set(0.22, 1.85, 0.22);
+          sunLog.rotation.z = Math.PI / 2;
+          sunLog.rotation.y = eldFace + 0.4;
+          sunLog.position.set(Math.sin(eldFace + 0.85) * 2.25, 0.2, Math.cos(eldFace + 0.85) * 2.25);
+          eldersDen.add(sunLog);
+          worldObstacles.push({ kind: "circle", x: cx + eldersLocal.x, z: cz + eldersLocal.z, r: 1.78, topY: 2.05, jumpTop: true });
+
+          const appLocal = campPt(1.34, 8.4);
           decorateDetailedDen(campGrp, appLocal.x, appLocal.z, 2.3, SHARED_MAT.moss, SHARED_MAT.moss, false);
           worldObstacles.push({ kind: "circle", x: cx + appLocal.x, z: cz + appLocal.z, r: 1.95, topY: 2.25, jumpTop: true });
 
@@ -4758,7 +4788,7 @@
           worldObstacles.push({ kind: "circle", x: cx + leadLocal.x + ledgeX, z: cz + leadLocal.z + ledgeZ, r: 1.35, topY: 2.65, jumpTop: true });
 
           // 6. Medicine Den with Outdoor Herb-Drying Rack & Stone Mortar
-          const medLocal = campPt(2.16, 8.2);
+          const medLocal = campPt(2.22, 8.3);
           const medDen = decorateDetailedDen(campGrp, medLocal.x, medLocal.z, 2.2, medLeafMat, SHARED_MAT.fern, false);
           const medFace = Math.atan2(-medLocal.x, -medLocal.z);
           // Outdoor Herb-Drying Rack oriented beside the Medicine Den entrance
@@ -4816,6 +4846,7 @@
           worldGroup.add(campGrp);
 
           const pileWorld = { x: cx + pileLocal.x, z: cz + pileLocal.z };
+          const eldersWorld = { x: cx + eldersLocal.x, z: cz + eldersLocal.z };
           const appWorld = { x: cx + appLocal.x, z: cz + appLocal.z };
           const warWorld = { x: cx + warLocal.x, z: cz + warLocal.z };
           const leadWorld = { x: cx + leadLocal.x, z: cz + leadLocal.z };
@@ -4824,6 +4855,7 @@
 
           addLandmarkLabel(`${clan.name} Camp`, cx, cy + 4.4, cz, "landmark");
           const pileLabel = addLandmarkLabel("Fresh-Kill Pile", pileWorld.x, cy + 1.5, pileWorld.z, "");
+          addLandmarkLabel("👴 Elders' Den", eldersWorld.x, cy + 2.45, eldersWorld.z, "");
           addLandmarkLabel("Apprentice Den", appWorld.x, cy + 2.6, appWorld.z, "");
           addLandmarkLabel("Warriors Den", warWorld.x, cy + 3.0, warWorld.z, "");
           addLandmarkLabel("Leader's Highrock", leadWorld.x, cy + 3.8, leadWorld.z, "");
@@ -4832,6 +4864,7 @@
 
           campObjects[clan.id] = {
             pilePos: pileWorld,
+            eldersDenPos: eldersWorld,
             apprenticeDenPos: appWorld,
             warriorsDenPos: warWorld,
             leaderDenPos: leadWorld,
@@ -5048,6 +5081,56 @@
             worldObstacles.push({ kind: "circle", x: sp.x, z: sp.z, r: 0.86, topY: 2.2 });
             const lm = addLandmarkLabel("🪨 Ancient Cairn [E]", sp.x, y + 2.6, sp.z, "");
             worldInteractables.push({ id: `cairn_${i}`, isPowerup: false, kind: "cairn", label: "🪨 Ancient Cairn", x: sp.x, z: sp.z, y, cooldown: 0, lm });
+          }
+        }
+
+        // 3. Lush Wild Bedding Moss Patches (2 convenient moss beds outside each Clan camp for Apprentice chores!)
+        let mossIdx = 0;
+        for (const clan of Object.values(CLANS)) {
+          const toCenter = Math.atan2(-clan.camp.z, -clan.camp.x);
+          for (const angOff of [-0.62, 0.58]) {
+            let mx = clan.camp.x + Math.cos(toCenter + angOff) * 24;
+            let mz = clan.camp.z + Math.sin(toCenter + angOff) * 24;
+            if (isWaterAt(mx, mz) || isBridgeAt(mx, mz) || isInsideKeepout(mx, mz, 2.0)) {
+              const fb = pickSpot(clan.quad.sx, clan.quad.sz);
+              mx = fb.x;
+              mz = fb.z;
+            }
+            const my = terrainHeight(mx, mz);
+            const mGrp = new THREE.Group();
+            mGrp.position.set(mx, my, mz);
+            const rootStone = new THREE.Mesh(SHARED_GEO.dodec0, SHARED_MAT.stone);
+            rootStone.scale.set(0.75, 0.25, 0.65);
+            rootStone.position.set(-0.35, 0.12, -0.2);
+            mGrp.add(rootStone);
+            const boonGrp = new THREE.Group();
+            const lushMossMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.85 });
+            for (const [ox, oz, rs] of [
+              [0, 0, 0.62],
+              [0.42, 0.24, 0.46],
+              [-0.36, 0.32, 0.44],
+              [0.18, -0.36, 0.4],
+            ]) {
+              const mound = new THREE.Mesh(SHARED_GEO.dodec0, rs > 0.5 ? lushMossMat : SHARED_MAT.moss);
+              mound.scale.set(rs * 1.15, rs * 0.42, rs);
+              mound.position.set(ox, rs * 0.2, oz);
+              boonGrp.add(mound);
+            }
+            mGrp.add(boonGrp);
+            worldGroup.add(mGrp);
+            const lm = addLandmarkLabel("🌿 Bedding Moss [E]", mx, my + 1.15, mz, "");
+            worldInteractables.push({
+              id: `moss_${mossIdx++}`,
+              isPowerup: false,
+              kind: "moss_patch",
+              label: "🌿 Fresh Bedding Moss",
+              x: mx,
+              z: mz,
+              y: my,
+              cooldown: 0,
+              boonGrp,
+              lm,
+            });
           }
         }
       }
@@ -7898,8 +7981,17 @@
           }
           grp.add(pileItemsGrp);
 
+          // 0. Elders' Den (sun-warmed voxel mossy timber den + basking log)
+          const eldersLocal = campPt(0.62, 8.6);
+          buildDetailedDen(grp, eldersLocal.x, eldersLocal.z, 3.5, 1.98, 0x5c4632, 0x423020, 0xfacc15, false);
+          const eldFaceA = Math.atan2(-eldersLocal.x, -eldersLocal.z);
+          const sunBench = vox(1.65, 0.34, 0.48, timberMat, eldersLocal.x + Math.sin(eldFaceA + 0.85) * 2.15, 0.17, eldersLocal.z + Math.cos(eldFaceA + 0.85) * 2.15);
+          sunBench.rotation.y = eldFaceA;
+          grp.add(sunBench);
+          worldObstacles.push({ kind: "circle", x: cx + eldersLocal.x, z: cz + eldersLocal.z, r: 1.82, topY: 2.35, jumpTop: true });
+
           // 1. Apprentice Den (open-gate horseshoe layout)
-          const appLocal = campPt(1.18, 8.2);
+          const appLocal = campPt(1.34, 8.4);
           buildDetailedDen(grp, appLocal.x, appLocal.z, 3.8, 2.15, 0x3f7835, 0x2f5e28, 0x4ade80, false);
           worldObstacles.push({ kind: "circle", x: cx + appLocal.x, z: cz + appLocal.z, r: 1.98, topY: 2.55, jumpTop: true });
 
@@ -7929,7 +8021,7 @@
           worldObstacles.push({ kind: "circle", x: ledgeWX, z: ledgeWZ, r: 1.05, topY: 1.72, jumpTop: true });
 
           // 4. Medicine Den + Outdoor Voxel Herb-Drying Rack & Stone Mortar Table
-          const medLocal = campPt(2.16, 8.2);
+          const medLocal = campPt(2.22, 8.3);
           buildDetailedDen(grp, medLocal.x, medLocal.z, 3.8, 2.25, 0x1e6b4f, 0x14532d, 0x34d399, false);
           const medFaceA = Math.atan2(-medLocal.x, -medLocal.z);
           const herbStation = new THREE.Group();
@@ -7963,6 +8055,7 @@
           worldGroup.add(grp);
 
           const pileWorld = { x: cx + pileLocal.x, z: cz + pileLocal.z };
+          const eldersWorld = { x: cx + eldersLocal.x, z: cz + eldersLocal.z };
           const appWorld = { x: cx + appLocal.x, z: cz + appLocal.z };
           const warWorld = { x: cx + warLocal.x, z: cz + warLocal.z };
           const leadWorld = { x: cx + leadLocal.x, z: cz + leadLocal.z };
@@ -7971,6 +8064,7 @@
 
           addLandmarkLabel(`${clan.name} Camp`, cx, cy + 4.4, cz, "landmark");
           const pileLabel = addLandmarkLabel("Fresh-Kill Pile", pileWorld.x, cy + 1.65, pileWorld.z, "");
+          addLandmarkLabel("👴 Elders' Den", eldersWorld.x, cy + 2.6, eldersWorld.z, "");
           addLandmarkLabel("Apprentice Den", appWorld.x, cy + 2.85, appWorld.z, "");
           addLandmarkLabel("Warriors Den", warWorld.x, cy + 3.25, warWorld.z, "");
           addLandmarkLabel("👑 Highrock & Den", leadWorld.x, cy + 4.9, leadWorld.z, "");
@@ -7979,6 +8073,7 @@
 
           campObjects[clan.id] = {
             pilePos: pileWorld,
+            eldersDenPos: eldersWorld,
             apprenticeDenPos: appWorld,
             warriorsDenPos: warWorld,
             leaderDenPos: leadWorld,
@@ -8133,6 +8228,44 @@
             worldObstacles.push({ kind: "circle", x: sp.x, z: sp.z, r: 0.82, topY: 2.35 });
             const lm = addLandmarkLabel("🪨 Ancient Cairn [E]", sp.x, y + 2.65, sp.z, "");
             worldInteractables.push({ id: `cairn_${i}`, isPowerup: false, kind: "cairn", label: "🪨 Ancient Cairn", x: sp.x, z: sp.z, y, cooldown: 0, lm });
+          }
+        }
+
+        // Voxel Wild Bedding Moss Patches outside each Clan camp
+        let mossIdx = 0;
+        for (const clan of Object.values(CLANS)) {
+          const toCenter = Math.atan2(-clan.camp.z, -clan.camp.x);
+          for (const angOff of [-0.62, 0.58]) {
+            let mx = clan.camp.x + Math.cos(toCenter + angOff) * 24;
+            let mz = clan.camp.z + Math.sin(toCenter + angOff) * 24;
+            if (isWaterAt(mx, mz) || isBridgeAt(mx, mz) || isNearLandmarkZone(mx, mz, 2.5)) {
+              const fb = pickSpot(clan.quad.sx, clan.quad.sz);
+              mx = fb.x;
+              mz = fb.z;
+            }
+            const my = terrainHeight(mx, mz);
+            const mGrp = new THREE.Group();
+            mGrp.position.set(mx, my, mz);
+            mGrp.add(vox(0.95, 0.24, 0.82, 0x64748b, -0.35, 0.12, -0.22));
+            const boonGrp = new THREE.Group();
+            boonGrp.add(vox(1.18, 0.26, 1.08, 0x22c55e, 0, 0.13, 0));
+            boonGrp.add(vox(0.76, 0.22, 0.72, 0x4ade80, 0.16, 0.28, 0.1));
+            boonGrp.add(vox(0.54, 0.18, 0.52, 0x86efac, -0.26, 0.22, 0.28));
+            mGrp.add(boonGrp);
+            worldGroup.add(mGrp);
+            const lm = addLandmarkLabel("🌿 Bedding Moss [E]", mx, my + 1.15, mz, "");
+            worldInteractables.push({
+              id: `moss_${mossIdx++}`,
+              isPowerup: false,
+              kind: "moss_patch",
+              label: "🌿 Fresh Bedding Moss",
+              x: mx,
+              z: mz,
+              y: my,
+              cooldown: 0,
+              boonGrp,
+              lm,
+            });
           }
         }
       }
@@ -11768,8 +11901,26 @@
           // =================================================================
           // 5 DETAILED SOLID DENS (Open-gate horseshoe layout around camp clearing)
           // =================================================================
+          // 0. Elders' Den (Sun-warmed mossy log & bramble dome with basking log)
+          const eldersLocal = campPt(0.62, 8.6);
+          const elderDomeMat = new THREE.MeshStandardMaterial({ color: 0x5c4632, bumpMap: BARK_BUMP, bumpScale: 0.06, roughness: 0.88 });
+          const eldersDen = new THREE.Mesh(SHARED_3D.dome, elderDomeMat);
+          eldersDen.scale.setScalar(2.08);
+          eldersDen.position.set(eldersLocal.x, 0, eldersLocal.z);
+          eldersDen.castShadow = true;
+          grp.add(eldersDen);
+          decorateDetailedDen(grp, eldersLocal.x, eldersLocal.z, 2.08, strawMat, false);
+          const eldFace = Math.atan2(-eldersLocal.x, -eldersLocal.z);
+          const baskingLog = new THREE.Mesh(SHARED_3D.cyl, timberMat);
+          baskingLog.scale.set(0.22, 1.85, 0.22);
+          baskingLog.rotation.z = Math.PI / 2;
+          baskingLog.rotation.y = eldFace + 0.4;
+          baskingLog.position.set(eldersLocal.x + Math.sin(eldFace + 0.85) * 2.25, 0.2, eldersLocal.z + Math.cos(eldFace + 0.85) * 2.25);
+          grp.add(baskingLog);
+          worldObstacles.push({ kind: "circle", x: cx + eldersLocal.x, z: cz + eldersLocal.z, r: 1.8, topY: 2.05, jumpTop: true });
+
           // 1. Apprentice Den (Moss-woven dome with green moss bedding)
-          const appLocal = campPt(1.18, 8.2);
+          const appLocal = campPt(1.34, 8.4);
           const appDen = new THREE.Mesh(SHARED_3D.dome, mossPadMat);
           appDen.scale.setScalar(2.35);
           appDen.position.set(appLocal.x, 0, appLocal.z);
@@ -11833,7 +11984,7 @@
           worldObstacles.push({ kind: "circle", x: cx + leadLocal.x, z: cz + leadLocal.z, r: 2.55, topY: 2.75, jumpTop: true });
 
           // 4. Medicine Cat Den + Outdoor Herb-Drying Rack & Carved Stone Mortar
-          const medLocal = campPt(2.16, 8.2);
+          const medLocal = campPt(2.22, 8.3);
           const medDen = new THREE.Mesh(SHARED_3D.dome, medDomeMat);
           medDen.scale.setScalar(2.25);
           medDen.position.set(medLocal.x, 0, medLocal.z);
@@ -11907,6 +12058,7 @@
           worldGroup.add(grp);
 
           const pileWorld = { x: cx + pileLocal.x, z: cz + pileLocal.z };
+          const eldersWorld = { x: cx + eldersLocal.x, z: cz + eldersLocal.z };
           const appWorld = { x: cx + appLocal.x, z: cz + appLocal.z };
           const warWorld = { x: cx + warLocal.x, z: cz + warLocal.z };
           const leadWorld = { x: cx + leadLocal.x, z: cz + leadLocal.z };
@@ -11915,6 +12067,7 @@
 
           addLandmarkLabel(`${clan.name} Camp`, cx, cy + 4.2, cz, "landmark");
           const pileLabel = addLandmarkLabel("Fresh-Kill Pile", pileWorld.x, cy + 1.55, pileWorld.z, "");
+          addLandmarkLabel("👴 Elders' Den", eldersWorld.x, cy + 2.45, eldersWorld.z, "");
           addLandmarkLabel("Apprentice Den", appWorld.x, cy + 2.6, appWorld.z, "");
           addLandmarkLabel("Warriors Den", warWorld.x, cy + 3.0, warWorld.z, "");
           addLandmarkLabel("Leader's Highrock", leadWorld.x, cy + 3.7, leadWorld.z, "");
@@ -11923,6 +12076,7 @@
 
           campObjects[clan.id] = {
             pilePos: pileWorld,
+            eldersDenPos: eldersWorld,
             apprenticeDenPos: appWorld,
             warriorsDenPos: warWorld,
             leaderDenPos: leadWorld,
@@ -12205,6 +12359,63 @@
             worldObstacles.push({ kind: "circle", x: sp.x, z: sp.z, r: 0.85, topY: 2.35 });
             const lm = addLandmarkLabel("🪨 Ancient Cairn [E]", sp.x, y + 2.75, sp.z, "");
             worldInteractables.push({ id: `cairn_${i}`, isPowerup: false, kind: "cairn", label: "🪨 Ancient Cairn", x: sp.x, z: sp.z, y, cooldown: 0, lm });
+          }
+        }
+
+        // 3. PBR Wild Bedding Moss Patches outside each Clan camp for Apprentice chores
+        let mossIdx = 0;
+        const lushPbrMossMat = new THREE.MeshStandardMaterial({ color: 0x3ea854, bumpMap: TURF_BUMP, bumpScale: 0.05, roughness: 0.84 });
+        for (const clan of Object.values(CLANS)) {
+          const toCenter = Math.atan2(-clan.camp.z, -clan.camp.x);
+          for (const angOff of [-0.62, 0.58]) {
+            let mx = clan.camp.x + Math.cos(toCenter + angOff) * 24;
+            let mz = clan.camp.z + Math.sin(toCenter + angOff) * 24;
+            if (
+              isWaterAt(mx, mz) ||
+              isBridgeAt(mx, mz) ||
+              isThunderpathAt(mx, mz) ||
+              exclusions.some((ex) => Math.hypot(mx - ex.x, mz - ex.z) < ex.r + 2)
+            ) {
+              const fb = pickSpot(clan.quad.sx, clan.quad.sz);
+              mx = fb.x;
+              mz = fb.z;
+            }
+            const my = terrainHeight(mx, mz);
+            const mGrp = new THREE.Group();
+            mGrp.position.set(mx, my, mz);
+            const anchorLog = new THREE.Mesh(SHARED_3D.cyl, timberMat);
+            anchorLog.scale.set(0.18, 1.4, 0.18);
+            anchorLog.rotation.z = Math.PI / 2;
+            anchorLog.position.set(-0.32, 0.14, -0.25);
+            mGrp.add(anchorLog);
+            const boonGrp = new THREE.Group();
+            for (const [ox, oz, rs] of [
+              [0, 0, 0.64],
+              [0.44, 0.24, 0.48],
+              [-0.36, 0.34, 0.44],
+              [0.2, -0.34, 0.4],
+            ]) {
+              const cushion = new THREE.Mesh(SHARED_3D.ico1, rs > 0.5 ? lushPbrMossMat : SHARED_3D.mossPadMat);
+              cushion.scale.set(rs * 1.15, rs * 0.38, rs);
+              cushion.position.set(ox, rs * 0.18, oz);
+              boonGrp.add(cushion);
+            }
+            addFernRosette(boonGrp, 0.1, 0.16, -0.1, 0.68, 4);
+            mGrp.add(boonGrp);
+            worldGroup.add(mGrp);
+            const lm = addLandmarkLabel("🌿 Bedding Moss [E]", mx, my + 1.15, mz, "");
+            worldInteractables.push({
+              id: `moss_${mossIdx++}`,
+              isPowerup: false,
+              kind: "moss_patch",
+              label: "🌿 Fresh Bedding Moss",
+              x: mx,
+              z: mz,
+              y: my,
+              cooldown: 0,
+              boonGrp,
+              lm,
+            });
           }
         }
       }
@@ -13586,8 +13797,12 @@
         if (nextCount <= 0) {
           hpGrp.visible = false;
           actor.carriedPreyType = null;
+          if (actor.model.heldHerb) {
+            actor.model.heldHerb.visible = (actor.carriedMoss || 0) > 0 || (actor.carriedHerbs || 0) > 0;
+          }
           return;
         }
+        if (actor.model.heldHerb) actor.model.heldHerb.visible = false;
         const resolvedDef =
           (typeDef && typeof typeDef === "object"
             ? {
@@ -13842,6 +14057,9 @@
           }
           p.model = createCatModel(p.fur, p.eyes, 0.92, p.traits);
           setCatHeldPrey(p, p.carriedPreyType, p.carriedPrey);
+          if (p.model.heldHerb) {
+            p.model.heldHerb.visible = (p.carriedMoss || 0) > 0 && (p.carriedPrey || 0) === 0;
+          }
           p.model.root.visible = !p.inBurrow;
           p.model.root.position.set(p.x, terrainHeight(p.x, p.z) + p.jumpY, p.z);
           p.model.root.rotation.y = p.yaw;
@@ -13862,11 +14080,13 @@
                   ? 1.16
                   : npc.role === "Deputy"
                     ? 1.07
-                    : npc.role === "Kit"
-                      ? 0.56
-                      : npc.role === "Apprentice" || npc.role === "Med. Apprentice"
-                        ? 0.82
-                        : 1.0;
+                    : npc.role === "Elder"
+                      ? 0.95
+                      : npc.role === "Kit"
+                        ? 0.56
+                        : npc.role === "Apprentice" || npc.role === "Med. Apprentice"
+                          ? 0.82
+                          : 1.0;
               npc.model = createCatModel(npc.fur, npc.eyes, sc, npc.traits || (bossDef && bossDef.traits) || null);
               if (bossDef) decorateWorldBossModel(npc, bossDef);
               setCatHeldPrey(npc, npc.carriedPreyType, npc.carriedPrey);
@@ -14246,6 +14466,36 @@
         };
       }
 
+      function createFreshLessonsState() {
+        return {
+          huntedDeposited: 0,
+          sparOrFightWon: 0,
+          mossGathered: 0,
+          nestsCleaned: 0,
+          eldersCared: 0,
+          borderChecked: 0,
+        };
+      }
+
+      function createFreshCampNestsState() {
+        return {
+          elders: true,
+          warriors: true,
+          nursery: false,
+          apprentice: false,
+          dirtTimer: 55,
+        };
+      }
+
+      function createFreshPatrolPrefs() {
+        return {
+          huntSector: "heartland",
+          borderTarget: "fourtrees",
+          fightMode: "escort",
+          fightTarget: "shadow",
+        };
+      }
+
       const game = {
         mode: "start", // "start" | "playing" | "gameover"
         time: 0,
@@ -14258,15 +14508,17 @@
         prey: [],
         fx: [],
         mentorTipIdx: 0,
-        // Progression, Lunar Cycle, Chronicles & Post-Gathering Diplomacy
-        lessons: { huntedDeposited: 0, sparOrFightWon: 0 },
+        // Progression, Apprentice Chores, Deputy Patrols, Lunar Cycle, Chronicles & Post-Gathering Diplomacy
+        lessons: createFreshLessonsState(),
+        campNests: createFreshCampNestsState(),
+        patrolPrefs: createFreshPatrolPrefs(),
         assessment: { active: false, timer: 0, deposited: 0, fightsWon: 0 },
         leaderElectMoonpoolNeeded: false,
         lunar: createFreshLunarState(),
         clanChronicles: createFreshClanChronicles(),
         gathering: createFreshGatheringState(),
         diplomacy: createFreshDiplomacyState(),
-        cooldowns: { huntPatrol: 0, battlePatrol: 0, gathering: 0 },
+        cooldowns: { huntPatrol: 0, borderPatrol: 0, battlePatrol: 0, gathering: 0 },
         skirmishTimer: 26,
         stats: { preyDeposited: 0, enemiesDefeated: 0, leadersDefeated: 0 },
       };
@@ -14496,7 +14748,7 @@
         const safePos = resolveWorldCollisions(x, z, 0.5, { clanId });
         x = safePos.x;
         z = safePos.z;
-        const scale = customScale || (role === "Leader" ? 1.16 : role === "Deputy" ? 1.07 : role === "Kit" ? 0.56 : role === "Apprentice" || role === "Med. Apprentice" ? 0.82 : 1.0);
+        const scale = customScale || (role === "Leader" ? 1.16 : role === "Deputy" ? 1.07 : role === "Elder" ? 0.95 : role === "Kit" ? 0.56 : role === "Apprentice" || role === "Med. Apprentice" ? 0.82 : 1.0);
         const normTraits = traits ? normalizeCatTraits(traits, "none") : null;
         const model = createCatModel(fur, eyes, scale, normTraits);
         model.root.position.set(x, terrainHeight(x, z), z);
@@ -14511,7 +14763,7 @@
           name,
           prefix: prefix || name.replace(/(kit|paw|star)$/i, ""),
           clanId,
-          role, // "Leader" | "Deputy" | "Mentor" | "Warrior" | "Medicine Cat" | "Med. Apprentice" | "Apprentice" | "Kit" | "Rogue"
+          role, // "Leader" | "Deputy" | "Mentor" | "Warrior" | "Elder" | "Medicine Cat" | "Med. Apprentice" | "Apprentice" | "Kit" | "Rogue"
           fur,
           eyes,
           traits: normTraits,
@@ -14526,6 +14778,8 @@
           carriedPreyType: null,
           carriedHerbs: 0,
           ageTimer: 0,
+          elderCareCd: 0,
+          patrolOrder: null,
           healCd: 0,
           herbTripTimer: 22 + Math.random() * 18,
           attackCd: 0,
@@ -14551,22 +14805,29 @@
           return;
         }
         const clanCol = npc.clanId ? CLANS[npc.clanId].color : "#ef4444";
-        const tag =
+        let tag =
           npc.role === "Mentor"
             ? "★ Mentor"
             : npc.role === "Leader"
               ? `👑 Leader (${npc.lives}★)`
               : npc.role === "Deputy"
                 ? "⚔ Deputy"
-                : npc.role === "Medicine Cat"
-                  ? "🌿 Med. Cat"
-                  : npc.role === "Med. Apprentice"
-                    ? "🌿 Med. App."
-                    : npc.role === "Kit"
-                      ? "🐾 Kit"
-                      : npc.hostileRogue
-                        ? (npc.isWildMob ? npc.role : "☠ Rogue")
-                        : npc.role;
+                : npc.role === "Elder"
+                  ? "👴 Elder"
+                  : npc.role === "Medicine Cat"
+                    ? "🌿 Med. Cat"
+                    : npc.role === "Med. Apprentice"
+                      ? "🌿 Med. App."
+                      : npc.role === "Kit"
+                        ? "🐾 Kit"
+                        : npc.hostileRogue
+                          ? (npc.isWildMob ? npc.role : "☠ Rogue")
+                          : npc.role;
+        if (npc.role === "Elder" && game.player && game.player.rank === "Apprentice" && npc.clanId === game.player.clanId && (npc.elderCareCd || 0) <= 0) {
+          tag += " · 🪲 Care";
+        } else if (npc.patrolOrder && npc.patrolOrder.timer > 0 && game.player && npc.clanId === game.player.clanId) {
+          tag += npc.patrolOrder.type === "hunt" ? " · 🐾 Hunt" : npc.patrolOrder.type === "border" ? " · 🛡️ Border" : " · ⚔️ Fight";
+        }
         const pct = Math.max(0, Math.round((npc.hp / npc.maxHp) * 100));
         const hpColor = npc.hostileRogue || (game.player && npc.clanId !== game.player.clanId) ? "#f87171" : "#4ade80";
         npc.labelEl.innerHTML = `<span style="color:${clanCol}">●</span> ${npc.name} <span style="color:#94a3b8;font-weight:500">[${tag}]</span>
@@ -14818,6 +15079,31 @@
               maxHp: 95,
             });
           }
+
+          // 2-4 Clan Elders at the start of every game, resting around the Elders' Den!
+          const elderCount = 2 + Math.floor(Math.random() * 3); // 2, 3, or 4 Elders
+          const elderPool = CLAN_ELDER_POOLS[clan.id] || CLAN_ELDER_POOLS.thunder;
+          const elderFurs = ["#94a3b8", "#cbd5e1", "#78716c", "#a8a29e"];
+          const eldPos = (campObjects[clan.id] && campObjects[clan.id].eldersDenPos) || { x: cx + 4, z: cz + 4 };
+          for (let e = 0; e < elderCount; e++) {
+            const ea = (e / elderCount) * Math.PI * 2;
+            const eSpot = sanitizeCampAndWorldTarget(
+              (eldPos.x + cx) * 0.5 + Math.cos(ea) * 2.2,
+              (eldPos.z + cz) * 0.5 + Math.sin(ea) * 2.2,
+              clan.id,
+              clan.id
+            );
+            createNpcCat({
+              name: elderPool[e % elderPool.length],
+              clanId: clan.id,
+              role: "Elder",
+              fur: elderFurs[e % elderFurs.length],
+              eyes: EYE_PALETTE[(e + 2) % EYE_PALETTE.length],
+              x: eSpot.x,
+              z: eSpot.z,
+              maxHp: 85,
+            });
+          }
         }
       }
       function spawnWildMob(mobType, x, z, packId = null) {
@@ -14870,6 +15156,7 @@
           lives: 1,
           carriedPrey: 0,
           carriedPreyType: null,
+          carriedMoss: 0,
           attackCd: 0,
           trappedTimer: 0,
           aiState: "patrol",
@@ -15566,7 +15853,7 @@
         mesh.rotation.y = yaw;
         dynamicGroup.add(mesh);
 
-        game.prey.push({
+        const item = {
           typeDef,
           clanId: cid,
           x,
@@ -15588,7 +15875,9 @@
           moveSpeed: 0,
           frogBurstTimer: 0.35,
           mesh,
-        });
+        };
+        game.prey.push(item);
+        return item;
       }
 
       function spawnRogueNearClan(clanId, nearX = null, nearZ = null) {
@@ -15753,7 +16042,9 @@
             nurseryTimer: game.nurseryTimer,
             aiBuildTimer: game.aiBuildTimer,
             mentorTeachTimer: game.mentorTeachTimer,
-            lessons: { ...game.lessons },
+            lessons: { ...createFreshLessonsState(), ...(game.lessons || {}) },
+            campNests: { ...createFreshCampNestsState(), ...(game.campNests || {}) },
+            patrolPrefs: { ...createFreshPatrolPrefs(), ...(game.patrolPrefs || {}) },
             assessment: { ...game.assessment },
             leaderElectMoonpoolNeeded: !!game.leaderElectMoonpoolNeeded,
             lunar: { ...game.lunar },
@@ -15796,6 +16087,7 @@
             lives: p.lives,
             carriedPrey: p.carriedPrey,
             carriedPreyType: p.carriedPrey > 0 && p.carriedPreyType ? { ...p.carriedPreyType } : null,
+            carriedMoss: p.carriedMoss || 0,
             buffCatnip: p.buffCatnip || 0,
             buffFury: p.buffFury || 0,
             buffShield: p.buffShield || 0,
@@ -15819,6 +16111,8 @@
               carriedPreyType: n.carriedPrey > 0 && n.carriedPreyType ? { ...n.carriedPreyType } : null,
               carriedHerbs: n.carriedHerbs || 0,
               ageTimer: n.ageTimer || 0,
+              elderCareCd: n.elderCareCd || 0,
+              patrolOrder: n.patrolOrder ? JSON.parse(JSON.stringify(n.patrolOrder)) : null,
             })),
           structures: activeStructures.map((s) => ({
             type: s.type,
@@ -15895,14 +16189,16 @@
         game.nurseryTimer = gm.nurseryTimer ?? 60;
         game.aiBuildTimer = gm.aiBuildTimer ?? 22;
         game.mentorTeachTimer = gm.mentorTeachTimer ?? 5;
-        game.lessons = { huntedDeposited: 0, sparOrFightWon: 0, ...(gm.lessons || {}) };
+        game.lessons = { ...createFreshLessonsState(), ...(gm.lessons || {}) };
+        game.campNests = { ...createFreshCampNestsState(), ...(gm.campNests || {}) };
+        game.patrolPrefs = { ...createFreshPatrolPrefs(), ...(gm.patrolPrefs || {}) };
         game.assessment = { active: false, timer: 0, deposited: 0, fightsWon: 0, ...(gm.assessment || {}) };
         game.leaderElectMoonpoolNeeded = !!gm.leaderElectMoonpoolNeeded;
         game.lunar = { ...createFreshLunarState(), ...(gm.lunar || {}) };
         game.clanChronicles = { ...createFreshClanChronicles(), ...(gm.clanChronicles || {}) };
         game.gathering = { ...createFreshGatheringState(), ...(gm.gathering || {}) };
         game.diplomacy = { ...createFreshDiplomacyState(), ...(gm.diplomacy || {}) };
-        game.cooldowns = { huntPatrol: 0, battlePatrol: 0, gathering: 0, ...(gm.cooldowns || {}) };
+        game.cooldowns = { huntPatrol: 0, borderPatrol: 0, battlePatrol: 0, gathering: 0, ...(gm.cooldowns || {}) };
         game.skirmishTimer = gm.skirmishTimer ?? 28;
         game.bossCycleIdx = gm.bossCycleIdx ?? 0;
         game.bossRespawnTimer = gm.bossRespawnTimer ?? 0;
@@ -15935,6 +16231,7 @@
           lives: sp.lives || 1,
           carriedPrey: sp.carriedPrey || 0,
           carriedPreyType: sp.carriedPreyType || null,
+          carriedMoss: sp.carriedMoss || 0,
           attackCd: 0,
           attackAnim: 0,
           airKickAnim: 0,
@@ -15969,6 +16266,9 @@
           model,
         };
         if (game.player.carriedPrey > 0) setCatHeldPrey(game.player, sp.carriedPreyType, game.player.carriedPrey);
+        else if (game.player.carriedMoss > 0 && game.player.model && game.player.model.heldHerb) {
+          game.player.model.heldHerb.visible = true;
+        }
 
         if (Array.isArray(snap.clanNpcs) && snap.clanNpcs.length > 0) {
           for (const cn of snap.clanNpcs) {
@@ -15990,6 +16290,8 @@
             npc.carriedPreyType = cn.carriedPreyType || null;
             npc.carriedHerbs = cn.carriedHerbs || 0;
             npc.ageTimer = cn.ageTimer || 0;
+            npc.elderCareCd = cn.elderCareCd || 0;
+            npc.patrolOrder = cn.patrolOrder || null;
             if (npc.carriedPrey > 0) setCatHeldPrey(npc, npc.carriedPreyType, npc.carriedPrey);
             if (npc.carriedHerbs > 0 && npc.model.heldHerb) { npc.model.heldHerb.visible = true; if (npc.model.heldPrey) npc.model.heldPrey.visible = false; }
             updateNpcLabel(npc);
@@ -16153,14 +16455,16 @@
         game.nurseryTimer = 60;
         game.aiBuildTimer = mapConfig.mapRule === "turf_war" ? 10 : 22;
         game.mentorTeachTimer = 5;
-        game.lessons = { huntedDeposited: 0, sparOrFightWon: 0 };
+        game.lessons = createFreshLessonsState();
+        game.campNests = createFreshCampNestsState();
+        game.patrolPrefs = createFreshPatrolPrefs();
         game.assessment = { active: false, timer: 0, deposited: 0, fightsWon: 0 };
         game.leaderElectMoonpoolNeeded = false;
         game.lunar = createFreshLunarState();
         game.clanChronicles = createFreshClanChronicles();
         game.gathering = createFreshGatheringState();
         game.diplomacy = createFreshDiplomacyState();
-        game.cooldowns = { huntPatrol: 0, battlePatrol: 0, gathering: 0 };
+        game.cooldowns = { huntPatrol: 0, borderPatrol: 0, battlePatrol: 0, gathering: 0 };
         game.skirmishTimer = mapConfig.danger === "fierce" ? 18 : mapConfig.danger === "peaceful" ? 50 : 28;
         game.bossCycleIdx = 0;
         game.bossRespawnTimer = 0;
@@ -16194,6 +16498,7 @@
           lives: 1,
           carriedPrey: 0,
           carriedPreyType: null,
+          carriedMoss: 0,
           attackCd: 0,
           attackAnim: 0,
           airKickAnim: 0,
@@ -17370,40 +17675,602 @@
         });
       }
 
-      function assignHuntingPatrol() {
-        const p = game.player;
-        if (!p || game.cooldowns.huntPatrol > 0) return;
-        game.cooldowns.huntPatrol = 18;
-        const mates = game.npcs.filter((n) => n.clanId === p.clanId && n.role !== "Leader");
-        let sent = 0;
-        for (const m of mates.slice(0, 3)) {
-          m.aiState = "hunt";
-          sent++;
+      /* =====================================================================
+         9A. DEPUTY PATROL COMMAND (HUNTING, BORDER & FIGHTING PATROLS)
+             & APPRENTICE CHORES / EXPANDED LESSONS / ELDERS CARE
+      ===================================================================== */
+      function syncPlayerHeldMossVisual(p = game.player) {
+        if (!p || !p.model || !p.model.heldHerb) return;
+        p.model.heldHerb.visible = (p.carriedMoss || 0) > 0 && (p.carriedPrey || 0) === 0;
+      }
+
+      function getApprenticeChoresDoneCount() {
+        const L = game.lessons || {};
+        return (
+          Math.min(1, L.mossGathered || 0) +
+          Math.min(1, L.nestsCleaned || 0) +
+          Math.min(1, L.eldersCared || 0) +
+          Math.min(1, L.borderChecked || 0)
+        );
+      }
+
+      function isReadyForWarriorAssessment() {
+        const L = game.lessons || {};
+        if ((L.huntedDeposited || 0) < 1 || (L.sparOrFightWon || 0) < 1) return false;
+        if (L.mossGathered === undefined && L.nestsCleaned === undefined && L.eldersCared === undefined) return true;
+        return getApprenticeChoresDoneCount() >= 3;
+      }
+
+      function findNearbyOwnElder(p = game.player, maxDist = 4.2) {
+        if (!p) return null;
+        let best = null;
+        let bestScore = Infinity;
+        for (const n of game.npcs) {
+          if (n.clanId !== p.clanId || n.role !== "Elder") continue;
+          const d = Math.hypot(n.x - p.x, n.z - p.z);
+          if (d > maxDist) continue;
+          const score = d - ((n.elderCareCd || 0) <= 0 ? 1.5 : 0);
+          if (score < bestScore) {
+            bestScore = score;
+            best = n;
+          }
         }
-        spawnPreyItem(p.clanId);
-        spawnPreyItem(p.clanId);
-        addPopularity(6);
-        showToast(`🐾 Sent ${sent} clanmates on a Hunting Patrol!`, "#4ade80");
+        return best;
+      }
+
+      function careForClanElder(elder) {
+        const p = game.player;
+        if (!p || !elder || elder.role !== "Elder" || elder.clanId !== p.clanId) return false;
+        game.lessons = game.lessons || createFreshLessonsState();
+        const story = ELDER_STORIES[Math.floor((game.time + elder.name.charCodeAt(0)) % ELDER_STORIES.length)];
+
+        if (p.carriedPrey > 0) {
+          p.carriedPrey -= 1;
+          setCatHeldPrey(p, p.carriedPrey > 0 ? p.carriedPreyType : null, p.carriedPrey);
+          syncPlayerHeldMossVisual(p);
+          elder.hp = elder.maxHp;
+          elder.elderCareCd = 32;
+          updateNpcLabel(elder);
+          game.stats.preyDeposited += 1;
+          game.lessons.huntedDeposited = (game.lessons.huntedDeposited || 0) + 1;
+          game.lessons.eldersCared = (game.lessons.eldersCared || 0) + 1;
+          if (p.rank === "Apprentice" && game.assessment.active) {
+            game.assessment.deposited += 1;
+            checkAssessmentComplete();
+          }
+          gainXp(26);
+          addPopularity(14);
+          const ey = terrainHeight(elder.x, elder.z);
+          spawnBurstFX(elder.x, ey + 0.75, elder.z, 0x4ade80, 14);
+          spawnFloatingText(elder.x, ey + 1.8, elder.z, "🍖 ELDER FED!", "#86efac");
+          showToast(`👴 Fed fresh-kill to Elder ${elder.name}! "${story}" (+26 XP, +14% Pop)`, "#4ade80");
+          refreshQuestPanel();
+          return true;
+        }
+
+        if ((elder.elderCareCd || 0) > 0) {
+          showToast(`👴 ${elder.name} purrs: "My ticks are gone, young one—check another elder or line our den nests with moss!"`, "#cbd5e1");
+          return false;
+        }
+
+        elder.elderCareCd = 28;
+        elder.hp = Math.min(elder.maxHp, elder.hp + 30);
+        updateNpcLabel(elder);
+        game.lessons.eldersCared = (game.lessons.eldersCared || 0) + 1;
+        gainXp(20);
+        addPopularity(11);
+        const ey = terrainHeight(elder.x, elder.z);
+        spawnBurstFX(elder.x, ey + 0.75, elder.z, 0xfde047, 14);
+        spawnFloatingText(elder.x, ey + 1.8, elder.z, "🪲 TICKS REMOVED!", "#fde047");
+        showToast(`🪲 Applied mouse bile & groomed Elder ${elder.name}! "${story}" (+20 XP, +11% Pop)`, "#fde68a");
+        refreshQuestPanel();
+        return true;
+      }
+
+      function findNearbyCleanableDen(p = game.player, maxDist = 4.9) {
+        if (!p || !campObjects[p.clanId]) return null;
+        const co = campObjects[p.clanId];
+        game.campNests = game.campNests || createFreshCampNestsState();
+        const dens = [
+          { key: "elders", label: "Elders' Den", pos: co.eldersDenPos },
+          { key: "warriors", label: "Warriors' Den", pos: co.warriorsDenPos },
+          { key: "nursery", label: "Nursery", pos: co.nurseryDenPos },
+          { key: "apprentice", label: "Apprentice Den", pos: co.apprenticeDenPos },
+        ];
+        const hasMoss = (p.carriedMoss || 0) > 0;
+        let best = null;
+        let bestD = maxDist;
+        for (const d of dens) {
+          if (!d.pos) continue;
+          const isDirty = !!game.campNests[d.key];
+          if (!hasMoss && !isDirty) continue;
+          const dist = Math.hypot(p.x - d.pos.x, p.z - d.pos.z);
+          if (dist < bestD) {
+            bestD = dist;
+            best = { ...d, isDirty, hasMoss };
+          }
+        }
+        return best;
+      }
+
+      function cleanCampDenNest(denInfo) {
+        const p = game.player;
+        if (!p || !denInfo) return false;
+        game.lessons = game.lessons || createFreshLessonsState();
+        game.campNests = game.campNests || createFreshCampNestsState();
+        const usedMoss = (p.carriedMoss || 0) > 0;
+        if (usedMoss) {
+          p.carriedMoss -= 1;
+          syncPlayerHeldMossVisual(p);
+        }
+        game.campNests[denInfo.key] = false;
+        game.lessons.nestsCleaned = (game.lessons.nestsCleaned || 0) + 1;
+        const xpGain = usedMoss ? 24 : 14;
+        const popGain = usedMoss ? 11 : 6;
+        gainXp(xpGain);
+        addPopularity(popGain);
+        const dy = terrainHeight(denInfo.pos.x, denInfo.pos.z);
+        spawnBurstFX(denInfo.pos.x, dy + 0.7, denInfo.pos.z, usedMoss ? 0x4ade80 : 0xfacc15, 14);
+        spawnFloatingText(denInfo.pos.x, dy + 2.1, denInfo.pos.z, usedMoss ? "🌿 FRESH MOSS NESTS!" : "🧹 NESTS SWEPT!", "#86efac");
+        showToast(
+          usedMoss
+            ? `🌿 Cleaned fouled bedding & lined ${denInfo.label} with Fresh Bedding Moss! (+${xpGain} XP, +${popGain}% Pop)`
+            : `🧹 Swept damp thorns from ${denInfo.label}! (Bring Fresh Bedding Moss [E] for 2× rewards!)`,
+          "#4ade80"
+        );
+        refreshQuestPanel();
+        return true;
+      }
+
+      function guideNextApprenticeTask() {
+        const p = game.player;
+        if (!p) return;
+        const L = game.lessons || createFreshLessonsState();
+        const clan = CLANS[p.clanId];
+        const dirWord = (tx, tz) => {
+          const dx = tx - p.x;
+          const dz = tz - p.z;
+          const ns = dz < -4 ? "North" : dz > 4 ? "South" : "";
+          const ew = dx > 4 ? "East" : dx < -4 ? "West" : "";
+          const compass = [ns, ew].filter(Boolean).join("-") || "nearby";
+          return `${compass} (${Math.round(Math.hypot(dx, dz))}u)`;
+        };
+
+        if ((L.mossGathered || 0) < 1 && (p.carriedMoss || 0) === 0) {
+          let bestMoss = null;
+          let bestD = Infinity;
+          for (const it of worldInteractables) {
+            if (it.kind === "moss_patch" && it.cooldown <= 0) {
+              const d = Math.hypot(it.x - p.x, it.z - p.z);
+              if (d < bestD) {
+                bestD = d;
+                bestMoss = it;
+              }
+            }
+          }
+          if (bestMoss) {
+            spawnBurstFX(bestMoss.x, bestMoss.y + 1.1, bestMoss.z, 0x4ade80, 16);
+            showToast(`🧭 Fresh Bedding Moss patch is ${dirWord(bestMoss.x, bestMoss.z)} outside Camp — press E there!`, "#4ade80");
+            return;
+          }
+        }
+        if ((L.nestsCleaned || 0) < 1 || (p.carriedMoss || 0) > 0) {
+          const co = campObjects[p.clanId];
+          const targetPos = (co && co.eldersDenPos) || clan.camp;
+          showToast(`🧭 Head to Camp's Elders' Den or Warriors' Den ${dirWord(targetPos.x, targetPos.z)} & press E to clean nests!`, "#86efac");
+          return;
+        }
+        if ((L.eldersCared || 0) < 1) {
+          const eld = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Elder");
+          if (eld) {
+            showToast(`🧭 Elder ${eld.name} is ${dirWord(eld.x, eld.z)} in Camp — press E near them for tick care or fresh-kill!`, "#fde68a");
+            return;
+          }
+        }
+        if ((L.borderChecked || 0) < 1) {
+          const bx = clan.camp.x * 0.55;
+          const bz = clan.camp.z * 0.55;
+          showToast(`🧭 Walk out toward the territory border ${dirWord(bx, bz)} with your Mentor for your Border Scent Lesson!`, "#38bdf8");
+          return;
+        }
+        showToast("🧭 Complete Hunting (1 prey on pile) & Sparring (Click/1 on Mentor) to unlock your Warrior Assessment!", "#fbbf24");
+      }
+
+      function getEligiblePatrolClanmates(clanId) {
+        return game.npcs.filter(
+          (n) =>
+            n.clanId === clanId &&
+            !n.hostileRogue &&
+            !n.isWorldBoss &&
+            (n.role === "Warrior" || n.role === "Apprentice" || n.role === "Mentor")
+        );
+      }
+
+      function getClanPatrolSummaryCounts(clanId) {
+        const mates = getEligiblePatrolClanmates(clanId);
+        let hunt = 0;
+        let border = 0;
+        let fight = 0;
+        let camp = 0;
+        for (const m of mates) {
+          if (m.patrolOrder && m.patrolOrder.timer > 0) {
+            if (m.patrolOrder.type === "hunt") hunt++;
+            else if (m.patrolOrder.type === "border") border++;
+            else if (m.patrolOrder.type === "fight") fight++;
+            else camp++;
+          } else {
+            camp++;
+          }
+        }
+        const elders = game.npcs.filter((n) => n.clanId === clanId && n.role === "Elder").length;
+        return { hunt, border, fight, camp, elders, totalEligible: mates.length };
+      }
+
+      function buildPatrolOrder(clanId, type, opts = {}) {
+        const clan = CLANS[clanId];
+        const prefs = game.patrolPrefs || createFreshPatrolPrefs();
+        if (type === "hunt") {
+          const sector = opts.sector || prefs.huntSector || "heartland";
+          let rawX = clan.camp.x * 0.62;
+          let rawZ = clan.camp.z * 0.62;
+          let label = `${clan.name} Heartland`;
+          if (sector === "waterside") {
+            rawX = clan.quad.sx * 24;
+            rawZ = clan.quad.sz * 54;
+            label = "Waterside & Reed Beds";
+          } else if (sector === "frontier") {
+            rawX = clan.quad.sx * 32;
+            rawZ = clan.quad.sz * 30;
+            label = "Fourtrees Hunting Trail";
+          }
+          const anchor = sanitizeCampAndWorldTarget(rawX, rawZ, clanId);
+          return {
+            type: "hunt",
+            sector,
+            label,
+            anchorX: anchor.x,
+            anchorZ: anchor.z,
+            timer: 95,
+          };
+        }
+        if (type === "border") {
+          const target = opts.borderTarget || prefs.borderTarget || "fourtrees";
+          let waypoints = [];
+          let label = "Fourtrees Frontier";
+          if (target !== "fourtrees" && CLANS[target] && target !== clanId) {
+            const mid = getSharedBorderSpot(clanId, target);
+            const perpA = Math.atan2(mid.z, mid.x) + Math.PI * 0.5;
+            waypoints = [-12, 0, 12].map((off) =>
+              sanitizeCampAndWorldTarget(mid.x + Math.cos(perpA) * off, mid.z + Math.sin(perpA) * off, clanId)
+            );
+            label = `${CLANS[target].name} Border`;
+          } else {
+            const baseA = Math.atan2(clan.camp.z, clan.camp.x);
+            waypoints = [-0.42, 0, 0.42].map((off) =>
+              sanitizeCampAndWorldTarget(Math.cos(baseA + off) * 32, Math.sin(baseA + off) * 32, clanId)
+            );
+          }
+          return {
+            type: "border",
+            target,
+            label,
+            waypoints,
+            wpIdx: 0,
+            scentCd: 6,
+            anchorX: waypoints[0].x,
+            anchorZ: waypoints[0].z,
+            timer: 95,
+          };
+        }
+        // type === "fight"
+        const mode = opts.fightMode || prefs.fightMode || "escort";
+        const rivals = ["thunder", "shadow", "wind", "river"].filter((c) => c !== clanId);
+        const targetClanId =
+          opts.fightTarget && CLANS[opts.fightTarget] && opts.fightTarget !== clanId
+            ? opts.fightTarget
+            : rivals.includes(prefs.fightTarget)
+              ? prefs.fightTarget
+              : rivals[0];
+        let anchor = { x: clan.camp.x * 0.48, z: clan.camp.z * 0.48 };
+        let label = "Escort Deputy in Battle";
+        if (mode === "raid") {
+          anchor = getSharedBorderSpot(clanId, targetClanId);
+          label = `Raid ${CLANS[targetClanId].name} Border`;
+        } else if (mode === "sweep") {
+          anchor = sanitizeCampAndWorldTarget(clan.camp.x * 0.5, clan.camp.z * 0.5, clanId);
+          label = "Sweep Territory Intruders";
+        }
+        return {
+          type: "fight",
+          mode,
+          targetClanId,
+          label,
+          anchorX: anchor.x,
+          anchorZ: anchor.z,
+          timer: 85,
+        };
+      }
+
+      function assignCatToPatrol(npc, type, opts = {}) {
+        if (!npc || !npc.clanId || npc.role === "Elder" || npc.role === "Kit" || npc.role === "Medicine Cat" || npc.role === "Med. Apprentice") {
+          return false;
+        }
+        if (!type || type === "camp") {
+          npc.patrolOrder = null;
+          npc.aiState = "patrol";
+          const c = CLANS[npc.clanId];
+          const home = sanitizeCampAndWorldTarget(c.camp.x + (Math.random() - 0.5) * 6, c.camp.z + (Math.random() - 0.5) * 6, npc.clanId, npc.clanId);
+          npc.targetX = home.x;
+          npc.targetZ = home.z;
+          npc.stateTimer = 5;
+          updateNpcLabel(npc);
+          return true;
+        }
+        const order = buildPatrolOrder(npc.clanId, type, opts);
+        npc.patrolOrder = order;
+        npc.aiState = type === "fight" && order.mode === "escort" ? "followPlayer" : "patrol";
+        npc.targetX = order.anchorX;
+        npc.targetZ = order.anchorZ;
+        npc.stateTimer = type === "fight" && order.mode === "escort" ? 85 : 8;
+        updateNpcLabel(npc);
+        return true;
+      }
+
+      function dispatchSquadPatrol(type, opts = {}) {
+        const p = game.player;
+        if (!p) return 0;
+        const cdKey = type === "hunt" ? "huntPatrol" : type === "border" ? "borderPatrol" : "battlePatrol";
+        if (!opts.bypassCooldown && (game.cooldowns[cdKey] || 0) > 0) {
+          showToast(`⏳ Wait ${Math.ceil(game.cooldowns[cdKey])}s before dispatching another ${type} squad (or assign individual cats in Manage Patrols)!`, "#fbbf24");
+          return 0;
+        }
+        if (!opts.bypassCooldown) {
+          game.cooldowns[cdKey] = type === "hunt" ? 12 : type === "border" ? 14 : 16;
+        }
+
+        const eligible = getEligiblePatrolClanmates(p.clanId);
+        // Prefer idle cats or cats not already on this exact patrol type
+        eligible.sort((a, b) => {
+          const aBusy = a.patrolOrder && a.patrolOrder.timer > 0 ? (a.patrolOrder.type === type ? 2 : 1) : 0;
+          const bBusy = b.patrolOrder && b.patrolOrder.timer > 0 ? (b.patrolOrder.type === type ? 2 : 1) : 0;
+          return aBusy - bBusy;
+        });
+        const wantCount = opts.count || (p.rank === "Leader" ? 3 : 2);
+        const picked = eligible.slice(0, Math.min(wantCount, eligible.length));
+        for (const m of picked) {
+          assignCatToPatrol(m, type, opts);
+        }
+
+        const clan = CLANS[p.clanId];
+        if (type === "hunt") {
+          for (let k = 0; k < 2; k++) {
+            const pr = spawnPreyItem(p.clanId);
+            if (pr && !pr.typeDef.aquatic && picked[0] && picked[0].patrolOrder) {
+              const safe = sanitizeCampAndWorldTarget(
+                picked[0].patrolOrder.anchorX + (Math.random() - 0.5) * 9,
+                picked[0].patrolOrder.anchorZ + (Math.random() - 0.5) * 9,
+                p.clanId
+              );
+              if (!isWaterAt(safe.x, safe.z)) {
+                pr.x = safe.x;
+                pr.z = safe.z;
+                pr.homeX = safe.x;
+                pr.homeZ = safe.z;
+                pr.mesh.position.set(pr.x, terrainHeight(pr.x, pr.z), pr.z);
+              }
+            }
+          }
+          addPopularity(5);
+          gainXp(12);
+          const lbl = (picked[0] && picked[0].patrolOrder && picked[0].patrolOrder.label) || clan.name;
+          showToast(`🐾 Dispatched ${picked.length} cat(s) (${picked.map((x) => x.name).join(", ")}) on Hunting Patrol to ${lbl}!`, "#4ade80");
+        } else if (type === "border") {
+          addPopularity(6);
+          gainXp(14);
+          const lbl = (picked[0] && picked[0].patrolOrder && picked[0].patrolOrder.label) || "Fourtrees Frontier";
+          showToast(`🛡️ Dispatched ${picked.length} cat(s) (${picked.map((x) => x.name).join(", ")}) on Border Patrol along ${lbl}!`, "#38bdf8");
+        } else {
+          const hasCloseRogue = game.npcs.some(
+            (n) => n.hostileRogue && !n.isWildMob && Math.hypot(n.x - clan.camp.x, n.z - clan.camp.z) < 75
+          );
+          if (!hasCloseRogue && mapConfig.mapRule !== "peaceful_explore") {
+            spawnRogueNearClan(p.clanId, clan.camp.x * 0.48, clan.camp.z * 0.48);
+            spawnRogueNearClan(p.clanId, clan.camp.x * 0.44 + 3, clan.camp.z * 0.44 - 3);
+          }
+          addPopularity(6);
+          gainXp(15);
+          const lbl = (picked[0] && picked[0].patrolOrder && picked[0].patrolOrder.label) || "Battle Duty";
+          showToast(`⚔️ Dispatched ${picked.length} cat(s) (${picked.map((x) => x.name).join(", ")}) on Fighting Patrol: ${lbl}!`, "#f87171");
+        }
+        refreshQuestPanel();
+        return picked.length;
+      }
+
+      function recallAllClanPatrols() {
+        const p = game.player;
+        if (!p) return 0;
+        let recalled = 0;
+        for (const m of getEligiblePatrolClanmates(p.clanId)) {
+          if (m.patrolOrder || m.aiState === "followPlayer") {
+            assignCatToPatrol(m, "camp");
+            recalled++;
+          }
+        }
+        showToast(`📯 Recalled ${recalled} patrol cat(s) back to ${CLANS[p.clanId].name} Camp.`, "#cbd5e1");
+        refreshQuestPanel();
+        return recalled;
+      }
+
+      function assignHuntingPatrol() {
+        dispatchSquadPatrol("hunt", { count: 3 });
+      }
+
+      function assignBorderPatrol() {
+        dispatchSquadPatrol("border", { count: 2 });
       }
 
       function leadBattlePatrol() {
         const p = game.player;
-        if (!p || game.cooldowns.battlePatrol > 0) return;
-        game.cooldowns.battlePatrol = 22;
-        const count = p.rank === "Leader" ? 4 : 3;
-        const mates = game.npcs.filter((n) => n.clanId === p.clanId);
-        let rallied = 0;
-        for (const m of mates) {
-          if (rallied >= count) break;
-          m.aiState = "followPlayer";
-          m.stateTimer = 26;
-          rallied++;
-        }
-        const clan = CLANS[p.clanId];
-        spawnRogueNearClan(p.clanId, clan.camp.x * 0.48, clan.camp.z * 0.48);
-        spawnRogueNearClan(p.clanId, clan.camp.x * 0.44 + 3, clan.camp.z * 0.44 - 3);
-        addPopularity(6);
-        showToast(`⚔️ Rallied ${rallied} warriors to follow you! Intruders spotted toward Fourtrees border!`, "#38bdf8");
+        if (!p) return;
+        dispatchSquadPatrol("fight", { count: p.rank === "Leader" ? 4 : 3, fightMode: "escort" });
+      }
+
+      function openDeputyPatrolManagerModal() {
+        const p = game.player;
+        if (!p || (p.rank !== "Deputy" && p.rank !== "Leader")) return;
+        game.patrolPrefs = game.patrolPrefs || createFreshPatrolPrefs();
+        const prefs = game.patrolPrefs;
+        const rivals = ["thunder", "shadow", "wind", "river"].filter((c) => c !== p.clanId);
+        if (!rivals.includes(prefs.fightTarget)) prefs.fightTarget = rivals[0];
+
+        const card = document.getElementById("modalCard");
+        const renderBoard = () => {
+          const counts = getClanPatrolSummaryCounts(p.clanId);
+          const mates = getEligiblePatrolClanmates(p.clanId);
+
+          const rosterHtml = mates
+            .map((m) => {
+              const ord = m.patrolOrder && m.patrolOrder.timer > 0 ? m.patrolOrder : null;
+              const statusBadge = !ord
+                ? `<span style="color:#94a3b8">🏠 Camp Reserve</span>`
+                : ord.type === "hunt"
+                  ? `<span style="color:#4ade80">🐾 Hunting · ${ord.label} (${Math.ceil(ord.timer)}s)</span>`
+                  : ord.type === "border"
+                    ? `<span style="color:#38bdf8">🛡️ Border · ${ord.label} (${Math.ceil(ord.timer)}s)</span>`
+                    : `<span style="color:#f87171">⚔️ Fighting · ${ord.label} (${Math.ceil(ord.timer)}s)</span>`;
+              return `<div class="roster-item" style="flex-wrap:wrap;gap:0.4rem">
+                <div style="min-width:160px">
+                  <b>${m.name}</b> <span style="font-size:0.72rem;color:#94a3b8">(${m.role} · ${Math.ceil(m.hp)}/${m.maxHp} HP)</span>
+                  <div style="font-size:0.7rem;margin-top:0.1rem">${statusBadge}</div>
+                </div>
+                <div style="display:flex;gap:0.28rem;flex-wrap:wrap">
+                  <button type="button" class="chip" data-cat-patrol="${m.id}" data-ptype="hunt" style="border-color:#4ade80;color:#bbf7d0">🐾 Hunt</button>
+                  <button type="button" class="chip" data-cat-patrol="${m.id}" data-ptype="border" style="border-color:#38bdf8;color:#bae6fd">🛡️ Border</button>
+                  <button type="button" class="chip" data-cat-patrol="${m.id}" data-ptype="fight" style="border-color:#f87171;color:#fecaca">⚔️ Fight</button>
+                  <button type="button" class="chip" data-cat-patrol="${m.id}" data-ptype="camp">🏠 Camp</button>
+                </div>
+              </div>`;
+            })
+            .join("");
+
+          card.innerHTML = `
+            <h2 style="margin-bottom:0.25rem">📋 ${p.rank} Patrol Command — ${CLANS[p.clanId].name}</h2>
+            <p style="margin:0 0 0.6rem;font-size:0.78rem;color:#cbd5e1">
+              Organize all <b>Hunting</b>, <b>Border</b>, and <b>Fighting</b> patrols across your territory.
+              <span style="color:#94a3b8">(${counts.elders} retired Elder${counts.elders === 1 ? "" : "s"} resting in the Elders' Den)</span>
+            </p>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.35rem;margin-bottom:0.65rem;text-align:center;font-size:0.72rem">
+              <div style="padding:0.35rem;border-radius:8px;background:rgba(34,197,94,0.14);border:1px solid rgba(74,222,128,0.35)">🐾 Hunting<br><b style="font-size:0.95rem;color:#4ade80">${counts.hunt}</b></div>
+              <div style="padding:0.35rem;border-radius:8px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35)">🛡️ Border<br><b style="font-size:0.95rem;color:#38bdf8">${counts.border}</b></div>
+              <div style="padding:0.35rem;border-radius:8px;background:rgba(239,68,68,0.14);border:1px solid rgba(248,113,113,0.35)">⚔️ Fighting<br><b style="font-size:0.95rem;color:#f87171">${counts.fight}</b></div>
+              <div style="padding:0.35rem;border-radius:8px;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.28)">🏠 Camp<br><b style="font-size:0.95rem;color:#e2e8f0">${counts.camp}</b></div>
+            </div>
+
+            <div style="display:grid;gap:0.45rem;margin-bottom:0.65rem;font-size:0.75rem">
+              <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;padding:0.42rem 0.55rem;border-radius:8px;background:rgba(15,23,42,0.72);border:1px solid rgba(74,222,128,0.28)">
+                <b style="color:#4ade80;min-width:92px">🐾 Hunting:</b>
+                <select id="pmHuntSectorSel" style="flex:1;min-width:145px;padding:0.26rem;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.3)">
+                  <option value="heartland" ${prefs.huntSector === "heartland" ? "selected" : ""}>Territory Heartland Grounds</option>
+                  <option value="waterside" ${prefs.huntSector === "waterside" ? "selected" : ""}>Waterside &amp; Reed Beds</option>
+                  <option value="frontier" ${prefs.huntSector === "frontier" ? "selected" : ""}>Fourtrees Game Trail</option>
+                </select>
+                <button type="button" class="btn" id="pmDispatchHuntBtn" style="width:auto;padding:0.28rem 0.65rem;font-size:0.73rem;border-color:#4ade80;color:#bbf7d0">Dispatch Squad</button>
+              </div>
+
+              <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;padding:0.42rem 0.55rem;border-radius:8px;background:rgba(15,23,42,0.72);border:1px solid rgba(56,189,248,0.28)">
+                <b style="color:#38bdf8;min-width:92px">🛡️ Border:</b>
+                <select id="pmBorderTargetSel" style="flex:1;min-width:145px;padding:0.26rem;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.3)">
+                  <option value="fourtrees" ${prefs.borderTarget === "fourtrees" ? "selected" : ""}>Fourtrees Frontier Line</option>
+                  ${rivals
+                    .map(
+                      (rc) =>
+                        `<option value="${rc}" ${prefs.borderTarget === rc ? "selected" : ""}>${CLANS[rc].name} Shared Border</option>`
+                    )
+                    .join("")}
+                </select>
+                <button type="button" class="btn" id="pmDispatchBorderBtn" style="width:auto;padding:0.28rem 0.65rem;font-size:0.73rem;border-color:#38bdf8;color:#bae6fd">Dispatch Squad</button>
+              </div>
+
+              <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;padding:0.42rem 0.55rem;border-radius:8px;background:rgba(15,23,42,0.72);border:1px solid rgba(248,113,113,0.28)">
+                <b style="color:#f87171;min-width:92px">⚔️ Fighting:</b>
+                <select id="pmFightModeSel" style="flex:1;min-width:120px;padding:0.26rem;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.3)">
+                  <option value="escort" ${prefs.fightMode === "escort" ? "selected" : ""}>Escort &amp; Fight With Me</option>
+                  <option value="sweep" ${prefs.fightMode === "sweep" ? "selected" : ""}>Sweep Territory Intruders</option>
+                  <option value="raid" ${prefs.fightMode === "raid" ? "selected" : ""}>Raid Rival Clan Border</option>
+                </select>
+                <select id="pmFightTargetSel" style="min-width:115px;padding:0.26rem;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.3)">
+                  ${rivals
+                    .map(
+                      (rc) =>
+                        `<option value="${rc}" ${prefs.fightTarget === rc ? "selected" : ""}>vs ${CLANS[rc].name}</option>`
+                    )
+                    .join("")}
+                </select>
+                <button type="button" class="btn" id="pmDispatchFightBtn" style="width:auto;padding:0.28rem 0.65rem;font-size:0.73rem;border-color:#f87171;color:#fecaca">Dispatch Squad</button>
+              </div>
+            </div>
+
+            <div style="font-size:0.73rem;font-weight:700;color:#fde68a;margin-bottom:0.28rem">🐾 Individual Clanmate Assignments:</div>
+            <div class="roster-list" style="max-height:210px;overflow-y:auto">${rosterHtml || "<p>No active Warriors or Apprentices available.</p>"}</div>
+
+            <div style="display:flex;gap:0.5rem;margin-top:0.65rem">
+              <button type="button" class="btn" id="pmRecallAllBtn" style="flex:1;padding:0.42rem">📯 Recall All Patrols</button>
+              <button type="button" class="btn btn-primary" id="pmCloseModalBtn" style="flex:1;padding:0.42rem;margin:0">Done</button>
+            </div>
+          `;
+
+          const syncSelectPrefs = () => {
+            prefs.huntSector = document.getElementById("pmHuntSectorSel")?.value || "heartland";
+            prefs.borderTarget = document.getElementById("pmBorderTargetSel")?.value || "fourtrees";
+            prefs.fightMode = document.getElementById("pmFightModeSel")?.value || "escort";
+            prefs.fightTarget = document.getElementById("pmFightTargetSel")?.value || rivals[0];
+          };
+          ["pmHuntSectorSel", "pmBorderTargetSel", "pmFightModeSel", "pmFightTargetSel"].forEach((id) => {
+            document.getElementById(id)?.addEventListener("change", syncSelectPrefs);
+          });
+          document.getElementById("pmDispatchHuntBtn")?.addEventListener("click", () => {
+            syncSelectPrefs();
+            dispatchSquadPatrol("hunt", { sector: prefs.huntSector, count: 2, bypassCooldown: true });
+            renderBoard();
+          });
+          document.getElementById("pmDispatchBorderBtn")?.addEventListener("click", () => {
+            syncSelectPrefs();
+            dispatchSquadPatrol("border", { borderTarget: prefs.borderTarget, count: 2, bypassCooldown: true });
+            renderBoard();
+          });
+          document.getElementById("pmDispatchFightBtn")?.addEventListener("click", () => {
+            syncSelectPrefs();
+            dispatchSquadPatrol("fight", { fightMode: prefs.fightMode, fightTarget: prefs.fightTarget, count: 2, bypassCooldown: true });
+            renderBoard();
+          });
+          document.getElementById("pmRecallAllBtn")?.addEventListener("click", () => {
+            recallAllClanPatrols();
+            renderBoard();
+          });
+          document.getElementById("pmCloseModalBtn")?.addEventListener("click", () => {
+            document.getElementById("modalOverlay").classList.add("hidden");
+          });
+          card.querySelectorAll("[data-cat-patrol]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              syncSelectPrefs();
+              const cat = game.npcs.find((n) => n.id === btn.getAttribute("data-cat-patrol"));
+              const ptype = btn.getAttribute("data-ptype");
+              if (cat) {
+                assignCatToPatrol(cat, ptype, {
+                  sector: prefs.huntSector,
+                  borderTarget: prefs.borderTarget,
+                  fightMode: prefs.fightMode,
+                  fightTarget: prefs.fightTarget,
+                });
+                refreshQuestPanel();
+                renderBoard();
+              }
+            });
+          });
+        };
+
+        document.getElementById("modalOverlay").classList.remove("hidden");
+        renderBoard();
       }
 
       /* =====================================================================
@@ -18257,6 +19124,24 @@
           addPopularity(14);
           gainXp(35);
           showToast(`🪨 Scent-marked the Ancient Cairn for ${CLANS[p.clanId].name}! (+14% Popularity, +35 XP)`, CLANS[p.clanId].color);
+        } else if (it.kind === "moss_patch") {
+          if ((p.carriedMoss || 0) >= 2) {
+            showToast("🌿 Your jaws are already full of Fresh Bedding Moss! Carry it to a Camp Den & press E to clean nests.", "#fbbf24");
+            return;
+          }
+          it.cooldown = 22;
+          if (it.boonGrp) it.boonGrp.visible = false;
+          if (it.lm) it.lm.el.style.opacity = "0.35";
+          p.carriedMoss = (p.carriedMoss || 0) + 1;
+          syncPlayerHeldMossVisual(p);
+          game.lessons = game.lessons || createFreshLessonsState();
+          game.lessons.mossGathered = (game.lessons.mossGathered || 0) + 1;
+          spawnBurstFX(it.x, it.y + 0.45, it.z, 0x4ade80, 14);
+          spawnFloatingText(p.x, terrainHeight(p.x, p.z) + 1.6, p.z, "🌿 +1 BEDDING MOSS!", "#86efac");
+          gainXp(16);
+          addPopularity(6);
+          showToast("🌿 Gathered Fresh Bedding Moss! Return to Camp Dens (Elders, Warriors, Nursery, Apprentice) & press E to clean nests!", "#4ade80");
+          refreshQuestPanel();
         }
       }
 
@@ -18289,7 +19174,18 @@
           }
         }
         const pile = campObjects[p.clanId].pilePos;
-        if (p.carriedPrey > 0 && Math.hypot(p.x - pile.x, p.z - pile.z) < 4.6) return depositCarriedPrey();
+        const dToPile = Math.hypot(p.x - pile.x, p.z - pile.z);
+        const nearElder = findNearbyOwnElder(p, 4.2);
+        const elderWantsPreyFirst =
+          nearElder && p.carriedPrey > 0 && Math.hypot(p.x - nearElder.x, p.z - nearElder.z) < dToPile;
+        if (nearElder && (elderWantsPreyFirst || (p.carriedPrey === 0 && (nearElder.elderCareCd || 0) <= 0))) {
+          return careForClanElder(nearElder);
+        }
+        const cleanableDen = findNearbyCleanableDen(p, 4.9);
+        if (cleanableDen && (p.rank === "Apprentice" || (p.carriedMoss || 0) > 0)) {
+          return cleanCampDenNest(cleanableDen);
+        }
+        if (p.carriedPrey > 0 && dToPile < 4.6) return depositCarriedPrey();
         if (p.rank === "Leader" && game.leaderElectMoonpoolNeeded && Math.hypot(p.x - MOONPOOL_POS.x, p.z - MOONPOOL_POS.z) < 8.5)
           return completeMoonpoolCeremony();
         if (game.gathering.active && !game.gathering.attended && Math.hypot(p.x, p.z) < 11) {
@@ -18302,7 +19198,7 @@
         }
         const mentor = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Mentor");
         if (mentor && Math.hypot(p.x - mentor.x, p.z - mentor.z) < 4.5) {
-          if (p.rank === "Apprentice" && !game.assessment.active && game.lessons.huntedDeposited >= 1 && game.lessons.sparOrFightWon >= 1)
+          if (p.rank === "Apprentice" && !game.assessment.active && isReadyForWarriorAssessment())
             return startWarriorAssessment();
           cycleMentorTip();
           return showToast(`${mentor.name} shares a Warrior Code tip!`, "#fbbf24");
@@ -18338,17 +19234,30 @@
           if (game.assessment.active) {
             titleEl.textContent = `🌟 Warrior Assessment (${Math.ceil(game.assessment.timer)}s)`;
             bodyEl.innerHTML =
-              `• Deposit Fresh-Kill in Camp Pile: <b>${Math.min(2, game.assessment.deposited)} / 2</b><br>` +
+              `• Deposit Fresh-Kill in Camp Pile (or feed Elders): <b>${Math.min(2, game.assessment.deposited)} / 2</b><br>` +
               `• Defeat an intruder / rival cat: <b>${Math.min(1, game.assessment.fightsWon)} / 1</b>`;
           } else {
-            titleEl.textContent = "Level 1 · Apprentice Training";
-            const d1 = Math.min(1, game.lessons.huntedDeposited);
-            const d2 = Math.min(1, game.lessons.sparOrFightWon);
+            titleEl.textContent = "Level 1 · Apprentice Lessons & Chores";
+            const L = game.lessons || createFreshLessonsState();
+            const d1 = Math.min(1, L.huntedDeposited || 0);
+            const d2 = Math.min(1, L.sparOrFightWon || 0);
+            const cMoss = Math.min(1, L.mossGathered || 0);
+            const cNest = Math.min(1, L.nestsCleaned || 0);
+            const cEld = Math.min(1, L.eldersCared || 0);
+            const cBord = Math.min(1, L.borderChecked || 0);
+            const choresDone = getApprenticeChoresDoneCount();
             bodyEl.innerHTML =
-              `• Hunt prey &amp; drop in Fresh-Kill Pile (<kbd>E</kbd>): <b>${d1}/1</b><br>` +
-              `• Spar with Mentor or defeat an enemy (<kbd>Click/1</kbd>): <b>${d2}/1</b>`;
-            if (d1 >= 1 && d2 >= 1) {
+              `• Hunt prey &amp; feed Pile / Elders (<kbd>E</kbd>): <b>${d1}/1</b><br>` +
+              `• Spar with Mentor or defeat enemy (<kbd>Click/1</kbd>): <b>${d2}/1</b><br>` +
+              `<span style="color:#fde68a;font-weight:700">Camp Chores &amp; Field Lessons (${choresDone}/3 needed):</span><br>` +
+              `• Gather Fresh Bedding Moss outside Camp (<kbd>E</kbd>): <b>${cMoss}/1</b><br>` +
+              `• Clean &amp; re-line Den Nests (<kbd>E</kbd> at Dens): <b>${cNest}/1</b><br>` +
+              `• Care for Elders — ticks / mouse bile / prey (<kbd>E</kbd>): <b>${cEld}/1</b><br>` +
+              `• Walk Territory Border with Mentor: <b>${cBord}/1</b>`;
+            if (isReadyForWarriorAssessment()) {
               addBtn("🌟 Start Warrior Assessment", startWarriorAssessment, true);
+            } else {
+              addBtn("🧭 Guide Next Chore", guideNextApprenticeTask);
             }
           }
           addBtn("💬 Mentor Tip (T)", cycleMentorTip);
@@ -18365,12 +19274,15 @@
         } else if (p.rank === "Deputy") {
           titleEl.textContent = "Level 3 · Clan Deputy";
           const lead = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Leader");
-          const leadInfo = lead ? `${lead.name} (${lead.lives}★ lives)` : "Fallen";
+          const leadInfo = lead ? `${lead.name} (${lead.lives}★)` : "Fallen";
+          const pc = getClanPatrolSummaryCounts(p.clanId);
           bodyEl.innerHTML =
-            `Assign patrols and lead your Clan in battle! If ${leadInfo} loses their final life, you will succeed them.`;
-          addBtn("🐾 Assign Hunt Patrol", assignHuntingPatrol);
-          addBtn("⚔️ Lead Border Fight", leadBattlePatrol);
-
+            `Manage all <b>Hunting</b>, <b>Border</b>, and <b>Fighting</b> patrols for ${CLANS[p.clanId].name}! Succeed ${leadInfo} when they join StarClan.<br>` +
+            `<span style="color:#bae6fd;font-size:0.73rem">Active Patrols — 🐾 Hunt: <b>${pc.hunt}</b> · 🛡️ Border: <b>${pc.border}</b> · ⚔️ Fight: <b>${pc.fight}</b> · 🏠 Camp: <b>${pc.camp}</b></span>`;
+          addBtn("📋 Manage All Patrols", openDeputyPatrolManagerModal, true);
+          addBtn("🐾 Hunt Patrol", assignHuntingPatrol);
+          addBtn("🛡️ Border Patrol", assignBorderPatrol);
+          addBtn("⚔️ Fighting Patrol", leadBattlePatrol);
         } else if (p.rank === "Leader") {
           if (game.leaderElectMoonpoolNeeded) {
             titleEl.textContent = "Level 4 · Pilgrimage to the Moonpool";
@@ -18385,6 +19297,7 @@
                 ? `<br><span style="color:#fde68a">🌕 Gathering active at Fourtrees (${Math.ceil(game.gathering.timer)}s)!</span>`
                 : "");
             addBtn("👑 Pick Deputy", openPickDeputyModal);
+            addBtn("📋 Patrols", openDeputyPatrolManagerModal);
             addBtn("⚔️ Lead Battle", leadBattlePatrol);
             addBtn("🌕 Gathering", callFullMoonGathering);
             addBtn("🔥 Challenge Leader", openChallengeLeaderModal);
@@ -18666,6 +19579,7 @@
         const nearMedDen = Math.hypot(p.x - co.medicineDenPos.x, p.z - co.medicineDenPos.z) < 4.8;
         const nearDen =
           nearMedDen ||
+          (co.eldersDenPos && Math.hypot(p.x - co.eldersDenPos.x, p.z - co.eldersDenPos.z) < 4.5) ||
           Math.hypot(p.x - co.nurseryDenPos.x, p.z - co.nurseryDenPos.z) < 4.6 ||
           Math.hypot(p.x - co.apprenticeDenPos.x, p.z - co.apprenticeDenPos.z) < 4.5 ||
           Math.hypot(p.x - co.warriorsDenPos.x, p.z - co.warriorsDenPos.z) < 4.8 ||
@@ -18794,6 +19708,8 @@
         const mentor = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Mentor");
         const nearBurrow = activeStructures.find((s) => s.type === "burrow" && s.clanId === p.clanId && Math.hypot(s.x - p.x, s.z - p.z) < 2.7);
         const nearInteract = worldInteractables.find((it) => it.cooldown <= 0 && Math.hypot(it.x - p.x, it.z - p.z) < 3.4);
+        const nearElder = findNearbyOwnElder(p, 4.2);
+        const nearCleanDen = findNearbyCleanableDen(p, 4.9);
         const nearTree = !p.perchedTree ? findClimbableTreeNear(p.x, p.z, 2.1) : null;
 
         if (p.perchedTree) {
@@ -18806,7 +19722,32 @@
           banner.textContent = "🕳️ Press E — Hide Inside Burrow · Press F — Tunnel · Press R — Disassemble";
           banner.classList.remove("hidden");
         } else if (nearInteract) {
-          banner.textContent = `✨ Press E — Interact with ${nearInteract.label}`;
+          banner.textContent =
+            nearInteract.kind === "moss_patch"
+              ? "🌿 Press E (or Click) — Gather Fresh Bedding Moss for Camp Den Nests"
+              : `✨ Press E — Interact with ${nearInteract.label}`;
+          banner.classList.remove("hidden");
+        } else if (mentor && Math.hypot(p.x - mentor.x, p.z - mentor.z) < 4.2 && p.rank === "Apprentice") {
+          banner.textContent =
+            !game.assessment.active && isReadyForWarriorAssessment()
+              ? `🌟 Press E — Start Warrior Assessment with ${mentor.name}`
+              : `Press E — Ask ${mentor.name} for Tip · Click/1 to Spar`;
+          banner.classList.remove("hidden");
+        } else if (
+          nearElder &&
+          ((p.carriedPrey > 0 && Math.hypot(p.x - nearElder.x, p.z - nearElder.z) < Math.hypot(p.x - pile.x, p.z - pile.z)) ||
+            (p.carriedPrey === 0 && (nearElder.elderCareCd || 0) <= 0))
+        ) {
+          banner.textContent =
+            p.carriedPrey > 0
+              ? `👴 Press E — Feed Fresh-Kill to Elder ${nearElder.name}`
+              : `🪲 Press E — Apply Mouse Bile & Groom Elder ${nearElder.name}'s Ticks`;
+          banner.classList.remove("hidden");
+        } else if (nearCleanDen && (p.rank === "Apprentice" || (p.carriedMoss || 0) > 0)) {
+          banner.textContent =
+            (p.carriedMoss || 0) > 0
+              ? `🌿 Press E — Clean & Line ${nearCleanDen.label} with Fresh Bedding Moss`
+              : `🧹 Press E — Sweep Old Bedding from ${nearCleanDen.label} (Gather Moss outside Camp for 2× reward!)`;
           banner.classList.remove("hidden");
         } else if (p.carriedPrey > 0 && Math.hypot(p.x - pile.x, p.z - pile.z) < 4.6) {
           banner.textContent = `Press E (or Click) — Put ${p.carriedPrey} Prey on Fresh-Kill Pile`;
@@ -18819,12 +19760,6 @@
           banner.classList.remove("hidden");
         } else if (Math.hypot(p.x - pile.x, p.z - pile.z) < 4.6 && game.clanStock[p.clanId] > 0 && p.hunger < 92) {
           banner.textContent = `Press F (or Click) — Eat from Fresh-Kill Pile (${game.clanStock[p.clanId]} left)`;
-          banner.classList.remove("hidden");
-        } else if (mentor && Math.hypot(p.x - mentor.x, p.z - mentor.z) < 4.2 && p.rank === "Apprentice") {
-          banner.textContent =
-            !game.assessment.active && game.lessons.huntedDeposited >= 1 && game.lessons.sparOrFightWon >= 1
-              ? `🌟 Press E — Start Warrior Assessment with ${mentor.name}`
-              : `Press E — Ask ${mentor.name} for Tip · Click/1 to Spar`;
           banner.classList.remove("hidden");
         } else if (nearTree) {
           banner.textContent = "🌲 Press E — Climb onto Tree Branch (Leap tree-to-tree & ambush!)";
@@ -19613,9 +20548,25 @@
             gatheringActive &&
             ((!!clan && !npc.hostileRogue && !npc.isWorldBoss) || Math.hypot(npc.x, npc.z) < 26);
 
-          const isClanCat = !!clan && !npc.hostileRogue && npc.role !== "Kit" && npc.role !== "Medicine Cat" && npc.role !== "Med. Apprentice";
+          const isClanCat =
+            !!clan &&
+            !npc.hostileRogue &&
+            npc.role !== "Kit" &&
+            npc.role !== "Elder" &&
+            npc.role !== "Medicine Cat" &&
+            npc.role !== "Med. Apprentice";
+          const hasAssignedPatrol = !!(npc.patrolOrder && npc.patrolOrder.timer > 0);
+          if (hasAssignedPatrol) {
+            npc.patrolOrder.timer -= dt;
+            if (npc.patrolOrder.timer <= 0) {
+              npc.patrolOrder = null;
+              updateNpcLabel(npc);
+            }
+          }
+          const activeOrder = npc.patrolOrder && npc.patrolOrder.timer > 0 ? npc.patrolOrder : null;
           const isBossRaider =
             !gatheringActive &&
+            !activeOrder &&
             isClanCat &&
             (npc.role === "Warrior" || npc.role === "Deputy" || npc.role === "Leader") &&
             npc.aiState !== "retreatHeal" &&
@@ -19626,7 +20577,17 @@
           else if (npc.aiState === "retreatHeal" && npc.hp >= npc.maxHp * 0.78) npc.aiState = "patrol";
 
           const peacefulMob = (npc.neutralWild && !npc.provoked) || (mapConfig.mapRule === "peaceful_explore" && !npc.provoked);
-          const nonComb = peacefulMob || npc.role === "Mentor" || npc.role === "Kit" || npc.role === "Medicine Cat" || npc.role === "Med. Apprentice" || npc.aiState === "retreatHeal";
+          const onFightPatrol = !!(activeOrder && activeOrder.type === "fight");
+          const onBorderPatrol = !!(activeOrder && activeOrder.type === "border");
+          const onHuntPatrol = !!(activeOrder && activeOrder.type === "hunt");
+          const nonComb =
+            peacefulMob ||
+            (npc.role === "Mentor" && !onFightPatrol && !onBorderPatrol) ||
+            npc.role === "Kit" ||
+            npc.role === "Elder" ||
+            npc.role === "Medicine Cat" ||
+            npc.role === "Med. Apprentice" ||
+            npc.aiState === "retreatHeal";
 
           if (!truceHere && !nonComb) {
             if (npc.isWorldBoss) {
@@ -19640,7 +20601,7 @@
                 }
               }
               for (const other of game.npcs) {
-                if (other === npc || !other.clanId || other.role === "Kit" || other.role === "Mentor") continue;
+                if (other === npc || !other.clanId || other.role === "Kit" || other.role === "Elder" || other.role === "Mentor") continue;
                 if (gatheringActive && Math.hypot(other.x, other.z) < 26) continue;
                 if (Math.hypot(other.x, other.z) > 32.0) continue;
                 const d = Math.hypot(other.x - npc.x, other.z - npc.z);
@@ -19680,14 +20641,22 @@
               }
 
               for (const other of game.npcs) {
-                if (other === npc || (npc.clanId && other.clanId === npc.clanId) || other.role === "Mentor" || other.role === "Kit" || other.neutralWild) continue;
+                if (other === npc || (npc.clanId && other.clanId === npc.clanId) || other.role === "Mentor" || other.role === "Kit" || other.role === "Elder" || other.neutralWild) continue;
                 if (gatheringActive && ((npc.clanId && other.clanId) || Math.hypot(other.x, other.z) < 26)) continue;
                 const pairRel = npc.clanId && other.clanId ? getClanRelation(npc.clanId, other.clanId) : null;
                 if (pairRel && pairRel.type === "allied_aid") continue;
-                if (activeBoss && isClanCat && other.clanId && Math.hypot(other.x - activeBoss.x, other.z - activeBoss.z) < 26) continue;
+                if (activeBoss && !onFightPatrol && !onBorderPatrol && isClanCat && other.clanId && Math.hypot(other.x - activeBoss.x, other.z - activeBoss.z) < 26) continue;
 
-                // Post-Gathering diplomatic combat modifiers: Border War, Prey Feud, and Allied Aid defense!
-                let scanCap = other.isWorldBoss ? 30.0 : 7.5;
+                // Post-Gathering & Deputy Patrol combat modifiers!
+                let scanCap = onHuntPatrol
+                  ? 4.5
+                  : other.isWorldBoss
+                    ? 30.0
+                    : onFightPatrol
+                      ? 17.5
+                      : onBorderPatrol
+                        ? 13.5
+                        : 7.5;
                 if (pairRel && pairRel.type === "border_war") {
                   scanCap = 16.5;
                 } else if (
@@ -19883,14 +20852,135 @@
             const pile = campObjects[clan.id].pilePos;
             moveGoalX = pile.x;
             moveGoalZ = pile.z;
+            if (onHuntPatrol) speed *= 1.18;
             if (Math.hypot(npc.x - pile.x, npc.z - pile.z) < 2.3) {
               game.clanStock[clan.id] += npc.carriedPrey;
               npc.carriedPrey = 0;
               setCatHeldPrey(npc, null, 0);
               npc.aiState = "patrol";
             }
+          } else if (activeOrder && clan) {
+            // Deputy-Assigned Patrol Execution: Hunting, Border, or Fighting Patrol!
+            if (activeOrder.type === "hunt") {
+              speed *= 1.25;
+              let nearestPrey = null;
+              let pDist = 34;
+              for (const pr of game.prey) {
+                if (pr.typeDef.aquatic && npc.clanId !== "river") continue;
+                const d = Math.hypot(pr.x - npc.x, pr.z - npc.z);
+                if (d < pDist) {
+                  pDist = d;
+                  nearestPrey = pr;
+                }
+              }
+              if (nearestPrey) {
+                speed *= 1.32;
+                moveGoalX = nearestPrey.x;
+                moveGoalZ = nearestPrey.z;
+                if (pDist < 2.15) {
+                  const idx = game.prey.indexOf(nearestPrey);
+                  if (idx !== -1) {
+                    dynamicGroup.remove(nearestPrey.mesh);
+                    game.prey.splice(idx, 1);
+                    setTimeout(() => {
+                      if (game.mode === "playing") spawnPreyItem(clan.id);
+                    }, 4500);
+                    npc.carriedPrey = npc.clanId === "thunder" && Math.random() < 0.5 ? 2 : 1;
+                    npc.carriedPreyType = nearestPrey.typeDef;
+                    setCatHeldPrey(npc, nearestPrey.typeDef, npc.carriedPrey);
+                  }
+                }
+              } else {
+                if (Math.hypot(npc.x - activeOrder.anchorX, npc.z - activeOrder.anchorZ) < 3.2 || npc.stateTimer <= 0) {
+                  npc.stateTimer = 4.5;
+                  const nextPt = sanitizeCampAndWorldTarget(
+                    activeOrder.anchorX + (Math.random() - 0.5) * 18,
+                    activeOrder.anchorZ + (Math.random() - 0.5) * 18,
+                    clan.id
+                  );
+                  npc.targetX = nextPt.x;
+                  npc.targetZ = nextPt.z;
+                }
+                moveGoalX = npc.targetX;
+                moveGoalZ = npc.targetZ;
+              }
+            } else if (activeOrder.type === "border") {
+              speed *= 1.14;
+              const wps = activeOrder.waypoints || [{ x: activeOrder.anchorX, z: activeOrder.anchorZ }];
+              const curWp = wps[(activeOrder.wpIdx || 0) % wps.length];
+              moveGoalX = curWp.x;
+              moveGoalZ = curWp.z;
+              activeOrder.scentCd = (activeOrder.scentCd ?? 8) - dt;
+              if (Math.hypot(npc.x - curWp.x, npc.z - curWp.z) < 3.0) {
+                activeOrder.wpIdx = ((activeOrder.wpIdx || 0) + 1) % wps.length;
+                if (activeOrder.scentCd <= 0) {
+                  activeOrder.scentCd = 14;
+                  spawnBurstFX(npc.x, terrainHeight(npc.x, npc.z) + 0.5, npc.z, clan.hex, 8);
+                  if (p && p.clanId === clan.id && (p.rank === "Deputy" || p.rank === "Leader")) {
+                    addPopularity(2);
+                    gainXp(8);
+                  }
+                }
+              }
+            } else if (activeOrder.type === "fight") {
+              speed *= 1.2;
+              if (activeOrder.mode === "escort" && p) {
+                moveGoalX = p.x + Math.sin(i * 2.1) * 3.1;
+                moveGoalZ = p.z + Math.cos(i * 2.1) * 3.1;
+              } else if (activeOrder.mode === "sweep") {
+                const intruder = game.npcs.find(
+                  (o) => (o.hostileRogue || (o.isWildMob && !o.neutralWild)) && Math.hypot(o.x - clan.camp.x, o.z - clan.camp.z) < 95
+                );
+                if (intruder) {
+                  moveGoalX = intruder.x;
+                  moveGoalZ = intruder.z;
+                } else {
+                  moveGoalX = activeOrder.anchorX;
+                  moveGoalZ = activeOrder.anchorZ;
+                }
+              } else {
+                moveGoalX = activeOrder.anchorX;
+                moveGoalZ = activeOrder.anchorZ;
+              }
+            }
+          } else if (npc.role === "Elder" && clan) {
+            // Retired Clan Elders: NEVER fight! Flee into Elders' Den if enemies approach; otherwise sunbathe & stroll around Elders' Den & clearing!
+            const eldPos = (campObjects[clan.id] && campObjects[clan.id].eldersDenPos) || clan.camp;
+            let threat = null;
+            if (p && p.clanId !== clan.id && Math.hypot(p.x - npc.x, p.z - npc.z) < 12) threat = p;
+            if (!threat) {
+              for (const other of game.npcs) {
+                if (other.clanId !== clan.id && !other.neutralWild && Math.hypot(other.x - npc.x, other.z - npc.z) < 11) {
+                  threat = other;
+                  break;
+                }
+              }
+            }
+            if (threat) {
+              moveGoalX = eldPos.x;
+              moveGoalZ = eldPos.z;
+              speed = 5.6;
+            } else {
+              speed = 2.6;
+              if (npc.stateTimer <= 0) {
+                npc.stateTimer = 4 + Math.random() * 4;
+                const co = campObjects[clan.id];
+                const spots = [eldPos, eldPos, co.pilePos, { x: clan.camp.x - 1.5, z: clan.camp.z + 1.2 }];
+                const pick = spots[Math.floor(Math.random() * spots.length)];
+                const ePt = sanitizeCampAndWorldTarget(
+                  (pick.x + clan.camp.x) * 0.5 + (Math.random() - 0.5) * 3.6,
+                  (pick.z + clan.camp.z) * 0.5 + (Math.random() - 0.5) * 3.6,
+                  clan.id,
+                  clan.id
+                );
+                npc.targetX = ePt.x;
+                npc.targetZ = ePt.z;
+              }
+              moveGoalX = npc.targetX;
+              moveGoalZ = npc.targetZ;
+            }
           } else if (npc.role === "Mentor" && p && npc.clanId === p.clanId) {
-            // Active Mentor: follows Apprentice player closely & proactively teaches lessons!
+            // Active Mentor: follows Apprentice player closely & proactively teaches lessons + chores!
             if (p.rank === "Apprentice") {
               const dp = Math.hypot(p.x - npc.x, p.z - npc.z);
               const terr = getTerritoryAt(p.x, p.z);
@@ -19902,16 +20992,30 @@
                 moveGoalX = npc.x;
                 moveGoalZ = npc.z;
               }
+              if ((game.lessons.borderChecked || 0) < 1 && Math.hypot(p.x - clan.camp.x, p.z - clan.camp.z) > 28 && terr.id === p.clanId) {
+                game.lessons.borderChecked = 1;
+                gainXp(18);
+                addPopularity(8);
+                showToast(`🧭 ${npc.name}: "Well done! You've learned ${clan.name}'s territory scent-lines and border markers!" (+18 XP, +8% Pop)`, "#38bdf8");
+                refreshQuestPanel();
+              }
               game.mentorTeachTimer -= dt;
               if (game.mentorTeachTimer <= 0) {
                 game.mentorTeachTimer = 14;
                 let lessonText = "";
-                if (game.lessons.huntedDeposited < 1) {
-                  lessonText = `${npc.name}: "Lesson 1 — Hold Shift to stalk prey, Click/1 to pounce, then bring it to Camp's Fresh-Kill Pile (E)!"`;
-                } else if (game.lessons.sparOrFightWon < 1) {
-                  lessonText = `${npc.name}: "Lesson 2 — Spar with me! Hit me with Click/1, Q Strong Pounce, or Space+Click Jump-Kick, and Dash with C!"`;
+                const L = game.lessons || createFreshLessonsState();
+                if ((L.mossGathered || 0) < 1) {
+                  lessonText = `${npc.name}: "Apprentice Chore — Find a green Bedding Moss patch outside Camp and press E to gather dry moss!"`;
+                } else if ((L.nestsCleaned || 0) < 1) {
+                  lessonText = `${npc.name}: "Apprentice Chore — Bring Bedding Moss to the Elders' or Warriors' Den and press E to clean & line the nests!"`;
+                } else if ((L.eldersCared || 0) < 1) {
+                  lessonText = `${npc.name}: "Apprentice Chore — Visit our Clan Elders in Camp and press E to remove ticks with mouse bile or feed them fresh-kill!"`;
+                } else if ((L.huntedDeposited || 0) < 1) {
+                  lessonText = `${npc.name}: "Hunting Lesson — Hold Shift to stalk prey, Click/1 to pounce, then bring it to Camp's Fresh-Kill Pile (E)!"`;
+                } else if ((L.sparOrFightWon || 0) < 1) {
+                  lessonText = `${npc.name}: "Combat Lesson — Spar with me! Hit me with Click/1, Q Strong Pounce, or Space+Click Jump-Kick, and Dash with C!"`;
                 } else if (!game.assessment.active) {
-                  lessonText = `${npc.name}: "You're ready! Press E near me or click Start Warrior Assessment!"`;
+                  lessonText = `${npc.name}: "Your chores and training are complete! Press E near me or click Start Warrior Assessment!"`;
                 } else {
                   lessonText = `${npc.name}: "Focus on your Assessment — 2 prey on the pile and 1 combat win!"`;
                 }
@@ -20265,7 +21369,18 @@
           }
         }
 
-        // Nursery Kit Spawning (every 60s) & Lifecycle Growth (Kit -> App at 180s [20% Med App], App -> Warrior at 300s)
+        // Periodically mark a Camp Den nest as needing fresh moss / sweeping for Apprentice chores
+        if (game.campNests) {
+          game.campNests.dirtTimer = (game.campNests.dirtTimer ?? 55) - dt;
+          if (game.campNests.dirtTimer <= 0) {
+            game.campNests.dirtTimer = 60;
+            const denKeys = ["elders", "warriors", "nursery", "apprentice"];
+            const nextDirty = denKeys.find((k) => !game.campNests[k]) || "elders";
+            game.campNests[nextDirty] = true;
+          }
+        }
+
+        // Nursery Kit Spawning (every 60s) & Lifecycle Growth (Kit -> App at 180s [20% Med App], App -> Warrior at 300s, NPC Warrior -> Elder at 600s)
         game.nurseryTimer = (game.nurseryTimer ?? 60) - dt;
         const kitPrefixes = ["Moss", "Fern", "Acorn", "Pebble", "Sunny", "Dew", "Spark", "Willow", "Cloud", "Berry", "Robin", "Mint"];
         const warSuffixes = ["pelt", "fur", "claw", "heart", "tail", "leap", "wing", "flower", "breeze", "foot"];
@@ -20273,7 +21388,7 @@
           game.nurseryTimer = 60;
           for (const clan of Object.values(CLANS)) {
             const clanCats = game.npcs.filter((n) => n.clanId === clan.id);
-            if (clanCats.length >= 14) continue;
+            if (clanCats.length >= 18) continue;
             const nPos = campObjects[clan.id].nurseryDenPos;
             const pre = kitPrefixes[Math.floor(Math.random() * kitPrefixes.length)];
             createNpcCat({
@@ -20337,6 +21452,35 @@
               if (!wasMed) {
                 ensureClanHierarchy(npc.clanId, true);
               }
+            }
+          } else if (npc.role === "Warrior") {
+            // NPC Warriors become Elders after 10 minutes (600s) of being a Warrior! (NOTE: Players are never in game.npcs and CANNOT become Elders!)
+            npc.ageTimer = (npc.ageTimer || 0) + dt;
+            if (npc.ageTimer >= WARRIOR_TO_ELDER_SEC) {
+              npc.ageTimer = 0;
+              npc.role = "Elder";
+              npc.patrolOrder = null;
+              npc.gatheringSelected = false;
+              npc.carriedPrey = 0;
+              setCatHeldPrey(npc, null, 0);
+              npc.aiState = "patrol";
+              npc.maxHp = 85;
+              npc.hp = Math.min(npc.hp, 85);
+              npc.elderCareCd = 0;
+              if (npc.model && npc.model.root) npc.model.root.scale.setScalar(0.95);
+              updateNpcLabel(npc);
+              if (p && npc.clanId === p.clanId) {
+                showToast(
+                  `👴 ${npc.name} has served ${CLANS[npc.clanId].name} as a Warrior for 10 minutes and retired to the Elders' Den!`,
+                  "#fde68a"
+                );
+                refreshQuestPanel();
+              }
+            }
+          } else if (npc.role === "Elder") {
+            if ((npc.elderCareCd || 0) > 0) {
+              npc.elderCareCd = Math.max(0, npc.elderCareCd - dt);
+              if (npc.elderCareCd === 0) updateNpcLabel(npc);
             }
           }
         }
@@ -20494,7 +21638,9 @@
         document.getElementById("hudPreyCarry").textContent =
           p.carriedPrey > 0 && p.carriedPreyType && p.carriedPreyType.name
             ? `Prey held: ${p.carriedPrey} (${p.carriedPreyType.name})`
-            : `Prey held: ${p.carriedPrey}`;
+            : (p.carriedMoss || 0) > 0
+              ? `🌿 Moss held: ${p.carriedMoss}`
+              : `Prey held: ${p.carriedPrey}`;
         document.getElementById("hudHpText").textContent = `${Math.max(0, Math.ceil(p.hp))} / ${p.maxHp}`;
         document.getElementById("hudHpBar").style.width = `${THREE.MathUtils.clamp((p.hp / p.maxHp) * 100, 0, 100)}%`;
         document.getElementById("hudHpBar").style.background = p.hp / p.maxHp < 0.3 ? "#f87171" : "#4ade80";
@@ -20815,9 +21961,18 @@
 
       let rnListenersBound = false;
       function initReleaseNotes() {
-        const CURRENT_VERSION = "2026-12-12 14:20";
+        const CURRENT_VERSION = "2026-12-15 16:44";
         const STORAGE_KEY = "yamper:warrior-clans:ackVersion";
         const RELEASE_NOTES = [
+          {
+            version: "2026-12-15 16:44",
+            title: "Deputy Patrol Command, Apprentice Chores & Lessons, Clan Elders & 10m Warrior Retirement",
+            items: [
+              "Deputy Patrol Command: as Deputy (and Leader), open Manage All Patrols to dispatch squads or assign individual Clanmates to Hunting Patrols (Heartland, Waterside, or Frontier), Border Patrols (Fourtrees or any shared rival Clan border with scent-marking), and Fighting Patrols (Escort, Sweep Intruders, or Rival Border Raid), plus Recall All.",
+              "Expanded Apprentice Lessons & Camp Chores: gather Fresh Bedding Moss [E] from wild moss patches outside Camp (carried visibly in your jaws), clean and re-line Camp Den Nests [E], take care of Clan Elders [E] (mouse-bile tick removal, grooming, and hand-delivering fresh-kill), and complete a Territory Border Walk with your Mentor.",
+              "Clan Elders & Elders' Den: every Clan now starts with 2–4 Elders resting around a dedicated 3D Elders' Den across Stylized, Pixel, and Realistic styles, and NPC Warriors retire into Elders after 10 minutes of serving as a Warrior (players NEVER become Elders), verified by 81 headless tests.",
+            ],
+          },
           {
             version: "2026-12-12 14:20",
             title: "Day & Night Cycle, 8-Phase Moon, Full-Moon Gatherings & Inter-Clan Wars/Alliances",
@@ -23181,6 +24336,210 @@
                   game.clanStock.thunder === 3,
                   `Allied Clan shares +1 Fresh-Kill aid when ally's pile is low (stock=${game.clanStock.thunder})`
                 );
+              },
+            },
+            {
+              name: "deputy_patrol_manager_apprentice_chores_and_10m_warrior_to_elder_lifecycle",
+              fn: () => {
+                bootGame({ clanId: "thunder", prefix: "Bramble", size: "small" });
+                // Clear wild predators/bosses so camp & patrol behaviors run cleanly
+                for (let i = game.npcs.length - 1; i >= 0; i--) {
+                  if (game.npcs[i].isWorldBoss || game.npcs[i].isWildMob || game.npcs[i].hostileRogue) {
+                    if (game.npcs[i].labelEl) game.npcs[i].labelEl.remove();
+                    dynamicGroup.remove(game.npcs[i].model.root);
+                    game.npcs.splice(i, 1);
+                  }
+                }
+                game.bossRespawnTimer = 99999;
+                game.skirmishTimer = 99999;
+                game.nurseryTimer = 99999;
+
+                // 1. Each Clan starts with 2-4 Elders and a dedicated 3D Elders' Den
+                for (const cid of ["thunder", "shadow", "wind", "river"]) {
+                  const clanElders = game.npcs.filter((n) => n.clanId === cid && n.role === "Elder");
+                  assert(
+                    clanElders.length >= 2 && clanElders.length <= 4,
+                    `${cid} starts with 2-4 Elders (got ${clanElders.length})`
+                  );
+                  assert(
+                    !!(campObjects[cid] && campObjects[cid].eldersDenPos),
+                    `${cid} camp includes 3D Elders' Den coordinates`
+                  );
+                }
+
+                // 2. Apprentice Chores & Expanded Lessons (Get Moss, Clean Nests, Take Care of Elders, Border Tour)
+                const p = game.player;
+                assert(p.rank === "Apprentice", "Player starts as Apprentice");
+                const mossPatches = worldInteractables.filter((w) => w.kind === "moss_patch");
+                assert(mossPatches.length >= 8, `World spawns >=8 Fresh Bedding Moss patches (got ${mossPatches.length})`);
+
+                // 2A. Gather Fresh Bedding Moss outside Camp
+                const moss = mossPatches[0];
+                moss.cooldown = 0;
+                p.x = moss.x + 0.5;
+                p.z = moss.z + 0.5;
+                performContextInteract();
+                assert(
+                  p.carriedMoss === 1 && p.model.heldHerb.visible && game.lessons.mossGathered === 1,
+                  "Gathering Bedding Moss [E] places visible green moss in jaws and records mossGathered chore"
+                );
+
+                // 2B. Clean & re-line Elders' Den nests with Fresh Bedding Moss
+                const co = campObjects[p.clanId];
+                game.campNests.elders = true;
+                // Park elders slightly away from den center so den interaction triggers cleanly
+                const ownElders = game.npcs.filter((n) => n.clanId === p.clanId && n.role === "Elder");
+                for (const eld of ownElders) {
+                  eld.x = CLANS[p.clanId].camp.x - 4.5;
+                  eld.z = CLANS[p.clanId].camp.z - 1.5;
+                }
+                p.x = co.eldersDenPos.x + 1.2;
+                p.z = co.eldersDenPos.z + 1.2;
+                performContextInteract();
+                assert(
+                  p.carriedMoss === 0 && !p.model.heldHerb.visible && !game.campNests.elders && game.lessons.nestsCleaned === 1,
+                  "Pressing E at Elders' Den with Moss cleans & lines nests and records nestsCleaned chore"
+                );
+
+                // 2C. Take Care of Elders: Mouse-bile tick removal & hand-feeding Fresh-Kill
+                const elder1 = ownElders[0];
+                const elder2 = ownElders[1];
+                elder1.elderCareCd = 0;
+                p.x = elder1.x + 0.9;
+                p.z = elder1.z;
+                performContextInteract();
+                assert(
+                  game.lessons.eldersCared === 1 && elder1.elderCareCd > 20,
+                  "Pressing E near Elder applies mouse bile to remove ticks and records eldersCared chore"
+                );
+
+                p.carriedPrey = 1;
+                setCatHeldPrey(p, { name: "Wood Mouse", color: 0x9c7c5e, scale: 0.9, aquatic: false }, 1);
+                p.x = elder2.x + 0.8;
+                p.z = elder2.z;
+                performContextInteract();
+                assert(
+                  p.carriedPrey === 0 && game.lessons.eldersCared === 2 && game.lessons.huntedDeposited >= 1,
+                  "Delivering Fresh-Kill to Elder feeds Elder and credits both eldersCared & huntedDeposited"
+                );
+
+                // 2D. Territory Border Walk lesson with Mentor + Combat Spar unlocks Warrior Assessment
+                const campC = CLANS[p.clanId].camp;
+                const borderWalkSpot = sanitizeCampAndWorldTarget(campC.x * 0.52, campC.z * 0.52, p.clanId);
+                p.x = borderWalkSpot.x;
+                p.z = borderWalkSpot.z;
+                stepHeadlessSim(0.1, 3, true);
+                assert(game.lessons.borderChecked === 1, "Walking out into Clan territory with Mentor completes Border Scent Lesson");
+
+                game.lessons.sparOrFightWon = 1;
+                refreshQuestPanel();
+                assert(
+                  isReadyForWarriorAssessment() &&
+                    document.getElementById("actionButtons").textContent.includes("Start Warrior Assessment"),
+                  "Completing lessons & Apprentice chores unlocks Start Warrior Assessment"
+                );
+
+                // 3. NPC Warriors become Elders after 10 minutes (600s) of being a Warrior — Players CANNOT become Elders!
+                const agingWar = game.npcs.find((n) => n.clanId === p.clanId && n.role === "Warrior");
+                assert(!!agingWar, "Found NPC Warrior for 10-minute retirement check");
+                agingWar.ageTimer = 599.6;
+                stepHeadlessSim(0.1, 2); // 599.8s (< 600s)
+                assert(agingWar.role === "Warrior", "NPC Warrior remains Warrior before 10 full minutes (599.8s)");
+                stepHeadlessSim(0.1, 4); // 600.2s (>= 600s)
+                assert(agingWar.role === "Elder", `NPC Warrior retires to Elder after 10 minutes (got ${agingWar.role})`);
+
+                p.rank = "Warrior";
+                p.ageTimer = 99999;
+                const prevTime = game.time;
+                game.time += 1200;
+                stepHeadlessSim(0.2, 10, true);
+                game.time = prevTime;
+                assert(p.rank === "Warrior" && p.rank !== "Elder", "Player CANNOT become an Elder regardless of Warrior time");
+
+                // 4. Deputy Patrol Manager: Manage ALL Hunting, Border, and Fighting Patrols (Squads + Individual Cats + Recall)
+                p.rank = "Deputy";
+                refreshQuestPanel();
+                const depBtnsTxt = document.getElementById("actionButtons").textContent;
+                assert(
+                  depBtnsTxt.includes("Manage All Patrols") &&
+                    depBtnsTxt.includes("Hunt Patrol") &&
+                    depBtnsTxt.includes("Border Patrol") &&
+                    depBtnsTxt.includes("Fighting Patrol"),
+                  `Deputy Quest Panel exposes Manage All Patrols + Hunt/Border/Fighting controls ("${depBtnsTxt}")`
+                );
+
+                openDeputyPatrolManagerModal();
+                const modalOverlay = document.getElementById("modalOverlay");
+                assert(!modalOverlay.classList.contains("hidden"), "Deputy Patrol Command modal opens");
+
+                const eligible = getEligiblePatrolClanmates(p.clanId);
+                assert(
+                  eligible.length >= 2 && eligible.every((c) => c.role !== "Elder" && c.role !== "Kit"),
+                  "Eligible patrol roster includes Warriors/Mentor/Apprentices and excludes retired Elders & Kits"
+                );
+                // Ensure at least 3 eligible cats so we test all 3 simultaneous patrol types!
+                while (getEligiblePatrolClanmates(p.clanId).length < 3) {
+                  createNpcCat({
+                    name: `Patrolclaw${getEligiblePatrolClanmates(p.clanId).length}`,
+                    clanId: p.clanId,
+                    role: "Warrior",
+                    fur: "#c26d38",
+                    eyes: "#4ade80",
+                    x: campC.x,
+                    z: campC.z,
+                    maxHp: 100,
+                  });
+                }
+                openDeputyPatrolManagerModal();
+                const [catHunt, catBorder, catFight] = getEligiblePatrolClanmates(p.clanId);
+
+                document.getElementById("pmHuntSectorSel").value = "frontier";
+                document.getElementById("pmHuntSectorSel").dispatchEvent(new Event("change"));
+                document.querySelector(`[data-cat-patrol="${catHunt.id}"][data-ptype="hunt"]`).click();
+
+                document.getElementById("pmBorderTargetSel").value = "shadow";
+                document.getElementById("pmBorderTargetSel").dispatchEvent(new Event("change"));
+                document.querySelector(`[data-cat-patrol="${catBorder.id}"][data-ptype="border"]`).click();
+
+                document.getElementById("pmFightModeSel").value = "raid";
+                document.getElementById("pmFightTargetSel").value = "wind";
+                document.getElementById("pmFightModeSel").dispatchEvent(new Event("change"));
+                document.querySelector(`[data-cat-patrol="${catFight.id}"][data-ptype="fight"]`).click();
+
+                const counts1 = getClanPatrolSummaryCounts(p.clanId);
+                assert(
+                  counts1.hunt === 1 && counts1.border === 1 && counts1.fight === 1,
+                  `Deputy individually assigned Hunting (1), Border (1), and Fighting (1) patrols (got H=${counts1.hunt}, B=${counts1.border}, F=${counts1.fight})`
+                );
+                assert(
+                  catBorder.patrolOrder.label.includes("ShadowClan") && catFight.patrolOrder.label.includes("WindClan"),
+                  "Border & Fighting patrol orders target the Deputy's selected Clan borders"
+                );
+
+                // Verify Hunting Patrol cat actively catches prey & carries it toward Camp
+                const hSpot = findOpenDrySpot(-36, -36);
+                catHunt.hp = catHunt.maxHp;
+                catHunt.aiState = "patrol";
+                catHunt.x = hSpot.x;
+                catHunt.z = hSpot.z;
+                catHunt.carriedPrey = 0;
+                game.prey.length = 0;
+                const pr = spawnPreyItem(p.clanId);
+                pr.typeDef = { name: "Wood Mouse", color: 0x9c7c5e, scale: 0.9, aquatic: false };
+                pr.x = hSpot.x + 1.1;
+                pr.z = hSpot.z;
+                stepHeadlessSim(0.1, 6);
+                assert(catHunt.carriedPrey >= 1, "Deputy-assigned Hunting Patrol cat catches prey on its route");
+
+                // Recall All Patrols button returns everyone to Camp duty
+                document.getElementById("pmRecallAllBtn").click();
+                const counts2 = getClanPatrolSummaryCounts(p.clanId);
+                assert(
+                  counts2.hunt === 0 && counts2.border === 0 && counts2.fight === 0,
+                  "Recall All Patrols clears all active Hunting, Border, and Fighting orders"
+                );
+                document.getElementById("pmCloseModalBtn").click();
+                assert(modalOverlay.classList.contains("hidden"), "Closing Deputy Patrol Command modal hides overlay");
               },
             },
           ];
